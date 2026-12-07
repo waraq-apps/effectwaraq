@@ -98,16 +98,16 @@ fn refusal_dialog(flavor: build_flavor::BuildFlavor, desktop_session: bool, maco
 /// Say why a Nightly launch was refused, through a native dialog where a person is looking at one
 /// and a modal renders without the app's run loop (Windows, X11/Wayland; macOS gets the console line).
 fn report_launch_profile_error(error: &str) {
-    eprintln!("EffectCraft launch profile: {error}");
+    eprintln!("EffectWaraq launch profile: {error}");
     let desktop_session = cfg!(windows)
         || cfg!(target_os = "macos")
         || (cfg!(target_os = "linux") && ["DISPLAY", "WAYLAND_DISPLAY"].into_iter().any(|key| std::env::var_os(key).is_some_and(|v| !v.is_empty())));
     if refusal_dialog(build_flavor::COMPILED, desktop_session, cfg!(target_os = "macos")) {
         if let Err(error) = initialize_nightly_process_identity() {
-            eprintln!("EffectCraft launch profile: {error}");
+            eprintln!("EffectWaraq launch profile: {error}");
             return;
         }
-        file_dialogs::report_error("EffectCraft Nightly", error);
+        file_dialogs::report_error("EffectWaraq Nightly", error);
     }
 }
 
@@ -209,7 +209,7 @@ fn agents(ctx: &egui::Context, control_port: Option<u16>) -> effectcraft_ui_egui
     let save_dir = dir.clone();
     let save: effectcraft_ui_egui::agents::SaveFn = Box::new(move |settings| match &save_dir {
         Some(dir) => cli::write_settings(dir, settings).map_err(|e| format!("couldn't save the agent settings: {e}")),
-        None => Err("EffectCraft has no settings folder (no home folder), so the agent settings can't be saved".into()),
+        None => Err("EffectWaraq has no settings folder (no home folder), so the agent settings can't be saved".into()),
     });
     let agents = effectcraft_ui_egui::agents::Agents::new(dir, env!("EFFECTCRAFT_BUILT_VERSION").to_string(), switch, settings, save, Box::new(agent_scope));
     match control_port {
@@ -418,7 +418,7 @@ fn run_desktop(reporter: &crash_report::Shutdown, arguments: &[std::ffi::OsStrin
     let Args { control_port, files, demo, home } = match parse_args(arguments.iter().map(|a| a.to_string_lossy().into_owned()), env_port) {
         Ok(Some(args)) => args,
         Ok(None) => {
-            println!("effectcraft {}", env!("CARGO_PKG_VERSION"));
+            println!("EffectWaraq {}", env!("CARGO_PKG_VERSION"));
             return Ok(());
         }
         // Before the session log, preferences and the window: nothing has started yet.
@@ -621,10 +621,10 @@ fn run_desktop(reporter: &crash_report::Shutdown, arguments: &[std::ffi::OsStrin
             app.set_gpu_failure_bridge(gpu_failures);
             app.ui.start_screen = show_home;
             let interruption = if previous_nightly_unclean {
-                Some("The previous EffectCraft Nightly session did not finish normally. You can report a problem from About. No diagnostics have been sent.")
+                Some("The previous EffectWaraq Nightly session did not finish normally. You can report a problem from About. No diagnostics have been sent.")
             } else if session_health_warning {
                 Some(
-                    "EffectCraft Nightly could not record session health in its private profile. You can still edit, but abnormal-exit detection is unavailable.",
+                    "EffectWaraq Nightly could not record session health in its private profile. You can still edit, but abnormal-exit detection is unavailable.",
                 )
             } else {
                 None
@@ -750,7 +750,7 @@ fn wgpu_options(backends: Option<eframe::wgpu::Backends>) -> eframe::WgpuConfigu
 /// so memory the compositor frees on the shared device goes back to the driver.
 fn device_descriptor(adapter: eframe::wgpu::Limits) -> eframe::wgpu::DeviceDescriptor<'static> {
     eframe::wgpu::DeviceDescriptor {
-        label: Some("EffectCraft device"),
+        label: Some("EffectWaraq device"),
         required_limits: device_limits(adapter),
         memory_hints: eframe::wgpu::MemoryHints::MemoryUsage,
         ..Default::default()
@@ -898,7 +898,7 @@ fn disable_app_nap() {
     {
         use objc2_foundation::{NSActivityOptions, NSProcessInfo, NSString};
         let info = NSProcessInfo::processInfo();
-        let reason = NSString::from_str("EffectCraft control channel");
+        let reason = NSString::from_str("EffectWaraq control channel");
         let opts = NSActivityOptions::UserInitiatedAllowingIdleSystemSleep | NSActivityOptions::LatencyCritical;
         // Leaked on purpose: the activity lasts for the life of the process.
         std::mem::forget(info.beginActivityWithOptions_reason(opts, &reason));

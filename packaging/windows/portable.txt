@@ -1,13 +1,12 @@
 EffectWaraq portable mode
 
 While this file sits next to EffectWaraq.exe, EffectWaraq keeps its settings, keyboard shortcuts,
-crash-recovery files, logs and plug-ins in the EffectCraftData folder beside it instead of
-%APPDATA%\EffectCraft. Copy the whole folder to move EffectWaraq with its settings.
-(The folders keep the original EffectCraft names, so settings and projects stay compatible.)
+crash-recovery files, logs and plug-ins in the Data folder beside it instead of
+%APPDATA%\EffectWaraq. Copy the whole folder to move EffectWaraq with its settings.
 
-The disk cache, media cache and conformed audio still go to %LOCALAPPDATA%\EffectCraft unless
+The disk cache, media cache and conformed audio still go to %LOCALAPPDATA%\EffectWaraq unless
 you choose other folders in Edit > Preferences > Disk.
 
-Delete this file to use the normal per-user settings folder (%APPDATA%\EffectCraft) instead.
-If EffectCraftData can't be written (for example on a read-only drive), EffectWaraq logs a
-warning and uses %APPDATA%\EffectCraft instead.
+Delete this file to use the normal per-user settings folder (%APPDATA%\EffectWaraq) instead.
+If the Data folder can't be written (for example on a read-only drive), EffectWaraq logs a
+warning and uses %APPDATA%\EffectWaraq instead.

@@ -209,7 +209,7 @@ pub fn maybe_run(args: &[OsString], show: impl FnOnce(&str)) -> bool {
         _ => None,
     };
     let Some((id, log, reports, interactive, pid)) = parsed else {
-        eprintln!("EffectCraft crash reporter: invalid internal arguments");
+        eprintln!("EffectWaraq crash reporter: invalid internal arguments");
         return true;
     };
     // Keep the exact file open while the GUI is alive: a later rotation must not substitute
@@ -369,7 +369,7 @@ fn write_report(
     let mut report = OpenOptions::new().write(true).create_new(true).open(&path)?;
     writeln!(
         report,
-        "EffectCraft unexpected-exit diagnostic\nVersion: {}\nPlatform: {} / {}\nSession: {id}",
+        "EffectWaraq unexpected-exit diagnostic\nVersion: {}\nPlatform: {} / {}\nSession: {id}",
         env!("CARGO_PKG_VERSION"),
         std::env::consts::OS,
         std::env::consts::ARCH

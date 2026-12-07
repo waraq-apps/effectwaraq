@@ -174,7 +174,7 @@ fn cryptomatte_arrives_with_its_layer_selection_and_output() {
     let (g, r) = run(&Crypto { settings: Some(settings("Layer_A", sel)), output: Some(3), selection_mode: None, borrowed: false, items: Some(OUTPUT) });
     assert_eq!(losses(&r, LossCategory::Effects), Vec::<String>::new());
     assert_eq!(losses(&r, LossCategory::DamagedData), Vec::<String>::new());
-    let g = g.expect("an EffectCraft Cryptomatte");
+    let g = g.expect("an EffectWaraq Cryptomatte");
     // Matted RGBA: the layer keyed by the selection.
     assert_eq!((v(&g, "layerName"), v(&g, "selection"), v(&g, "display"), v(&g, "matteOnly")), (str("Layer_A"), str(sel), Value::Enum(1), Value::Bool(false)));
     // The selection's `<hex>` tokens are EffectCraft's own grammar.

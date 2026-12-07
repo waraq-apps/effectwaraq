@@ -18,7 +18,7 @@ pub fn version(flavor: BuildFlavor, stable: &str) -> String {
 /// The line the version query prints: `EffectCraft <version>`, with ` (nightly-v1)` for a nightly
 /// build. The Launcher's smoke test and the macOS verifier compare it exactly.
 pub fn version_line(flavor: BuildFlavor, version: &str) -> String {
-    format!("EffectCraft {}", self::version(flavor, version))
+    format!("EffectWaraq {}", self::version(flavor, version))
 }
 
 #[cfg(test)]
@@ -32,8 +32,8 @@ mod tests {
         // The exact line the Launcher, the shared smoke test and the macOS verifier expect.
         assert_eq!(
             version_line(BuildFlavor::NightlyV1, "0.25.1-nightly.20261124.41.1.gabcdef012345"),
-            "EffectCraft 0.25.1-nightly.20261124.41.1.gabcdef012345 (nightly-v1)"
+            "EffectWaraq 0.25.1-nightly.20261124.41.1.gabcdef012345 (nightly-v1)"
         );
-        assert_eq!(version_line(BuildFlavor::Stable, "0.25.1"), "EffectCraft 0.25.1");
+        assert_eq!(version_line(BuildFlavor::Stable, "0.25.1"), "EffectWaraq 0.25.1");
     }
 }

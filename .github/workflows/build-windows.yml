@@ -1,7 +1,7 @@
 # EffectWaraq: the only workflow of this fork. Every upstream workflow (CI, nightly, release,
 # signing, notify) was removed. Builds the Windows x64 portable zip like upstream's
 # packaging/windows/package.ps1 (no MSI, no signing), uploads it as an artifact and attaches it to
-# a GitHub release tagged v<version>-waraq.<run number>.
+# a GitHub release tagged v<version>-waraq.<WARAQ_REVISION>. Raise WARAQ_REVISION for a new release.
 name: Build Windows (EffectWaraq)
 
 on:
@@ -16,6 +16,7 @@ concurrency:
 env:
   CARGO_TERM_COLOR: always
   CARGO_INCREMENTAL: "0"
+  WARAQ_REVISION: "1"
 
 jobs:
   tests:
@@ -34,7 +35,7 @@ jobs:
           shared-key: tests
       - name: effectcraft-ui-egui tests
         # The runner has only a software GPU (WARP); GPU checks fail there for reasons unrelated to the build.
-        run: "cargo test --locked -p effectcraft-ui-egui -- --skip display_gpu:: --skip gpu_worker_routes"
+        run: "cargo test --locked --no-fail-fast -p effectcraft-ui-egui -- --skip display_gpu:: --skip gpu_worker_routes"
       - name: engine menu, help and import tests
         run: cargo test --locked -p effectcraft-engine --lib -- menus links help aep_import
 
@@ -81,7 +82,7 @@ jobs:
             if ($inPkg -and $line -match '^\s*version\s*=\s*"([^"]+)"') { $Version = $Matches[1]; break }
           }
           if (-not $Version) { throw 'no workspace version' }
-          $Tag = "v$Version-waraq.${{ github.run_number }}"
+          $Tag = "v$Version-waraq.$env:WARAQ_REVISION"
           $Bin = "target\x86_64-pc-windows-msvc\release"
           # PE checks as upstream: x64, GUI subsystem for the app, console for the CLI.
           function Get-PeHeader([string] $Path) {
@@ -97,13 +98,13 @@ jobs:
           $info = (Get-Item (Join-Path $Bin 'effectcraft.exe')).VersionInfo
           Write-Output "ProductName: $($info.ProductName)  FileDescription: $($info.FileDescription)"
           if ($info.ProductName -ne 'EffectWaraq') { throw "unexpected ProductName $($info.ProductName)" }
-          $Name = "EffectWaraq-$Version-waraq.${{ github.run_number }}-windows-x64-portable"
+          $Name = "EffectWaraq-$Version-waraq.$env:WARAQ_REVISION-windows-x64-portable"
           $Dir = Join-Path 'dist' $Name
           New-Item -ItemType Directory -Force -Path $Dir | Out-Null
           Copy-Item (Join-Path $Bin 'effectcraft.exe') (Join-Path $Dir 'EffectWaraq.exe')
           Copy-Item (Join-Path $Bin 'effectcraft-cli.exe') $Dir
           foreach ($f in 'README.md', 'LICENSE-MIT', 'LICENSE-APACHE', 'NOTICE', 'ATTRIBUTION.md', 'WARAQ-NOTICE.md') { Copy-Item $f $Dir }
-          # portable.txt beside the exe switches on portable mode (EffectCraftData\ next to it).
+          # portable.txt beside the exe switches on portable mode (Data\ next to it).
           Copy-Item packaging/windows/portable.txt $Dir
           $Zip = "dist\$Name.zip"
           Compress-Archive -Path $Dir -DestinationPath $Zip
@@ -156,6 +157,6 @@ jobs:
             echo "- Commit: $GITHUB_SHA"
             echo "- Not code-signed."
             echo
-            echo "EffectWaraq is a modified version of EffectCraft by storytold (https://github.com/storytold/effectcraft), Apache-2.0/MIT. Changes: name, icons, removed ArtCraft community links."
+            echo "EffectWaraq is a modified version of EffectCraft by storytold (https://github.com/storytold/effectcraft), Apache-2.0/MIT. Changes: name, icons, own data folders, removed ArtCraft community links."
           } > notes.md
           gh release create "$TAG" "$zip" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "EffectWaraq $TAG" --notes-file notes.md

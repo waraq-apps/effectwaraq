@@ -26,7 +26,7 @@ use crate::{Backend, BridgeClient, Error, Result};
 /// The id the ArtCraft Launcher's app list names EffectCraft by (its catalog id).
 pub const LAUNCHER_APP_ID: &str = "effectcraft";
 /// The app's name in messages and its default agent folder (`Documents/ArtCraft/Agents/EffectCraft`).
-pub const APP_NAME: &str = "EffectCraft";
+pub const APP_NAME: &str = "EffectWaraq";
 /// The desktop app's file name beside the CLI (without `.exe`).
 pub const APP_EXE: &str = "effectcraft";
 /// The agent settings in the settings folder: `{"controlPort", "readRoot", "writeRoot",

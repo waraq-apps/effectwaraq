@@ -59,7 +59,7 @@ impl Agents {
             scope_for,
             channel: None,
             scope: None,
-            default_folder: craft_control::agents::default_folder("EffectCraft"),
+            default_folder: craft_control::agents::default_folder("EffectWaraq"),
         }
     }
 
@@ -188,7 +188,7 @@ mod tests {
     fn agents(dir: &std::path::Path, switch: AgentSwitch) -> Agents {
         let mut settings = AgentSettings::default();
         settings.control_port = 0;
-        Agents::new(Some(dir.to_path_buf()), "EffectCraft test".into(), switch, settings, Box::new(|_| Ok(())), Box::new(scope))
+        Agents::new(Some(dir.to_path_buf()), "EffectWaraq test".into(), switch, settings, Box::new(|_| Ok(())), Box::new(scope))
             .with_default_folder(Some(dir.join("Agents")))
     }
 

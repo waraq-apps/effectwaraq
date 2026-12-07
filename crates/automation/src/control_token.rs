@@ -29,7 +29,7 @@ pub fn app(settings: fn() -> Option<PathBuf>, platform_folder: bool) -> App {
     if !platform_folder {
         let _ = MOVED_FOLDER.set(settings().map(|dir| dir.join("control")));
     }
-    App { name: "EffectCraft", data_dir: settings, env, utc, default_port: DEFAULT_PORT }
+    App { name: "EffectWaraq", data_dir: settings, env, utc, default_port: DEFAULT_PORT }
 }
 
 /// The token a launch on `port` serves with: `EFFECTCRAFT_CONTROL_TOKEN` when it is set, else a

@@ -269,9 +269,9 @@ mod tests {
         modified(&mut app);
         assert!(window_title(&app).ends_with("Untitled Project.ecproj *"), "{}", window_title(&app));
         // The channel's own name leads the title, in both its clean and dirty form.
-        assert_eq!(title_for("EffectCraft Nightly", "Shot.ecproj", false), "EffectCraft Nightly - Shot.ecproj");
-        assert_eq!(title_for("EffectCraft Nightly", "Shot.ecproj", true), "EffectCraft Nightly - Shot.ecproj *");
-        assert_eq!(title_for("EffectCraft", "Shot.ecproj", false), "EffectCraft - Shot.ecproj");
+        assert_eq!(title_for("EffectWaraq Nightly", "Shot.ecproj", false), "EffectWaraq Nightly - Shot.ecproj");
+        assert_eq!(title_for("EffectWaraq Nightly", "Shot.ecproj", true), "EffectWaraq Nightly - Shot.ecproj *");
+        assert_eq!(title_for("EffectWaraq", "Shot.ecproj", false), "EffectWaraq - Shot.ecproj");
         let r = crate::menus::invoke(&mut app, &ctx, "file.newProject", json!({})).unwrap();
         assert_eq!(r, json!({"dialog": "unsavedChanges"}));
         assert_eq!(app.dialog, Some(Dialog::UnsavedChanges));

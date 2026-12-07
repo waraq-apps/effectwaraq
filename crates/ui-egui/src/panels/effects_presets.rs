@@ -45,7 +45,7 @@ fn presets_dir_for(profile: Option<&std::path::Path>, env_presets: Option<std::p
     if let Some(dir) = env_presets {
         return Some(dir);
     }
-    home.map(|h| h.join("Documents").join("EffectCraft").join("Presets"))
+    home.map(|h| h.join("Documents").join("EffectWaraq").join("Presets"))
 }
 
 /// The `.ecpreset` files in `dir`, sorted by name.
@@ -922,7 +922,7 @@ mod tests {
         let inherited = std::path::PathBuf::from("/home/someone/stable-presets");
         assert_eq!(super::presets_dir_for(Some(profile), Some(inherited.clone()), Some(stable_docs)), Some(profile.join("Presets")));
         assert_eq!(super::presets_dir_for(None, Some(inherited.clone()), Some(stable_docs)), Some(inherited));
-        assert_eq!(super::presets_dir_for(None, None, Some(stable_docs)), Some(stable_docs.join("Documents/EffectCraft/Presets")));
+        assert_eq!(super::presets_dir_for(None, None, Some(stable_docs)), Some(stable_docs.join("Documents/EffectWaraq/Presets")));
         assert_eq!(super::presets_dir_for(None, None, None), None);
     }
 }

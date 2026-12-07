@@ -59,7 +59,7 @@ pub fn check_hello(reply: VideoReply, app_version: &str) -> Result<VideoHello, S
     let who = format!("{name} {helper_version}");
     if version != PROTOCOL_VERSION {
         return Err(format!(
-            "the video helper {who} speaks helper protocol {version}, this EffectCraft {app_version} speaks {PROTOCOL_VERSION}: install the video helper built for EffectCraft {app_version}"
+            "the video helper {who} speaks helper protocol {version}, this EffectWaraq {app_version} speaks {PROTOCOL_VERSION}: install the video helper built for EffectWaraq {app_version}"
         ));
     }
     let Some(video) = video else {
@@ -67,7 +67,7 @@ pub fn check_hello(reply: VideoReply, app_version: &str) -> Result<VideoHello, S
     };
     if video.version != VIDEO_VERSION {
         return Err(format!(
-            "the video helper {who} speaks video protocol {}, this EffectCraft {app_version} speaks {VIDEO_VERSION}: install the video helper built for EffectCraft {app_version}",
+            "the video helper {who} speaks video protocol {}, this EffectWaraq {app_version} speaks {VIDEO_VERSION}: install the video helper built for EffectWaraq {app_version}",
             video.version
         ));
     }
@@ -76,7 +76,7 @@ pub fn check_hello(reply: VideoReply, app_version: &str) -> Result<VideoHello, S
     };
     if app < min {
         return Err(format!(
-            "the video helper {who} needs EffectCraft {} or newer, this is {app_version}: update EffectCraft or install an older video helper",
+            "the video helper {who} needs EffectWaraq {} or newer, this is {app_version}: update EffectWaraq or install an older video helper",
             video.app_min
         ));
     }
@@ -155,7 +155,7 @@ mod tests {
 
     #[test]
     fn only_an_app_bundle_has_a_helpers_folder_beside_its_executable_folder() {
-        assert_eq!(bundle_helpers(Path::new("/Apps/EffectCraft.app/Contents/MacOS")), Some(PathBuf::from("/Apps/EffectCraft.app/Contents/Helpers")));
+        assert_eq!(bundle_helpers(Path::new("/Apps/EffectWaraq.app/Contents/MacOS")), Some(PathBuf::from("/Apps/EffectWaraq.app/Contents/Helpers")));
         assert_eq!(bundle_helpers(Path::new("/opt/effectcraft/bin")), None);
         assert_eq!(bundle_helpers(Path::new("/opt/MacOS")), None);
     }
