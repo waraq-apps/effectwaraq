@@ -1075,6 +1075,7 @@ fn agents_page(app: &mut EffectcraftApp, ui: &mut egui::Ui, t: &Tokens, acts: &m
     use craft_automation::agents::AgentSettings;
     use craft_automation::ui::agents::AgentsPage;
     use craft_ui::patterns::preferences::SettingsDraft;
+    use craft_ui::runtime::env::{Word, WordRows, WordsOverride, with_env};
     const KEY: &str = "integrations";
     let Some(agents) = app.agents() else { return };
     let (settings, status) = (agents.settings().clone(), agents.status().clone());
@@ -1084,7 +1085,21 @@ fn agents_page(app: &mut EffectcraftApp, ui: &mut egui::Ui, t: &Tokens, acts: &m
     if draft.replace(&json!({ KEY: &settings })).is_err() {
         return;
     }
-    let out = AgentsPage::new(KEY, &mut draft, &status).mcp_flag(true).show(ui);
+    // The shared page's own text sends people to ArtCraft Launcher. A row applies only while its id and
+    // English text are exactly craft-automation's, so check both when the craft-libs rev moves.
+    let words = WordRows::new()
+        .row(
+            Word::keyed(
+                "agents.intro",
+                "AI apps such as Claude can open, edit and save documents in this window while ArtCraft Launcher › Settings › AI agents › Let AI agents use Craft apps is on. Only programs on this computer can connect.",
+            ),
+            "AI apps such as Claude can open, edit and save documents in this window while agent access is on. Only programs on this computer can connect.",
+        )
+        .row(
+            Word::keyed("agents.off", "Off: turn on AI agents in ArtCraft Launcher › Settings › AI agents."),
+            "Off: EffectWaraq has no switch for agents in its window. AI apps can still work without a window: effectcraft-cli mcp --headless.",
+        );
+    let out = with_env(ui, |o| o.words = Some(WordsOverride::Overlay(words)), |ui| AgentsPage::new(KEY, &mut draft, &status).mcp_flag(true).show(ui));
     if out.browsing.is_some() {
         // EffectWaraq gives the shared page no file service yet: say so rather than do nothing.
         app.ui.status = tr("Browse… isn't available on this page yet: type the folder's path.").to_string();
