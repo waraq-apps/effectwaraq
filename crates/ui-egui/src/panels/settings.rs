@@ -1069,7 +1069,7 @@ pub(crate) const AGENTS_PAGE: &str = "agents";
 
 /// The Agents page: the shared page of the Craft apps over the saved agent settings, shown with the
 /// suite's `AI-MCP` flag (the ArtCraft Launcher's switch decides; the page has no switch of its
-/// own). A change runs `agents.settings`, which saves it where `effectcraft-cli mcp` reads it.
+/// own). A change runs `agents.settings`, which saves it where `effectwaraq-cli mcp` reads it.
 #[cfg(not(target_arch = "wasm32"))]
 fn agents_page(app: &mut EffectcraftApp, ui: &mut egui::Ui, t: &Tokens, acts: &mut Vec<Act>) {
     use craft_automation::agents::AgentSettings;
@@ -1097,7 +1097,7 @@ fn agents_page(app: &mut EffectcraftApp, ui: &mut egui::Ui, t: &Tokens, acts: &m
         )
         .row(
             Word::keyed("agents.off", "Off: turn on AI agents in ArtCraft Launcher › Settings › AI agents."),
-            "Off: EffectWaraq has no switch for agents in its window. AI apps can still work without a window: effectcraft-cli mcp --headless.",
+            "Off: EffectWaraq has no switch for agents in its window. AI apps can still work without a window: effectwaraq-cli mcp --headless.",
         );
     let out = with_env(ui, |o| o.words = Some(WordsOverride::Overlay(words)), |ui| AgentsPage::new(KEY, &mut draft, &status).mcp_flag(true).show(ui));
     if out.browsing.is_some() {

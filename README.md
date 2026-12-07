@@ -1,7 +1,3 @@
-<p align="center">
-  <img src="assets/app-icon/hicolor/256x256/apps/ai.storyteller.effectcraft.png" width="128" height="128" alt="EffectWaraq icon">
-</p>
-
 <h1 align="center">EffectWaraq</h1>
 
 <p align="center">Motion graphics and visual effects, part of the Waraq family: <a href="https://waraqapps.com">waraqapps.com</a></p>
@@ -22,11 +18,6 @@ The build is not code-signed.
 - [Scripting and expression parity](docs/scripting-parity.md)
 - [Agents (MCP)](docs/agents.md)
 
-The documentation pages come from the original project and still use its names.
+## Licence
 
-## Origin and licence
-
-EffectWaraq is a modified version of EffectCraft by storytold
-(https://github.com/storytold/effectcraft), MIT OR Apache-2.0. It is not made, sponsored or endorsed
-by the original authors. See [WARAQ-NOTICE.md](WARAQ-NOTICE.md), [NOTICE](NOTICE),
-[ATTRIBUTION.md](ATTRIBUTION.md), [LICENSE-APACHE](LICENSE-APACHE) and [LICENSE-MIT](LICENSE-MIT).
+MIT OR Apache-2.0. See [LICENSE-MIT](LICENSE-MIT), [LICENSE-APACHE](LICENSE-APACHE) and [NOTICE](NOTICE).

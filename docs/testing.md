@@ -9,7 +9,7 @@ cargo xtask ci --lint      # every check except running the tests (CI's `lint` l
 
 The After Effects test projects of `crates/aep` are not in the repository; without them the
 `crates/aep`, engine and ui-egui tests that need one print `SKIPPED: fixture <name> missing` and
-pass. They live in [storytold/effectcraft-corpus](https://github.com/storytold/effectcraft-corpus).
+pass. They live in storytold/effectcraft-corpus.
 `cargo xtask aep-corpus` fetches them at the commit pinned in `crates/aep/tests/fixtures/corpus.lock`,
 checks every file against the SHA-256 listed there (any mismatch fails and installs nothing) and
 installs them in `corpus/aep`. Point `EFFECTCRAFT_AEP_FIXTURES` at that folder to run those tests
@@ -24,7 +24,7 @@ EFFECTCRAFT_AEP_FIXTURES=corpus/aep EFFECTCRAFT_AEP_FIXTURES_REQUIRED=1 cargo te
 The PR gate (ci.yml) and the macOS leg on main (ci-macos.yml) fetch the corpus this way, cache it
 under the pin and set both variables, so the corpus tests run on every pull request and on macOS.
 
-The container and typed-view tests are in `craft-aep` ([storytold/craft-libs](https://github.com/storytold/craft-libs)),
+The container and typed-view tests are in `craft-aep` (storytold/craft-libs),
 which reads the same corpus from `CRAFT_AEP_FIXTURES` (and `CRAFT_AEP_FIXTURES_REQUIRED`).
 
 The `dev` profile keeps debug info to line tables (fast builds, readable backtraces). To debug
@@ -271,7 +271,7 @@ nice -n 10 cargo xtask bench --quick --compare before.jsonl        # 8 frames in
 cargo xtask bench --project F.ecproj --comp "Main"                 # any project's comp
 ```
 
-measures memory, CPU and wall time of whole `effectcraft-cli` runs, so every optimisation has a
+measures memory, CPU and wall time of whole `effectwaraq-cli` runs, so every optimisation has a
 before and after number. It generates four deterministic scenarios into `target/bench/projects`
 with engine commands (no committed media): `demo` (the built-in demo comp), `layers` (1080p,
 100 solid, text and shape layers with Gaussian Blur, Glow, Levels, Curves, Drop Shadow and

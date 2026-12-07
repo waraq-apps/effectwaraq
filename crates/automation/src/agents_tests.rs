@@ -1,4 +1,4 @@
-//! Plain `effectcraft-cli mcp` ([`crate::agents::live`]): the open window while agents may use it,
+//! Plain `effectwaraq-cli mcp` ([`crate::agents::live`]): the open window while agents may use it,
 //! found through the connection file the window publishes; otherwise a session without a window.
 //! The window here is a fake that authenticates like the framework's control server
 //! (`craft_automation::security::ServerHandshake`) and records the methods it was sent.

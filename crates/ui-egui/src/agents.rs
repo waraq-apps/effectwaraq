@@ -1,6 +1,6 @@
 //! Agents in the open window: the ArtCraft Launcher's switch lets agents into this window.
 //!
-//! The switch, the control server, its token and the connection file `effectcraft-cli mcp` finds
+//! The switch, the control server, its token and the connection file `effectwaraq-cli mcp` finds
 //! the window by are the framework's (`craft_automation::agents::AgentSwitch` and `AgentLink`).
 //! EffectCraft supplies its agent settings (saved by the desktop app, `agents.settings`), runs the
 //! requests that arrive through its own control methods ([`crate::control::handle`]), and keeps
@@ -22,7 +22,7 @@ use crate::control::{AgentScope, ControlRequest};
 /// The UI command the Agents page runs to change the agent settings.
 pub const SETTINGS_COMMAND: &str = "agents.settings";
 
-/// Saves the agent settings where `effectcraft-cli mcp` reads them; `Err` says why it couldn't.
+/// Saves the agent settings where `effectwaraq-cli mcp` reads them; `Err` says why it couldn't.
 pub type SaveFn = Box<dyn Fn(&AgentSettings) -> Result<(), String>>;
 /// The scope agent requests run in for these folders; `Err` when they can't be used (the scope
 /// for no folder grants no file access).
@@ -59,7 +59,7 @@ impl Agents {
             scope_for,
             channel: None,
             scope: None,
-            default_folder: craft_control::agents::default_folder("EffectWaraq"),
+            default_folder: craft_control::agents::default_folder("EffectWaraq").and_then(|p| Some(p.ancestors().nth(3)?.join("Waraq").join("Agents").join("EffectWaraq"))),
         }
     }
 

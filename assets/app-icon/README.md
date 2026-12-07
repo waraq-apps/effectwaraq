@@ -1,4 +1,4 @@
-# EffectCraft app icon
+# EffectWaraq app icon
 
 **Creature:** a unicorn, as an engraved head-and-shoulders bust looking out of the tile.
 
@@ -11,11 +11,11 @@ full-bleed colour field, tight head-and-shoulders crop, the body running off the
 
 | Colour | Hex | Used for |
 |---|---|---|
-| App colour (EffectCraft pink) | `#e0368f` | the full-bleed field |
+| App colour (EffectWaraq pink) | `#e0368f` | the full-bleed field |
 | Paper | `#efe9dc` | the figure |
 | Ink | `#0b0b0c` | line work and contour |
 
-**Provenance:** the project owner drew it in ArtCraft (a 2880 px engraving-style image). It was
+**Provenance:** the project owner drew it in Waraq (a 2880 px engraving-style image). It was
 vectorised with potrace, which keys out the field and traces the ink.
 Licence: see [LICENSE.txt](LICENSE.txt) (MIT OR Apache-2.0, like the repo).
 

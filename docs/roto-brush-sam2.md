@@ -29,7 +29,7 @@ refuses, and the load goes on in the background. Deselecting SAM 2 (choosing Cla
 and Roto Brush 1.0 never uses a model.
 
 Tracked frames are saved in the project with the instance, as Freeze's are, so a saved project renders the same when it
-reopens, in the app or with `effectcraft-cli`, without the model being loaded or chosen there. They apply while the
+reopens, in the app or with `effectwaraq-cli`, without the model being loaded or chosen there. They apply while the
 strokes and span they came from are unchanged. Changing a stroke or the span makes them stale until the next Propagate.
 Choosing another model, or the classic engine, leaves them in place and `roto.status` says so. They retain the original
 model tag and per-object cache keys when rendered or re-saved; the next Propagate replaces them using the selected
@@ -72,7 +72,7 @@ pinned to a Hugging Face commit with its SHA-256. All run the same tracker; a bi
 | SAM 2.1 Large (`sam2.1-hiera-large`) | 897.9 MB | 0.72 s | encoder 5.2e-4 |
 
 ### How the sizes compare on the benchmark clips
-`effectcraft-cli bench --roto --frames 24 --fixes --sam2 FILE`, release build, SAM 2 on the GPU (RX 7900 GRE), one run each.
+`effectwaraq-cli bench --roto --frames 24 --fixes --sam2 FILE`, release build, SAM 2 on the GPU (RX 7900 GRE), one run each.
 Mean IoU (after the object returns, in brackets) and seconds per tracked frame:
 
 | Clip | Tiny | Small | Base+ | Large |
@@ -178,7 +178,7 @@ encoder's 64 × 64 level matches PyTorch to 7e-6, the memory attention to 1.8e-5
 times the pieces on both devices (`EFFECTCRAFT_SAM2_PROFILE=1` prints a frame's breakdown).
 
 ## Benchmark
-`effectcraft-cli bench --roto [--frames N] [--sam2 model.safetensors (any size; default: the first installed)] [--mobilesam mobile_sam.pt]` runs synthetic clips with
+`effectwaraq-cli bench --roto [--frames N] [--sam2 model.safetensors (any size; default: the first installed)] [--mobilesam mobile_sam.pt]` runs synthetic clips with
 known mattes through all three. 24 frames, debug build, SAM 2 on the GPU; mean IoU (mean IoU after the object returns), seconds
 per frame:
 

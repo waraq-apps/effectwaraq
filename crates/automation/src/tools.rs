@@ -1115,7 +1115,7 @@ static TOOLS: &[ToolDef] = &[
     },
     ToolDef {
         name: craft_control::agents::FOLDERS_TOOL,
-        description: craft_control::agents::FOLDERS_TOOL_DESCRIPTION,
+        description: "Where this app opens and saves files for agents. Put files the app should open in read_folder (or a folder below it) and find what it saves in write_folder. Both are usually Documents/Waraq/Agents/EffectWaraq; the person may have set others. null means the app has no such folder now.",
         bridge_only: false,
         schema: || schema(json!({}), &[]),
         run: agent_folders,

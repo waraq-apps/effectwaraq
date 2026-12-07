@@ -1,18 +1,18 @@
 //! EffectCraft headless CLI: one-shot agent commands, frame rendering and the MCP server.
 //!
 //! ```text
-//! effectcraft-cli info                                        project + engine summary
-//! effectcraft-cli commands [--filter TEXT] [--enabled]        list engine commands
-//! effectcraft-cli exec <command-id> [--params JSON]           run one command
-//! effectcraft-cli exec --list [--filter TEXT] [--schemas]     list engine commands (as `commands`)
-//! effectcraft-cli run <id> <json> [<id> <json> …]             run several commands in order
-//! effectcraft-cli run --args-file F                           the same, one argument per line of F
-//! effectcraft-cli run --commands FILE|-                         steps {"command", "params"} from FILE or stdin
-//! effectcraft-cli props <comp> <layer> [--flat] [--time S]    a layer's property tree (with paths)
-//! effectcraft-cli get <comp> <layer> <path> [--time S]        read a property
-//! effectcraft-cli set <comp> <layer> <path> <value> [--time S] [--expression E]
-//! effectcraft-cli render-frame [--comp C] [--time S|--frame N] [--max-side PX|--scale K] [--out F.png] [--transparent]
-//! effectcraft-cli render [--comp C] --out FILE [--format h264|hevc|av1|prores|webm|png|jpeg|tiff|exr|tga|gif|wav|aiff] [--start S] [--end S]
+//! effectwaraq-cli info                                        project + engine summary
+//! effectwaraq-cli commands [--filter TEXT] [--enabled]        list engine commands
+//! effectwaraq-cli exec <command-id> [--params JSON]           run one command
+//! effectwaraq-cli exec --list [--filter TEXT] [--schemas]     list engine commands (as `commands`)
+//! effectwaraq-cli run <id> <json> [<id> <json> …]             run several commands in order
+//! effectwaraq-cli run --args-file F                           the same, one argument per line of F
+//! effectwaraq-cli run --commands FILE|-                         steps {"command", "params"} from FILE or stdin
+//! effectwaraq-cli props <comp> <layer> [--flat] [--time S]    a layer's property tree (with paths)
+//! effectwaraq-cli get <comp> <layer> <path> [--time S]        read a property
+//! effectwaraq-cli set <comp> <layer> <path> <value> [--time S] [--expression E]
+//! effectwaraq-cli render-frame [--comp C] [--time S|--frame N] [--max-side PX|--scale K] [--out F.png] [--transparent]
+//! effectwaraq-cli render [--comp C] --out FILE [--format h264|hevc|av1|prores|webm|png|jpeg|tiff|exr|tga|gif|wav|aiff] [--start S] [--end S]
 //!     [--work-area] [--fps N] [--resolution full|half|third|quarter|K] [--quality best|draft] [--channels rgb|rgba]
 //!     [--jpeg-quality N] [--bitrate KBPS] [--prores proxy|lt|standard|hq|4444|4444xq] [--audio auto|on|off]
 //!     [--profile main|main10] [--level auto|4.1] [--rate-control bitrate|quality] [--video-quality 1-100]
@@ -21,24 +21,24 @@
 //!     (a relative --out is relative to the working directory; --queue outputs follow the project's own settings)
 //!     [--progress]  report progress on stderr when it is not a terminal, up to four lines a second:
 //!     `progress <frames done> <frames total> <seconds elapsed> <seconds left, or - when unknown>`
-//! effectcraft-cli render --template T.ectemplate [--values V.json] --out FILE
-//! effectcraft-cli render-frame --template T.ectemplate [--values V.json] [--time S] [--out F.png]
-//! effectcraft-cli render F.ecproj --queue                    render the project's Render Queue
-//! effectcraft-cli bench [--comp C] [--time S] [--scale K] [--n N] [--play N] [--gpu [--adv3d]]   render timings
+//! effectwaraq-cli render --template T.ectemplate [--values V.json] --out FILE
+//! effectwaraq-cli render-frame --template T.ectemplate [--values V.json] [--time S] [--out F.png]
+//! effectwaraq-cli render F.ecproj --queue                    render the project's Render Queue
+//! effectwaraq-cli bench [--comp C] [--time S] [--scale K] [--n N] [--play N] [--gpu [--adv3d]]   render timings
 //!     (--gpu: CPU vs GPU ms/frame for every comp at Full and Half)
-//! effectcraft-cli bench --ops [--small] [--layers N] [--comps N] [--footage N]   everyday-operation timings
+//! effectwaraq-cli bench --ops [--small] [--layers N] [--comps N] [--footage N]   everyday-operation timings
 //!     on a large generated project (open, save, auto-save, undo/redo, timeline, Project panel)
-//! effectcraft-cli bench --roto [--frames N] [--sam2 model.safetensors] [--mobilesam mobile_sam.pt] [--fixes] [--clip FRAMES --truth MASKS] [--json]   Roto Brush trackers on synthetic clips with known mattes
+//! effectwaraq-cli bench --roto [--frames N] [--sam2 model.safetensors] [--mobilesam mobile_sam.pt] [--fixes] [--clip FRAMES --truth MASKS] [--json]   Roto Brush trackers on synthetic clips with known mattes
 //!     (classical engine, MobileSAM and SAM 2.1 (any installed size) when installed; IoU, flicker, re-appearance, seconds per frame)
-//! effectcraft-cli script FILE.jsx [F.ecproj] | --eval CODE    run an After Effects-style script
-//! effectcraft-cli replay SCRIPT.jsonl [--keep-going]        replay a repro script (docs/agents.md)
-//! effectcraft-cli mcp [--headless] [--when-closed launch|headless|error] [--autosave]   MCP server on stdio
+//! effectwaraq-cli script FILE.jsx [F.ecproj] | --eval CODE    run an After Effects-style script
+//! effectwaraq-cli replay SCRIPT.jsonl [--keep-going]        replay a repro script (docs/agents.md)
+//! effectwaraq-cli mcp [--headless] [--when-closed launch|headless|error] [--autosave]   MCP server on stdio
 //!
 //! Project:  --project F.ecproj (or a positional *.ecproj) | --demo | --empty   (default: demo; mcp: empty)
 //! Saving:   --save (back to --project) | --save-as F.ecproj
 //! GPU:      --gpu renders on the GPU compositor (GPU Acceleration) when an adapter exists;
 //!           the default is the CPU (Software Rendering)
-//! Bridge:   --bridge PORT drives a running `effectcraft --control PORT` instead of a headless session,
+//! Bridge:   --bridge PORT drives a running `EffectWaraq --control PORT` instead of a headless session,
 //!           signed in with the token the app keeps for that port (`control/PORT.token` in the
 //!           settings folder, or EFFECTCRAFT_CONTROL_TOKEN)
 //!           (`mcp --bridge` is deprecated: plain `mcp` finds the open window by itself)
@@ -91,7 +91,7 @@ fn write_line(text: std::fmt::Arguments) {
     if let Err(e) = r {
         let _ = STDOUT_FAILED.set(e.kind());
         if e.kind() != std::io::ErrorKind::BrokenPipe {
-            note!("effectcraft-cli: cannot write to stdout: {e}");
+            note!("effectwaraq-cli: cannot write to stdout: {e}");
         }
     }
 }
@@ -101,7 +101,7 @@ fn stdout_broken() -> bool {
     STDOUT_FAILED.get().is_some_and(|k| *k != std::io::ErrorKind::BrokenPipe)
 }
 
-const USAGE: &str = "usage: effectcraft-cli <info|commands|exec|run|props|get|set|render-frame|render|script|replay|mcp> [args] [--json]
+const USAGE: &str = "usage: effectwaraq-cli <info|commands|exec|run|props|get|set|render-frame|render|script|replay|mcp> [args] [--json]
   info                                     project + engine summary
   commands [--filter TEXT] [--enabled]     list engine commands
   exec <command-id> [--params JSON]        run one engine command (exec --list: list them, as `commands`)
@@ -156,7 +156,7 @@ const USAGE: &str = "usage: effectcraft-cli <info|commands|exec|run|props|get|se
                                            writes under a write root (repeatable; one write root unless
                                            --headless); without a root, that direction is denied in a
                                            session without a window; scripts are refused
-      [--bridge PORT]                      deprecated: drives `effectcraft --control PORT`
+      [--bridge PORT]                      deprecated: drives `EffectWaraq --control PORT`
 options: --project F.ecproj | --demo | --empty   --save | --save-as F   --bridge PORT   --json   --gpu
 <comp>: id or name, '-' = active comp; <layer>: id, '#n' or name; <value>: JSON or bare string";
 
@@ -338,7 +338,7 @@ fn main() {
     if let Some(flag) =
         raw.iter().find(|a| a.starts_with('-') && DESKTOP_PROFILE_FLAGS.iter().any(|name| a.trim_start_matches('-').split('=').next() == Some(*name)))
     {
-        fail_usage(&format!("`{flag}` selects the desktop Nightly profile; effectcraft-cli has no launch profile"));
+        fail_usage(&format!("`{flag}` selects the desktop Nightly profile; effectwaraq-cli has no launch profile"));
     }
     if matches!(raw.first().map(String::as_str), Some("--version" | "-V" | "version")) {
         say!("EffectWaraq CLI {}", env!("CARGO_PKG_VERSION"));
@@ -365,14 +365,14 @@ fn main() {
             if json_out {
                 say!("{}", json!({"error": e}));
             }
-            note!("effectcraft-cli {cmd}: {e}");
+            note!("effectwaraq-cli {cmd}: {e}");
             std::process::exit(1);
         }
     }
 }
 
 fn fail_usage(e: &str) -> ! {
-    note!("effectcraft-cli: {e}\n{USAGE}");
+    note!("effectwaraq-cli: {e}\n{USAGE}");
     std::process::exit(2)
 }
 
@@ -652,7 +652,7 @@ fn replay_cmd(args: &Args, json_out: bool) -> Result<(), Failure> {
         if report.skipped > 0 { format!(" ({} later steps not run)", report.skipped) } else { String::new() }
     );
     if json_out {
-        note!("effectcraft-cli replay: {msg}");
+        note!("effectwaraq-cli replay: {msg}");
         std::process::exit(1);
     }
     Err(Failure::Error(msg))
@@ -894,7 +894,7 @@ fn run(cmd: &str, args: &Args, json_out: bool) -> Result<(), Failure> {
 /// lets agents use EffectCraft, otherwise a session without a window, looked up before every call
 /// (`effectcraft_automation::agents`). `--headless`, `--autosave` and the project options (`--project`,
 /// `--demo`, `--empty`) always run headless; `--bridge PORT` (deprecated) drives one
-/// `effectcraft --control PORT`.
+/// `EffectWaraq --control PORT`.
 fn mcp_backend(args: &Args) -> Result<Backend, Failure> {
     use effectcraft_automation::agents::{self, LiveConfig};
     let roots = |r: Vec<&str>| r.into_iter().map(std::path::PathBuf::from).collect::<Vec<_>>();
@@ -912,7 +912,7 @@ fn mcp_backend(args: &Args) -> Result<Backend, Failure> {
             return usage_err("--bridge drives one running app: it can't be combined with --headless or --when-closed");
         }
         note!(
-            "effectcraft-cli: `mcp --bridge` is deprecated and will be removed: plain `mcp` finds the open EffectWaraq window by itself while the AI agents switch lets agents use EffectWaraq"
+            "effectwaraq-cli: `mcp --bridge` is deprecated and will be removed: plain `mcp` finds the open EffectWaraq window by itself while the AI agents switch lets agents use EffectWaraq"
         );
     } else if headless && when_closed.is_some() {
         return usage_err("--when-closed is for a session that may use the open window: --headless, --autosave and the project options always run without it");

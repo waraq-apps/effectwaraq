@@ -1,6 +1,6 @@
-# Driving EffectCraft from agents
+# Driving EffectWaraq from agents
 
-Everything in EffectCraft is an engine command with a stable id and JSON params. Menus, shortcuts,
+Everything in EffectWaraq is an engine command with a stable id and JSON params. Menus, shortcuts,
 panel gestures, the CLI, the control channel and MCP all go through the same commands, so anything a
 user can do, an agent can do too. There are three ways in:
 
@@ -10,8 +10,8 @@ limits. This guard does not change ordinary-file overwrite defaults or add anoth
 
 | Interface | Best for | Needs a window |
 |---|---|---|
-| **MCP** (`effectcraft-cli mcp`) | Claude Code and other MCP clients | the open window while the ArtCraft Launcher lets agents use EffectCraft, otherwise headless |
-| **CLI** (`effectcraft-cli exec/get/set/...`) | one-shot scripting and CI; JSON output with `--json` | no |
+| **MCP** (`effectwaraq-cli mcp`) | Claude Code and other MCP clients | the open window while agents are let into the app, otherwise headless |
+| **CLI** (`effectwaraq-cli exec/get/set/...`) | one-shot scripting and CI; JSON output with `--json` | no |
 | **Control channel** (`effectcraft --control 9877`) | driving and seeing the live UI; see [control-protocol.md](control-protocol.md) | yes |
 
 While the desktop app is open, a `.ecproj` saved by another process (CLI, headless MCP, an editor)
@@ -22,32 +22,29 @@ so they apply directly to the live session instead of going through a file round
 
 ## Agents in the open window
 
-The ArtCraft Launcher has one switch for every Craft app: **Settings › AI agents › Let AI agents
-use Craft apps**. Turning it on registers the suite once in your MCP clients (Claude Desktop,
-Claude Code, Cursor, LM Studio). EffectCraft writes no client configuration of its own. While the
-switch names EffectCraft (behind the suite's `AI-MCP` flag):
+When agents are let into the open window:
 
 - **The open window serves agents.** It listens on `127.0.0.1` with a per-launch token and
   publishes where in its settings folder (`agent-connection.json`, which holds the port, the
   process id and the token file, but no secret). When the switch turns off, it stops at once and
   removes the file. A file left behind by a crash is removed at the next start. This is the shared
   `craft_automation::agents::AgentLink`; see [control-protocol.md](control-protocol.md#agents-channel).
-- **Plain `effectcraft-cli mcp` finds it** on every tool call, so the client's configuration holds no
-  port and no token, and EffectCraft may start, quit or change port while the client stays
+- **Plain `effectwaraq-cli mcp` finds it** on every tool call, so the client's configuration holds no
+  port and no token, and EffectWaraq may start, quit or change port while the client stays
   connected. The CLI checks that the window holds the token before it sends anything (challenge
-  handshake). While agents aren't let in, the session runs headless. While they are and EffectCraft
+  handshake). While agents aren't let in, the session runs headless. While they are and EffectWaraq
   is closed, the closed-app choice below decides. A session that went headless stays headless.
-- **When EffectCraft is closed**, Settings › AI Agents decides:
-  - start EffectCraft and wait (the default);
+- **When EffectWaraq is closed**, Settings › AI Agents decides:
+  - start EffectWaraq and wait (the default);
   - use a session without a window, with the agent folders;
-  - report "EffectCraft isn't running: open it, then try again."
+  - report "EffectWaraq isn't running: open it, then try again."
 
   `--when-closed launch|headless|error` overrides the setting for one session, and `--headless`
   never uses the window. So do `--autosave` and the project options (`--project`, `--demo`,
   `--empty`).
 - **Agent folders.** Agent requests open files only from the agent folders and save only into
   them, in the window too: the Automation Read and Write Folders on the Agents page, or
-  `Documents/ArtCraft/Agents/EffectCraft` (created when first used) when they are empty. The checks
+  `Documents/Waraq/Agents/EffectWaraq` (created when first used) when they are empty. The checks
   are the same as for `--automation-read-root` / `--automation-write-root` (see
   [MCP conventions](mcp.md#confining-file-access)). They cover each command an agent runs, and the
   commands its queued keys and clicks run until they have been applied. A screenshot or frame
@@ -60,7 +57,7 @@ switch names EffectCraft (behind the suite's `AI-MCP` flag):
   they must pass both those and the window's agent folders.
 - **Settings › AI Agents** (shown with the `AI-MCP` flag) has the launcher's state, the port agents
   connect on, Control Port, the two folders and the closed-app choice. These settings are saved as
-  you change them, in `agents.json` in the settings folder, where `effectcraft-cli mcp` reads them.
+  you change them, in `agents.json` in the settings folder, where `effectwaraq-cli mcp` reads them.
   Browse… doesn't open a folder picker on this page yet: type the path.
 
 What the person does in the window is never confined. `--control` (below) is separate: it keeps
@@ -111,34 +108,22 @@ retrying. A later call reconnects; timeouts and malformed replies are never auto
 
 ### From an installed release
 
-The release packages ship `effectcraft-cli` alongside the desktop app, so no build is needed:
-
-| Install | CLI |
-|---|---|
-| Windows (MSI) | `%LOCALAPPDATA%\Programs\ArtCraft\EffectCraft\effectcraft-cli.exe` by default (`C:\Program Files\ArtCraft\EffectCraft\effectcraft-cli.exe` for an all-users install, under `Program Files (x86)` instead for the 32-bit build, or wherever you installed it otherwise), not on `PATH` |
-| Linux (deb, rpm) | `/usr/bin/effectcraft-cli` |
-| macOS | `EffectCraft.app/Contents/MacOS/effectcraft-cli` inside the app, or the separate `effectcraft-cli-<version>-macos-<arch>.zip` release asset |
+The portable download holds `effectwaraq-cli.exe` beside `EffectWaraq.exe`, so no build is needed:
 
 ```sh
-# Windows (PowerShell), default install folder
-claude mcp add effectcraft -- "$env:LOCALAPPDATA\Programs\ArtCraft\EffectCraft\effectcraft-cli.exe" mcp
-# Linux, or macOS with the CLI unzipped onto PATH
-claude mcp add effectcraft -- effectcraft-cli mcp
+claude mcp add effectwaraq -- "C:/path/to/EffectWaraq/effectwaraq-cli.exe" mcp
 ```
-
-The server speaks JSON-RPC 2.0 over stdio, one message per line, and supports MCP protocol versions
-2025-06-18, 2025-03-26 and 2024-11-05 (`initialize`, `ping`, `tools/list`, `tools/call`).
 
 ### Keeping headless work across restarts
 
-Start `effectcraft-cli mcp --autosave` (MCP args `["mcp", "--autosave"]`) to preserve
+Start `effectwaraq-cli mcp --autosave` (MCP args `["mcp", "--autosave"]`) to preserve
 unsaved headless work. Each tool call that changes a dirty project writes a checkpoint before
 its reply is sent, so even killing the server after that reply leaves the work on disk. EOF
 and transport errors also flush outstanding changes. Queries do not rotate the saved versions.
 A failed checkpoint adds a warning to the tool reply; the edit remains in memory and the next
 call retries. Use `save_project {path}` to a writable location before disconnecting if warned.
 
-Each server has its own folder under `<config directory>/EffectCraft Auto-Save/MCP/` (or
+Each server has its own folder under `<config directory>/EffectWaraq Auto-Save/MCP/` (or
 `<custom Auto-Save folder>/MCP/`). The maximum-version setting applies within that folder.
 `--autosave` enables these checkpoints regardless of the desktop's Auto-Save toggle and interval;
 it reads settings without writing desktop preferences, shortcuts or crash-recovery state.
@@ -262,7 +247,7 @@ Things that tripped up a long agent-driven session (a multi-scene 3D piece built
   default to layer time; pass `timeBase: "comp"` to supply comp seconds on offset or
   stretched layers. `run_script`'s `setValueAtTime` and `keyTime` also use comp time. Without an
   explicit engine time base, subtract the layer's start time before keying an unstretched layer
-  ([#257](https://github.com/storytold/effectcraft/issues/257)).
+.
 - **Moving a layer in time.** `execute_command layer.timing {"layers":["Scene 2"],"start":5.1}` sets
   the start time in comp seconds and moves the in and out points with it.
 - **Loops in scripts.** `run_script` can call any engine command with `app.run(id, params)`, for
@@ -291,8 +276,7 @@ Things that tripped up a long agent-driven session (a multi-scene 3D piece built
   of at least 8 pixels or four map texels, plus Shadow Diffusion). It only lights
   Advanced 3D comps, so creating one (or changing a light's type to Environment) switches a
   Classic 3D comp to Advanced 3D
-  ([#261](https://github.com/storytold/effectcraft/issues/261),
-  [#2436](https://github.com/storytold/effectcraft/issues/2436)).
+.
 
 ### Cookbook (from end-to-end QA)
 
@@ -436,7 +420,7 @@ build real projects through these interfaces; they are worked examples of everyt
   written if one would land on a file the project reads), `file.exportTimeline` (and the movies it
   pre-renders), `essential.exportTemplate`, `anim.savePreset`, `view.exportGuides`,
   `shortcuts.export`, the control channel's `render.frame` / `ui.screenshot` with a `path`, the
-  MCP `render_frame` tool and `effectcraft-cli render-frame --out`. Footage (every frame of a
+  MCP `render_frame` tool and `effectwaraq-cli render-frame --out`. Footage (every frame of a
   sequence), a proxy and the project file are refused with the reason and left untouched.
   `file.checkOutput {path}` says beforehand (`{blocked, source, reason}`). Not covered: Save /
   Save As / Increment and Save / auto-save (they write the project's own file), script `File`
@@ -446,7 +430,7 @@ build real projects through these interfaces; they are worked examples of everyt
   "control":"Title","value":"John Smith"}`); a command that targets an explicit `comp` runs even
   when the active comp would disable it (`essential.exportTemplate {"comp":"Lower Third", …}`).
   The CLI also renders an exported template directly:
-  `effectcraft-cli render --template lt.ectemplate --values values.json --out 'title_[#####].png'`.
+  `effectwaraq-cli render --template lt.ectemplate --values values.json --out 'title_[#####].png'`.
   `values.json` is an object such as `{"Title":"John Smith","Bar Color":"#00c080","Bar Opacity":50}`;
   names follow `essential.set`, including its case-insensitive matching. A Media Replacement
   control takes a footage file path (`{"Clip":"/in/clipB.mp4"}`, or `{"path": …}`), which is
@@ -492,7 +476,7 @@ pass `"wait": true` to block until it finishes, which is what the CLI and headle
    adapt-feature and "If Confidence is Below" behaviour; `track.status` reports the track points.
 
 ```sh
-effectcraft-cli run clip.ecproj track.motion '{"layer":"#2"}' \
+effectwaraq-cli run clip.ecproj track.motion '{"layer":"#2"}' \
   track.setPoint '{"point":1,"center":[812,440]}' \
   track.analyze '{"wait":true}' track.apply '{}' --save
 ```
@@ -525,7 +509,7 @@ face method returns `faceModel`, the engine it tries first (the classical one wh
 no face in the mask).
 
 ```sh
-effectcraft-cli run clip.ecproj face.model.download '{"id":"mediapipe-face","wait":true}' face.model.select '{"id":"mediapipe-face","wait":true}' \
+effectwaraq-cli run clip.ecproj face.model.download '{"id":"mediapipe-face","wait":true}' face.model.select '{"id":"mediapipe-face","wait":true}' \
   track.mask '{"layer":"#1","mask":1,"method":"faceDetailed","direction":"forward","wait":true}' --save
 ```
 
@@ -538,8 +522,8 @@ ends the same vertex count with a matched correspondence. Options: `keyframeRate
 panel's defaults.
 
 ```sh
-effectcraft-cli exec track.mask '{"layer":"#2","mask":1,"method":"perspective","wait":true}' clip.ecproj --save
-effectcraft-cli exec mask.interpolate '{"layer":"#2","mask":"Mask 1","times":[0,2],"addVertices":10}' clip.ecproj --save --json
+effectwaraq-cli exec track.mask '{"layer":"#2","mask":1,"method":"perspective","wait":true}' clip.ecproj --save
+effectwaraq-cli exec mask.interpolate '{"layer":"#2","mask":"Mask 1","times":[0,2],"addVertices":10}' clip.ecproj --save --json
 ```
 
 ### Warp Stabilizer
@@ -564,10 +548,10 @@ scenes with depth stabilise where one perspective transform cannot;
 softer mesh) tunes it.
 
 ```sh
-effectcraft-cli run shaky.ecproj track.warpStabilizer '{"layer":"#1","wait":true}' \
+effectwaraq-cli run shaky.ecproj track.warpStabilizer '{"layer":"#1","wait":true}' \
   prop.set '{"layer":"#1","path":"effects/#1/stabilization/result","value":1}' --save
-effectcraft-cli exec warp.analyze '{"layer":"#1","wait":true}' shaky.ecproj --save --json
-effectcraft-cli exec warp.status '{"layer":"#1"}' shaky.ecproj --json
+effectwaraq-cli exec warp.analyze '{"layer":"#1","wait":true}' shaky.ecproj --save --json
+effectwaraq-cli exec warp.status '{"layer":"#1"}' shaky.ecproj --json
 ```
 
 ### 3D Camera Tracker
@@ -605,9 +589,9 @@ clears the analysis; changing `effects/#1/shotType`,
 `effects/#1/horizontalAngleOfView`, `effects/#1/advanced/solveMethod` re-solves the stored tracks.
 
 ```sh
-effectcraft-cli run shot.ecproj track.camera '{"layer":"#1","wait":true}' \
+effectwaraq-cli run shot.ecproj track.camera '{"layer":"#1","wait":true}' \
   camera.points '{}' --json
-effectcraft-cli run shot.ecproj camera.createFromSolve '{"kind":"solid","points":[12,40,77]}' --save
+effectwaraq-cli run shot.ecproj camera.createFromSolve '{"kind":"solid","points":[12,40,77]}' --save
 ```
 
 ### Roto Brush & Refine Edge
@@ -635,7 +619,7 @@ Trained model (Roto Brush 2.0 / 3.0):
   SHA-256 and whether it is installed, selected and active.
 - `roto.model.download {id}` fetches and verifies weights when the registry provides an app download URL;
   `roto.model.install {path, id?}` installs a file you already have. SAM 2 is Install from File only until
-  a storytold-controlled mirror is available; its size and SHA-256 are verified before installation.
+  a project-controlled mirror is available; its size and SHA-256 are verified before installation.
 - `roto.model.select {id: classical|mobilesam|sam2.1-hiera-tiny|sam2.1-hiera-small|sam2.1-hiera-base-plus|sam2.1-hiera-large}` chooses which one Roto Brush uses (SAM 2 also tracks the object through the clip, see [roto-brush-sam2.md](roto-brush-sam2.md); `roto.status` then reports `source` and per-frame `tracker.frames` with `confidence` and `occluded`). Loading runs
   in the background. `"wait": true` waits for the requested operation; download/install load the model
   only if it is already selected. They do not activate an unselected model: after installation, use
@@ -652,12 +636,12 @@ Trained model (Roto Brush 2.0 / 3.0):
   classic engine (1.0) and the chosen model (2.0, 3.0).
 
 ```sh
-effectcraft-cli run clip.ecproj roto.model.install '{"path":"mobile_sam.pt"}' roto.model.select '{"id":"mobilesam","wait":true}' \
+effectwaraq-cli run clip.ecproj roto.model.install '{"path":"mobile_sam.pt"}' roto.model.select '{"id":"mobilesam","wait":true}' \
   roto.stroke '{"layer":"#1","points":[[300,200],[360,230]],"radius":10}' roto.propagate '{"layer":"#1","wait":true}' --save
 ```
 
 ```sh
-effectcraft-cli run clip.ecproj roto.stroke '{"layer":"#1","points":[[300,200],[360,230]],"radius":10}' \
+effectwaraq-cli run clip.ecproj roto.stroke '{"layer":"#1","points":[[300,200],[360,230]],"radius":10}' \
   roto.stroke '{"layer":"#1","kind":"bg","points":[[40,40],[600,40]],"radius":12}' \
   roto.propagate '{"layer":"#1","wait":true}' roto.freeze '{"layer":"#1","wait":true}' --save
 ```
@@ -678,7 +662,7 @@ Media & Disk Cache), computed Object Matte and Roto Brush segmentations are also
 by what they are made of, so reopening a project reuses them.
 
 ```sh
-effectcraft-cli run clip.ecproj objectMatte.apply '{"layer":"#1","point":[320,200],"box":[250,120,400,300]}' \
+effectwaraq-cli run clip.ecproj objectMatte.apply '{"layer":"#1","point":[320,200],"box":[250,120,400,300]}' \
   objectMatte.propagate '{"layer":"#1","wait":true}' objectMatte.freeze '{"layer":"#1","wait":true}' --save
 ```
 
@@ -853,22 +837,22 @@ on stdout. Errors print `{"error": ...}` and exit with status 1; usage errors, s
 option, exit with status 2 before anything runs.
 
 ```sh
-effectcraft-cli info --json
-effectcraft-cli commands --filter keys
-effectcraft-cli exec --list --schemas --json                     # every command with its params JSON Schema
-effectcraft-cli exec comp.new --params '{"name":"Main","width":1280,"height":720}' --empty --save-as main.ecproj
-effectcraft-cli exec layer.newSolid '{"color":"#3366ff"}' main.ecproj --save
-effectcraft-cli props Main '#1' --project main.ecproj           # flat property list with paths
-effectcraft-cli set Main '#1' transform/opacity 40 main.ecproj --save
-effectcraft-cli set Main '#1' transform/position '[100,360]' --time 0 main.ecproj --save
-effectcraft-cli get Main '#1' transform/position --time 0.5 main.ecproj --json
-effectcraft-cli run main.ecproj comp.open '{"comp":"Main"}' time.set '{"time":1}' --json
-effectcraft-cli render-frame main.ecproj --time 1 --max-side 640 --out f.png --json
-effectcraft-cli exec layer.newNull --bridge 9877                 # same commands, against the live app
-effectcraft-cli exec file.exportLottie '{"comp":"Main","path":"main.json","includeExpressions":true}' main.ecproj --json
-effectcraft-cli exec file.importLottie '{"path":"anim.json"}' main.ecproj --save
-effectcraft-cli render main.ecproj --comp Main --out main.mov --format prores --progress   # progress lines on stderr for a program that reads them
-effectcraft-cli render main.ecproj --comp Main --out 'main_[#####].exr' --exr-compression piz --exr-depth half   # half-float PIZ OpenEXR frames
+effectwaraq-cli info --json
+effectwaraq-cli commands --filter keys
+effectwaraq-cli exec --list --schemas --json                     # every command with its params JSON Schema
+effectwaraq-cli exec comp.new --params '{"name":"Main","width":1280,"height":720}' --empty --save-as main.ecproj
+effectwaraq-cli exec layer.newSolid '{"color":"#3366ff"}' main.ecproj --save
+effectwaraq-cli props Main '#1' --project main.ecproj           # flat property list with paths
+effectwaraq-cli set Main '#1' transform/opacity 40 main.ecproj --save
+effectwaraq-cli set Main '#1' transform/position '[100,360]' --time 0 main.ecproj --save
+effectwaraq-cli get Main '#1' transform/position --time 0.5 main.ecproj --json
+effectwaraq-cli run main.ecproj comp.open '{"comp":"Main"}' time.set '{"time":1}' --json
+effectwaraq-cli render-frame main.ecproj --time 1 --max-side 640 --out f.png --json
+effectwaraq-cli exec layer.newNull --bridge 9877                 # same commands, against the live app
+effectwaraq-cli exec file.exportLottie '{"comp":"Main","path":"main.json","includeExpressions":true}' main.ecproj --json
+effectwaraq-cli exec file.importLottie '{"path":"anim.json"}' main.ecproj --save
+effectwaraq-cli render main.ecproj --comp Main --out main.mov --format prores --progress   # progress lines on stderr for a program that reads them
+effectwaraq-cli render main.ecproj --comp Main --out 'main_[#####].exr' --exr-compression piz --exr-depth half   # half-float PIZ OpenEXR frames
 ```
 
 Runs that save over the project they opened (`--save`, or `--save-as` the same file) take turns, so
@@ -888,16 +872,16 @@ usage error naming its index (from 0, as in the results) before anything runs, a
 that fails ends with `(step N)`:
 
 ```sh
-effectcraft-cli run --commands steps.json --empty --save-as main.ecproj
-generate-steps | effectcraft-cli run main.ecproj --commands - --save --json
+effectwaraq-cli run --commands steps.json --empty --save-as main.ecproj
+generate-steps | effectwaraq-cli run main.ecproj --commands - --save --json
 ```
 
 Scripts written against After Effects' documented scripting API run with `script`:
 
 ```sh
-effectcraft-cli script build.jsx --save-as main.ecproj     # empty project unless one is given
-effectcraft-cli script --eval 'app.project.item(1).numLayers' main.ecproj --json
-effectcraft-cli script tweak.jsx --bridge 9877              # against the live app
+effectwaraq-cli script build.jsx --save-as main.ecproj     # empty project unless one is given
+effectwaraq-cli script --eval 'app.project.item(1).numLayers' main.ecproj --json
+effectwaraq-cli script tweak.jsx --bridge 9877              # against the live app
 ```
 
 `writeLn`/`$.writeln`/`alert` output is printed, then the value of the last expression. A script
@@ -918,9 +902,9 @@ Premiere Pro interop goes through timeline interchange (MCP: the `execute_comman
 with the same ids):
 
 ```sh
-effectcraft-cli exec file.importTimeline '{"path":"edit.xml"}' main.ecproj --save      # FCP7 XML / .fcpxml / .otio / .edl / .aaf / .omf
-effectcraft-cli exec file.exportTimeline '{"comp":"Main","path":"Main.xml"}' main.ecproj --json
-effectcraft-cli exec file.exportTimeline '{"comp":"Main","path":"Main.otio","prerender":"none"}' main.ecproj
+effectwaraq-cli exec file.importTimeline '{"path":"edit.xml"}' main.ecproj --save      # FCP7 XML / .fcpxml / .otio / .edl / .aaf / .omf
+effectwaraq-cli exec file.exportTimeline '{"comp":"Main","path":"Main.xml"}' main.ecproj --json
+effectwaraq-cli exec file.exportTimeline '{"comp":"Main","path":"Main.otio","prerender":"none"}' main.ecproj
 ```
 
 `file.importTimeline` returns `{format, folder, comps, allComps, items, missing, warnings}`
@@ -966,7 +950,7 @@ Where scripts come from:
   saves are not in it; commands a script or `file.runScript` ran are covered by that one step.
   A successful Revert starts a new replay boundary at the saved file it reopened.
 - `help.exportRepro {path?}` saves the same for a bug report, by default to `Repros/` in the
-  settings folder (macOS `~/Library/Application Support/EffectCraft/Repros`, next to `Logs/`).
+  settings folder (macOS `~/Library/Application Support/EffectWaraq/Repros`, next to `Logs/`).
   Confined automation must give an explicit path inside a write root; `journal.export {}`
   remains available because it only returns the script in memory.
 - **Crash repros**: when the last-resort guard catches a panic in a command, the app writes
@@ -982,9 +966,9 @@ layers, so read a repro before sharing it.
 Replay one headless (a fully wired session, like the CLI's other subcommands):
 
 ```sh
-effectcraft-cli replay crash.jsonl            # per-step ok/FAIL lines, then the first failure
-effectcraft-cli replay crash.jsonl --json     # {ok, panicked, steps, first_failure, skipped}
-effectcraft-cli replay crash.jsonl --keep-going
+effectwaraq-cli replay crash.jsonl            # per-step ok/FAIL lines, then the first failure
+effectwaraq-cli replay crash.jsonl --json     # {ok, panicked, steps, first_failure, skipped}
+effectwaraq-cli replay crash.jsonl --keep-going
 ```
 
 Replaying a repro runs its commands with your privileges and file access, including commands
@@ -1014,7 +998,7 @@ composition itself at any zoom.
 ### Effects & Presets
 
 The native Effects & Presets panel's options menu includes **Copy Presets Folder Path**. It copies
-the folder the panel scans: `EC_PRESETS_DIR` when set, otherwise `~/Documents/EffectCraft/Presets`
+the folder the panel scans: `EC_PRESETS_DIR` when set, otherwise `~/Documents/EffectWaraq/Presets`
 using `HOME` or `USERPROFILE`. Relative paths are resolved to an absolute path. The folder may
 not exist yet; this action does not create it.
 Over the live UI control channel, `ui.menu.invoke {"id":"effects.copyPresetsFolderPath"}` copies

@@ -2,13 +2,13 @@
 
 ## Title
 
-`CLI/MCP edits to a project require a full EffectCraft restart — add a watched .ecproj / persistent bridge session (paper.design-style live editing)`
+`CLI/MCP edits to a project require a full EffectWaraq restart — add a watched .ecproj / persistent bridge session (paper.design-style live editing)`
 
 ## Problem
 
-When an agent edits a `.ecproj` through `effectcraft-cli` or MCP while the desktop app is open, the window does not see the edits. The session must be closed and reopened before cuts, transforms, effects or imports made by the CLI become visible. For an agent working interactively this is disruptive: every edit cycle costs a restart and loses the live session state.
+When an agent edits a `.ecproj` through `effectwaraq-cli` or MCP while the desktop app is open, the window does not see the edits. The session must be closed and reopened before cuts, transforms, effects or imports made by the CLI become visible. For an agent working interactively this is disruptive: every edit cycle costs a restart and loses the live session state.
 
-Reference behaviour: paper.design's MCP keeps the same client process alive, so the agent's edits land in the running in-memory session and appear immediately. The equivalent should be possible in EffectCraft.
+Reference behaviour: paper.design's MCP keeps the same client process alive, so the agent's edits land in the running in-memory session and appear immediately. The equivalent should be possible in EffectWaraq.
 
 ## Root cause (verified in this checkout, v0.25.1)
 
@@ -45,7 +45,7 @@ Explicitly out of scope:
 - No new crate dependencies; no changes to `Cargo.toml`/`Cargo.lock`.
 - No changes to plug-in loading (`crates/plugin/**`), the effect registry, footage reload, LUT reload, render/cache internals, or the web build's storage model.
 - No change to CLI save semantics or the project lock file.
-- No changes to any repo other than EffectCraft.
+- No changes to any repo other than EffectWaraq.
 
 ## Areas touched, and what each affects
 
@@ -108,7 +108,7 @@ The repository already contains two lightweight, polling-based watchers (footage
 
 - `cargo build --release -p effectcraft -p effectcraft-cli` — finished in 18m 37s, no errors.
 - `cargo test --release -p effectcraft-engine project_reload` — 3 passed, 0 failed.
-- Live test 1: app started with `--control 9877 <project>`; a separate `effectcraft-cli exec comp.new … --save` wrote the project. The new comp appeared in the running app's `project.summary` in 4.91 s with the same PID (14280), no restart.
+- Live test 1: app started with `--control 9877 <project>`; a separate `effectwaraq-cli exec comp.new … --save` wrote the project. The new comp appeared in the running app's `project.summary` in 4.91 s with the same PID (14280), no restart.
 - Dirty-session test: external write held for 5 s while GUI had unsaved edits (GUI edit kept, external comp not applied); explicit `file.revert` then loaded the external comp as expected.
 - Focused-window measurement after the review fixes: with the GUI focused via `ui.focus`, file-write -> visible in `project.summary` was 0.297 s; the full CLI invocation including process startup took 2.469 s. The watcher budget applies from the file write, not from process start.
 - CodeRabbit review follow-up: the two stamp races (save and open), the debounce baseline, the initial baseline, test waits and the Save-before-Revert guidance were fixed in commit `4e7ccd`. Unit tests for the new UI branches were added but their release test-harness link was stopped at the owner's request to avoid a long LTO link; CI should run them.

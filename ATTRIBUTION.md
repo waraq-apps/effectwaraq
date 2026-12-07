@@ -1,6 +1,6 @@
 # Attribution
 
-Every non-code asset in EffectCraft, with its author, source and licence. Each repository file listed here also has
+Every non-code asset in EffectWaraq, with its author, source and licence. Each repository file listed here also has
 a `<file>.attribution` sidecar with full details. The rules are in [AGENTS.md](AGENTS.md) §1: no Adobe
 iconography, images or other Adobe assets; open licences only; every asset attributed.
 `cargo xtask assets` checks that this index and the sidecars cover every asset in the repository.
@@ -18,11 +18,11 @@ and licence texts are in [`NOTICE`](NOTICE).
 
 | Asset | Author | Source | Licence |
 |---|---|---|---|
-| `epaint_default_fonts/fonts/egui-icons.ttf` | John Slegers (emoji-icon-font) | https://github.com/storytold/egui/blob/6d518fc799681571963842f95b55a6b68431b15a/crates/epaint_default_fonts/fonts/egui-icons.txt; original https://github.com/jslegers/emoji-icon-font | MIT (complete copyright and permission text in `NOTICE`) |
-| `epaint_default_fonts/fonts/emoji-icon-font.ttf` | John Slegers | https://github.com/storytold/egui/blob/6d518fc799681571963842f95b55a6b68431b15a/crates/epaint_default_fonts/fonts/emoji-icon-font-mit-license.txt; original https://github.com/jslegers/emoji-icon-font | MIT (complete copyright and permission text in `NOTICE`) |
-| `epaint_default_fonts/fonts/NotoEmoji-Regular.ttf` | Google Inc. (The Noto Project Authors) | https://github.com/storytold/egui/blob/6d518fc799681571963842f95b55a6b68431b15a/crates/epaint_default_fonts/fonts/OFL.txt | OFL-1.1 (complete text in `NOTICE`) |
-| `epaint_default_fonts/fonts/Ubuntu-Light.ttf` | Canonical Ltd. and Dalton Maag | https://github.com/storytold/egui/blob/6d518fc799681571963842f95b55a6b68431b15a/crates/epaint_default_fonts/fonts/UFL.txt | Ubuntu Font Licence 1.0 (complete text in `NOTICE`) |
-| `epaint_default_fonts/fonts/Hack-Regular.ttf` | Source Foundry Authors; Bitstream Inc. | https://github.com/storytold/egui/blob/6d518fc799681571963842f95b55a6b68431b15a/crates/epaint_default_fonts/fonts/Hack-Regular.txt; original https://github.com/source-foundry/Hack | MIT AND Bitstream-Vera (complete texts in `NOTICE`) |
+| `epaint_default_fonts/fonts/egui-icons.ttf` | John Slegers (emoji-icon-font) | https://github.com/emilk/egui/blob/main/crates/epaint_default_fonts/fonts/egui-icons.txt; original https://github.com/jslegers/emoji-icon-font | MIT (complete copyright and permission text in `NOTICE`) |
+| `epaint_default_fonts/fonts/emoji-icon-font.ttf` | John Slegers | https://github.com/emilk/egui/blob/main/crates/epaint_default_fonts/fonts/emoji-icon-font-mit-license.txt; original https://github.com/jslegers/emoji-icon-font | MIT (complete copyright and permission text in `NOTICE`) |
+| `epaint_default_fonts/fonts/NotoEmoji-Regular.ttf` | Google Inc. (The Noto Project Authors) | https://github.com/emilk/egui/blob/main/crates/epaint_default_fonts/fonts/OFL.txt | OFL-1.1 (complete text in `NOTICE`) |
+| `epaint_default_fonts/fonts/Ubuntu-Light.ttf` | Canonical Ltd. and Dalton Maag | https://github.com/emilk/egui/blob/main/crates/epaint_default_fonts/fonts/UFL.txt | Ubuntu Font Licence 1.0 (complete text in `NOTICE`) |
+| `epaint_default_fonts/fonts/Hack-Regular.ttf` | Source Foundry Authors; Bitstream Inc. | https://github.com/emilk/egui/blob/main/crates/epaint_default_fonts/fonts/Hack-Regular.txt; original https://github.com/source-foundry/Hack | MIT AND Bitstream-Vera (complete texts in `NOTICE`) |
 
 ## Asset files
 
@@ -36,56 +36,56 @@ and licence texts are in [`NOTICE`](NOTICE).
 | `assets/fonts/NotoSerif-Regular.ttf` | The Noto Project Authors | https://github.com/notofonts/latin-greek-cyrillic | OFL-1.1 (`assets/fonts/OFL-NotoSerif.txt`) |
 | `assets/fonts/NotoSansSymbols2-Regular.ttf` | The Noto Project Authors | https://github.com/notofonts/symbols | OFL-1.1 (`assets/fonts/OFL-NotoSansSymbols2.txt`) |
 | `assets/fonts/JetBrainsMono-Regular.ttf` | The JetBrains Mono Project Authors | https://github.com/JetBrains/JetBrainsMono | OFL-1.1 (`assets/fonts/OFL-JetBrainsMono.txt`) |
-| `apps/effectcraft-web/web/favicon.svg` | Waraq (project owner) | EffectWaraq app icon (Waraq family), replaces the EffectCraft icon under the same file name | Waraq brand artwork (`WARAQ-NOTICE.md`) |
-| `packaging/macos/dmg/background.svg` | @XusBadia | Original work: macOS DMG Finder window background, derived from the EffectCraft app icon (`assets/app-icon/effectcraft.svg`); rendered to a TIFF by `packaging/macos/package.sh` at package time | MIT OR Apache-2.0 (`LICENSE-MIT`, `LICENSE-APACHE`) |
-| `assets/app-icon/effectcraft-1024.png` | Waraq (project owner) | EffectWaraq app icon (Waraq family), replaces the EffectCraft icon under the same file name | Waraq brand artwork (`WARAQ-NOTICE.md`) |
-| `assets/app-icon/effectcraft-macos-512.png` | Waraq (project owner) | EffectWaraq app icon (Waraq family), replaces the EffectCraft icon under the same file name | Waraq brand artwork (`WARAQ-NOTICE.md`) |
-| `assets/app-icon/effectcraft-small.svg` | Waraq (project owner) | EffectWaraq app icon (Waraq family), replaces the EffectCraft icon under the same file name | Waraq brand artwork (`WARAQ-NOTICE.md`) |
-| `assets/app-icon/effectcraft.icns` | Waraq (project owner) | EffectWaraq app icon (Waraq family), replaces the EffectCraft icon under the same file name | Waraq brand artwork (`WARAQ-NOTICE.md`) |
-| `assets/app-icon/effectcraft-nightly.png` | EffectCraft contributors | Original work: Nightly derivative of the effectCraft app icon (256 px, deep background) | MIT OR Apache-2.0 (`assets/app-icon/LICENSE.txt`) |
-| `assets/app-icon/effectcraft-nightly-1024.png` | EffectCraft contributors | Original work: Nightly derivative of the effectCraft app icon (padded macOS 1024 px, deep background) | MIT OR Apache-2.0 (`assets/app-icon/LICENSE.txt`) |
-| `assets/app-icon/effectcraft-nightly-macos-512.png` | EffectCraft contributors | Original work: Nightly derivative of the effectCraft app icon (padded macOS 512 px, deep background) | MIT OR Apache-2.0 (`assets/app-icon/LICENSE.txt`) |
-| `assets/app-icon/effectcraft-nightly.ico` | EffectCraft contributors | Original work: Nightly derivative of the effectCraft app icon (Windows 16-256 px, deep background) | MIT OR Apache-2.0 (`assets/app-icon/LICENSE.txt`) |
-| `assets/app-icon/effectcraft-nightly.icns` | EffectCraft contributors | Original work: Nightly derivative of the effectCraft app icon (macOS bundle, deep background) | MIT OR Apache-2.0 (`assets/app-icon/LICENSE.txt`) |
-| `assets/app-icon/effectcraft.ico` | Waraq (project owner) | EffectWaraq app icon (Waraq family), replaces the EffectCraft icon under the same file name | Waraq brand artwork (`WARAQ-NOTICE.md`) |
-| `assets/app-icon/effectcraft.svg` | Waraq (project owner) | EffectWaraq app icon (Waraq family), replaces the EffectCraft icon under the same file name | Waraq brand artwork (`WARAQ-NOTICE.md`) |
-| `assets/app-icon/hicolor/128x128/apps/ai.storyteller.effectcraft.png` | Waraq (project owner) | EffectWaraq app icon (Waraq family), replaces the EffectCraft icon under the same file name | Waraq brand artwork (`WARAQ-NOTICE.md`) |
-| `assets/app-icon/hicolor/16x16/apps/ai.storyteller.effectcraft.png` | Waraq (project owner) | EffectWaraq app icon (Waraq family), replaces the EffectCraft icon under the same file name | Waraq brand artwork (`WARAQ-NOTICE.md`) |
-| `assets/app-icon/hicolor/24x24/apps/ai.storyteller.effectcraft.png` | Waraq (project owner) | EffectWaraq app icon (Waraq family), replaces the EffectCraft icon under the same file name | Waraq brand artwork (`WARAQ-NOTICE.md`) |
-| `assets/app-icon/hicolor/256x256/apps/ai.storyteller.effectcraft.png` | Waraq (project owner) | EffectWaraq app icon (Waraq family), replaces the EffectCraft icon under the same file name | Waraq brand artwork (`WARAQ-NOTICE.md`) |
-| `assets/app-icon/hicolor/32x32/apps/ai.storyteller.effectcraft.png` | Waraq (project owner) | EffectWaraq app icon (Waraq family), replaces the EffectCraft icon under the same file name | Waraq brand artwork (`WARAQ-NOTICE.md`) |
-| `assets/app-icon/hicolor/48x48/apps/ai.storyteller.effectcraft.png` | Waraq (project owner) | EffectWaraq app icon (Waraq family), replaces the EffectCraft icon under the same file name | Waraq brand artwork (`WARAQ-NOTICE.md`) |
-| `assets/app-icon/hicolor/512x512/apps/ai.storyteller.effectcraft.png` | Waraq (project owner) | EffectWaraq app icon (Waraq family), replaces the EffectCraft icon under the same file name | Waraq brand artwork (`WARAQ-NOTICE.md`) |
-| `assets/app-icon/hicolor/64x64/apps/ai.storyteller.effectcraft.png` | Waraq (project owner) | EffectWaraq app icon (Waraq family), replaces the EffectCraft icon under the same file name | Waraq brand artwork (`WARAQ-NOTICE.md`) |
-| `assets/app-icon/hicolor/scalable/apps/ai.storyteller.effectcraft.svg` | Waraq (project owner) | EffectWaraq app icon (Waraq family), replaces the EffectCraft icon under the same file name | Waraq brand artwork (`WARAQ-NOTICE.md`) |
-| `crates/lottie/tests/fixtures/bouncing-ball.json` | EffectCraft contributors | Original work: hand-written Lottie test fixture (bouncing ball, eased position keys) | MIT OR Apache-2.0 |
-| `crates/lottie/tests/fixtures/shapes-gradient.json` | EffectCraft contributors | Original work: hand-written Lottie test fixture (star, rectangle, gradient fill, dashed stroke, trim paths) | MIT OR Apache-2.0 |
-| `crates/lottie/tests/fixtures/precomp-matte-text.json` | EffectCraft contributors | Original work: hand-written Lottie test fixture (precomp, track matte, parented text) | MIT OR Apache-2.0 |
-| `crates/lottie/tests/fixtures/legacy-masks.json` | EffectCraft contributors | Original work: hand-written Lottie test fixture (legacy keyframes, masks) | MIT OR Apache-2.0 |
-| `crates/svg/tests/fixtures/basic-shapes.svg` | EffectCraft contributors | Original work: hand-written SVG test fixture (basic shapes, groups, transforms) | MIT OR Apache-2.0 |
-| `crates/svg/tests/fixtures/paths-gradients.svg` | EffectCraft contributors | Original work: hand-written SVG test fixture (path data, gradients, CSS, use) | MIT OR Apache-2.0 |
-| `crates/model/tests/fixtures/quad.gltf` | EffectCraft contributors | Original work: glTF 2.0 test fixture (textured quad, node hierarchy, translation animation; data URIs) | MIT OR Apache-2.0 |
-| `crates/model/tests/fixtures/quad.glb` | EffectCraft contributors | Original work: binary glTF test fixture (the same quad with its texture in the BIN chunk) | MIT OR Apache-2.0 |
-| `crates/model/tests/fixtures/cube.obj` | EffectCraft contributors | Original work: Wavefront OBJ test fixture (unit cube, two materials) | MIT OR Apache-2.0 |
-| `crates/model/tests/fixtures/cube.mtl` | EffectCraft contributors | Original work: MTL test fixture (materials of cube.obj) | MIT OR Apache-2.0 |
+| `apps/effectcraft-web/web/favicon.svg` | Waraq (project owner) | EffectWaraq app icon (Waraq family) | Waraq brand artwork |
+| `packaging/macos/dmg/background.svg` | @XusBadia | Original work: macOS DMG Finder window background, derived from the EffectWaraq app icon (`assets/app-icon/effectcraft.svg`); rendered to a TIFF by `packaging/macos/package.sh` at package time | MIT OR Apache-2.0 (`LICENSE-MIT`, `LICENSE-APACHE`) |
+| `assets/app-icon/effectcraft-1024.png` | Waraq (project owner) | EffectWaraq app icon (Waraq family) | Waraq brand artwork |
+| `assets/app-icon/effectcraft-macos-512.png` | Waraq (project owner) | EffectWaraq app icon (Waraq family) | Waraq brand artwork |
+| `assets/app-icon/effectcraft-small.svg` | Waraq (project owner) | EffectWaraq app icon (Waraq family) | Waraq brand artwork |
+| `assets/app-icon/effectcraft.icns` | Waraq (project owner) | EffectWaraq app icon (Waraq family) | Waraq brand artwork |
+| `assets/app-icon/effectcraft-nightly.png` | Project contributors | Original work: Nightly derivative of the app icon (256 px, deep background) | MIT OR Apache-2.0 (`assets/app-icon/LICENSE.txt`) |
+| `assets/app-icon/effectcraft-nightly-1024.png` | Project contributors | Original work: Nightly derivative of the app icon (padded macOS 1024 px, deep background) | MIT OR Apache-2.0 (`assets/app-icon/LICENSE.txt`) |
+| `assets/app-icon/effectcraft-nightly-macos-512.png` | Project contributors | Original work: Nightly derivative of the app icon (padded macOS 512 px, deep background) | MIT OR Apache-2.0 (`assets/app-icon/LICENSE.txt`) |
+| `assets/app-icon/effectcraft-nightly.ico` | Project contributors | Original work: Nightly derivative of the app icon (Windows 16-256 px, deep background) | MIT OR Apache-2.0 (`assets/app-icon/LICENSE.txt`) |
+| `assets/app-icon/effectcraft-nightly.icns` | Project contributors | Original work: Nightly derivative of the app icon (macOS bundle, deep background) | MIT OR Apache-2.0 (`assets/app-icon/LICENSE.txt`) |
+| `assets/app-icon/effectcraft.ico` | Waraq (project owner) | EffectWaraq app icon (Waraq family) | Waraq brand artwork |
+| `assets/app-icon/effectcraft.svg` | Waraq (project owner) | EffectWaraq app icon (Waraq family) | Waraq brand artwork |
+| `assets/app-icon/hicolor/128x128/apps/ai.storyteller.effectcraft.png` | Waraq (project owner) | EffectWaraq app icon (Waraq family) | Waraq brand artwork |
+| `assets/app-icon/hicolor/16x16/apps/ai.storyteller.effectcraft.png` | Waraq (project owner) | EffectWaraq app icon (Waraq family) | Waraq brand artwork |
+| `assets/app-icon/hicolor/24x24/apps/ai.storyteller.effectcraft.png` | Waraq (project owner) | EffectWaraq app icon (Waraq family) | Waraq brand artwork |
+| `assets/app-icon/hicolor/256x256/apps/ai.storyteller.effectcraft.png` | Waraq (project owner) | EffectWaraq app icon (Waraq family) | Waraq brand artwork |
+| `assets/app-icon/hicolor/32x32/apps/ai.storyteller.effectcraft.png` | Waraq (project owner) | EffectWaraq app icon (Waraq family) | Waraq brand artwork |
+| `assets/app-icon/hicolor/48x48/apps/ai.storyteller.effectcraft.png` | Waraq (project owner) | EffectWaraq app icon (Waraq family) | Waraq brand artwork |
+| `assets/app-icon/hicolor/512x512/apps/ai.storyteller.effectcraft.png` | Waraq (project owner) | EffectWaraq app icon (Waraq family) | Waraq brand artwork |
+| `assets/app-icon/hicolor/64x64/apps/ai.storyteller.effectcraft.png` | Waraq (project owner) | EffectWaraq app icon (Waraq family) | Waraq brand artwork |
+| `assets/app-icon/hicolor/scalable/apps/ai.storyteller.effectcraft.svg` | Waraq (project owner) | EffectWaraq app icon (Waraq family) | Waraq brand artwork |
+| `crates/lottie/tests/fixtures/bouncing-ball.json` | Project contributors | Original work: hand-written Lottie test fixture (bouncing ball, eased position keys) | MIT OR Apache-2.0 |
+| `crates/lottie/tests/fixtures/shapes-gradient.json` | Project contributors | Original work: hand-written Lottie test fixture (star, rectangle, gradient fill, dashed stroke, trim paths) | MIT OR Apache-2.0 |
+| `crates/lottie/tests/fixtures/precomp-matte-text.json` | Project contributors | Original work: hand-written Lottie test fixture (precomp, track matte, parented text) | MIT OR Apache-2.0 |
+| `crates/lottie/tests/fixtures/legacy-masks.json` | Project contributors | Original work: hand-written Lottie test fixture (legacy keyframes, masks) | MIT OR Apache-2.0 |
+| `crates/svg/tests/fixtures/basic-shapes.svg` | Project contributors | Original work: hand-written SVG test fixture (basic shapes, groups, transforms) | MIT OR Apache-2.0 |
+| `crates/svg/tests/fixtures/paths-gradients.svg` | Project contributors | Original work: hand-written SVG test fixture (path data, gradients, CSS, use) | MIT OR Apache-2.0 |
+| `crates/model/tests/fixtures/quad.gltf` | Project contributors | Original work: glTF 2.0 test fixture (textured quad, node hierarchy, translation animation; data URIs) | MIT OR Apache-2.0 |
+| `crates/model/tests/fixtures/quad.glb` | Project contributors | Original work: binary glTF test fixture (the same quad with its texture in the BIN chunk) | MIT OR Apache-2.0 |
+| `crates/model/tests/fixtures/cube.obj` | Project contributors | Original work: Wavefront OBJ test fixture (unit cube, two materials) | MIT OR Apache-2.0 |
+| `crates/model/tests/fixtures/cube.mtl` | Project contributors | Original work: MTL test fixture (materials of cube.obj) | MIT OR Apache-2.0 |
 
-Three small After Effects test projects of `crates/aep` are in this repository: `crates/aep/tests/fixtures/synthetic.aep` (original work, made with After Effects 2026 from own data, working space None, the embedded colour profile removed; MIT OR Apache-2.0, with its `.attribution` sidecar), `crates/aep/tests/fixtures/ai-mask-3099.aep` (original work, made with After Effects 2026 from four hand-written one-page PDFs named `.ai`, footage paths and host name neutralised, the embedded colour profiles replaced by stubs made with `crates/aep/examples/stubicc.rs`; MIT OR Apache-2.0, with its `.attribution` sidecar) and `crates/aep/tests/fixtures/text-synthetic.aep` (original work, made with After Effects 2026 by script from own data, working space None, no colour profile embedded, nothing changed after the save; MIT OR Apache-2.0, with its `.attribution` sidecar). The other After Effects test projects of `crates/aep` are not in this repository. They are original work of an EffectCraft contributor, generated with After Effects 2026 as own test data (MIT OR Apache-2.0, each file with its `.attribution` sidecar); they are in [storytold/effectcraft-corpus](https://github.com/storytold/effectcraft-corpus) with their sidecars, fetched by `cargo xtask aep-corpus` (commit-pinned, SHA-256-verified), and the tests read them only from the folder named by `EFFECTCRAFT_AEP_FIXTURES` (opt-in). Their embedded colour profiles are replaced by stubs made with `crates/aep/examples/stubicc.rs` (a header and a description, no colour data), so no vendor profile data is in them.
+Three small After Effects test projects of `crates/aep` are in this repository: `crates/aep/tests/fixtures/synthetic.aep` (original work, made with After Effects 2026 from own data, working space None, the embedded colour profile removed; MIT OR Apache-2.0, with its `.attribution` sidecar), `crates/aep/tests/fixtures/ai-mask-3099.aep` (original work, made with After Effects 2026 from four hand-written one-page PDFs named `.ai`, footage paths and host name neutralised, the embedded colour profiles replaced by stubs made with `crates/aep/examples/stubicc.rs`; MIT OR Apache-2.0, with its `.attribution` sidecar) and `crates/aep/tests/fixtures/text-synthetic.aep` (original work, made with After Effects 2026 by script from own data, working space None, no colour profile embedded, nothing changed after the save; MIT OR Apache-2.0, with its `.attribution` sidecar). The other After Effects test projects of `crates/aep` are not in this repository. They are original work of an EffectWaraq contributor, generated with After Effects 2026 as own test data (MIT OR Apache-2.0, each file with its `.attribution` sidecar); they are in storytold/effectcraft-corpus with their sidecars, fetched by `cargo xtask aep-corpus` (commit-pinned, SHA-256-verified), and the tests read them only from the folder named by `EFFECTCRAFT_AEP_FIXTURES` (opt-in). Their embedded colour profiles are replaced by stubs made with `crates/aep/examples/stubicc.rs` (a header and a description, no colour data), so no vendor profile data is in them.
 
 ## Screenshots
 
-Screenshots of EffectCraft itself, rendered headlessly, showing only procedurally generated demo content.
+Screenshots of EffectWaraq itself, rendered headlessly, showing only procedurally generated demo content.
 
 | Asset | Author | Source | Licence |
 |---|---|---|---|
-| `docs/images/effectcraft-hero.png` | EffectCraft contributors | Original work: screenshot of EffectCraft (EffectCraft main window) | MIT OR Apache-2.0 |
-| `docs/images/effectcraft-3d.png` | EffectCraft contributors | Original work: screenshot of EffectCraft (EffectCraft Classic 3D) | MIT OR Apache-2.0 |
-| `docs/images/effectcraft-graph-editor.png` | EffectCraft contributors | Original work: screenshot of EffectCraft (EffectCraft Graph Editor) | MIT OR Apache-2.0 |
-| `docs/images/effectcraft-effects.png` | EffectCraft contributors | Original work: screenshot of EffectCraft (EffectCraft effects) | MIT OR Apache-2.0 |
-| `docs/images/effectcraft-render-queue.png` | EffectCraft contributors | Original work: screenshot of EffectCraft (EffectCraft Render Queue panel with the demo compositions queued for H.264 and ProRes export) | MIT OR Apache-2.0 |
+| `docs/images/effectcraft-hero.png` | Project contributors | Original work: screenshot of EffectWaraq (EffectWaraq main window) | MIT OR Apache-2.0 |
+| `docs/images/effectcraft-3d.png` | Project contributors | Original work: screenshot of EffectWaraq (EffectWaraq Classic 3D) | MIT OR Apache-2.0 |
+| `docs/images/effectcraft-graph-editor.png` | Project contributors | Original work: screenshot of EffectWaraq (EffectWaraq Graph Editor) | MIT OR Apache-2.0 |
+| `docs/images/effectcraft-effects.png` | Project contributors | Original work: screenshot of EffectWaraq (EffectWaraq effects) | MIT OR Apache-2.0 |
+| `docs/images/effectcraft-render-queue.png` | Project contributors | Original work: screenshot of EffectWaraq (EffectWaraq Render Queue panel with the demo compositions queued for H.264 and ProRes export) | MIT OR Apache-2.0 |
 
 ## Code-drawn assets (original work, MIT OR Apache-2.0)
 
-- UI icons drawn in code: `crates/ui-egui/src/icons.rs`, including the original filled favorite star (2026-10-11, EffectCraft contributors).
+- UI icons drawn in code: `crates/ui-egui/src/icons.rs`, including the original filled favorite star (2026-10-11, Project contributors).
 - Procedural demo content (solids, shapes, gradients, text animations): `crates/engine/src/demo.rs`.
 - Built-in project templates (Lower Third, Title Card, Logo Reveal, Kinetic Type, Social Square, Vertical Story,
   Slideshow, 3D Text Orbit) built from engine commands, and their thumbnails rendered by our own renderer:
@@ -112,7 +112,7 @@ The repository and the installers contain no model weights. These models are dow
 a user asks (Settings ▸ Roto Brush, Settings ▸ Face Tracking, or the `roto.model.*` /
 `face.model.*` commands), unmodified from their authors' official location, checked against a
 pinned SHA-256 and stored in the user's `models` folder with a `<file>.NOTICE.txt` naming their
-authors, licence and source. EffectCraft runs them with its own Rust implementation and is not
+authors, licence and source. EffectWaraq runs them with its own Rust implementation and is not
 affiliated with or endorsed by their authors.
 
 | Model | Authors | Source | Licence |
@@ -122,7 +122,7 @@ affiliated with or endorsed by their authors.
 
 ## Formats and parameters from other open-source projects
 
-Written in Rust for EffectCraft; no code is copied. They follow published specifications and
+Written in Rust for EffectWaraq; no code is copied. They follow published specifications and
 configuration from these Apache-2.0 projects:
 
 - `crates/segment/src/tflite.rs` reads TensorFlow Lite files using the field layout of TensorFlow
@@ -138,21 +138,6 @@ configuration from these Apache-2.0 projects:
 
 | Asset | Author | Source | Licence |
 |---|---|---|---|
-| `crates/engine/src/tests/fixtures/analysed-0.24.ecproj` | arnav-hiwarkar | Original work, synthetic project keyed by EffectCraft 0.24.1 | MIT OR Apache-2.0 |
-| `crates/engine/src/tests/fixtures/object-matte-0.22.ecproj` | lisn0 | Original work, synthetic project saved by EffectCraft 0.22.0 | MIT OR Apache-2.0 |
-| `crates/engine/src/tests/fixtures/tracked-0.22.ecproj` | arnav-hiwarkar | Original work, synthetic project saved by EffectCraft 0.22.0 | MIT OR Apache-2.0 |
-
-## First-party brand marks
-
-EffectWaraq is a modified version of EffectCraft, so the ArtCraft marks that upstream kept in `docs/brand/` were
-removed, as [`docs/brand/LICENSE-brand.txt`](docs/brand/LICENSE-brand.txt) requires of forks. The app icon is the
-Waraq family's EffectWaraq icon (see [`WARAQ-NOTICE.md`](WARAQ-NOTICE.md)).
-
-- Appearance theme previews, drawn procedurally from original shapes: `crates/ui-egui/src/panels/settings.rs` (original work, MIT OR Apache-2.0).
-
-## Synthetic test audio
-
-| Asset | Author | Source | Licence |
-|---|---|---|---|
-| `crates/media/tests/fixtures/pce61-ffmpeg.aac-fixture` | Dylan M. Taylor | Original sine waves; reproducible recipe in `crates/media/tests/fixtures/README.md` | MIT OR Apache-2.0 |
-| `crates/media/tests/fixtures/monochrome-av1.mkv` | Terra854 | Original grayscale ramps from `crates/media/tests/fixtures/generate-monochrome-av1.sh` | MIT OR Apache-2.0 |
+| `crates/engine/src/tests/fixtures/analysed-0.24.ecproj` | arnav-hiwarkar | Original work, synthetic project keyed by EffectWaraq 0.24.1 | MIT OR Apache-2.0 |
+| `crates/engine/src/tests/fixtures/object-matte-0.22.ecproj` | lisn0 | Original work, synthetic project saved by EffectWaraq 0.22.0 | MIT OR Apache-2.0 |
+| `crates/engine/src/tests/fixtures/tracked-0.22.ecproj` | arnav-hiwarkar | Original work, synthetic project saved by EffectWaraq 0.22.0 | MIT OR Apache-2.0 |

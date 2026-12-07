@@ -330,19 +330,19 @@ pub fn show(app: &mut EffectcraftApp, ctx: &egui::Context) {
     }
 }
 
-/// About tabs: About · Contributors · Models.
-const ABOUT_TABS: [(&str, &str); 3] = [("About", "about"), ("Contributors", "contributors"), ("Models", "models")];
-/// Height of the Contributors / Models tab bodies (they scroll inside it).
+/// About tabs: About · Models.
+const ABOUT_TABS: [(&str, &str); 2] = [("About", "about"), ("Models", "models")];
+/// Height of the Models tab body (it scrolls inside it).
 const CREDITS_HEIGHT: f32 = 380.0;
 
-/// The About dialog: tabs for the name/version/blurb, the contributors and the models (the last
-/// two scroll in a fixed-height body), the licence and bundled-font line, and Close. The tab is
+/// The About dialog: tabs for the name/version/blurb and the models (which scroll in a
+/// fixed-height body), the licence and bundled-font line, and Close. The tab is
 /// kept in egui temp data. A command the About body asked for is run once the modal has been
 /// built; Close clears `app.dialog`.
 fn about(app: &mut EffectcraftApp, ctx: &egui::Context, t: &Tokens) {
     let mut close = false;
     let tab_id = egui::Id::unique("about_tab");
-    // Wide enough for every Contributors column at its natural width (modals shrink to the window).
+    // Wide enough for every Models column at its natural width (modals shrink to the window).
     modal(ctx, "About EffectWaraq", vec2(820.0, 520.0), t, |ui| {
         let mut tab = ui.data_mut(|d| d.get_temp::<usize>(tab_id)).unwrap_or(0);
         ui.horizontal(|ui| {
@@ -357,15 +357,11 @@ fn about(app: &mut EffectcraftApp, ctx: &egui::Context, t: &Tokens) {
         ui.data_mut(|d| d.insert_temp(tab_id, tab));
         ui.separator();
         match tab {
-            1 | 2 => {
+            1 => {
                 let h = CREDITS_HEIGHT.min(ui.available_height().max(120.0));
                 ui.allocate_ui(vec2(ui.available_width(), h), |ui| {
                     ui.set_max_height(h);
-                    if tab == 1 {
-                        crate::credits::contributors_ui(ui, &mut app.auto);
-                    } else {
-                        crate::credits::models_ui(ui);
-                    }
+                    crate::credits::models_ui(ui);
                 });
             }
             _ => about_main(ui, t),
@@ -387,7 +383,7 @@ fn about(app: &mut EffectcraftApp, ctx: &egui::Context, t: &Tokens) {
     }
 }
 
-/// The About tab: logo, version and blurb (with the credit to the original EffectCraft).
+/// The About tab: logo, version and blurb.
 fn about_main(ui: &mut egui::Ui, t: &Tokens) {
     let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), 96.0), Sense::hover());
     let p = ui.painter();
@@ -406,8 +402,6 @@ fn about_main(ui: &mut egui::Ui, t: &Tokens) {
     }
     ui.add_space(12.0);
     ui.label(tr("A clean-room, open-source compositor for motion graphics and visual effects: native on macOS, Windows and Linux, and in the browser. Part of the Waraq family of apps."));
-    ui.add_space(8.0);
-    ui.label(egui::RichText::new(tr("EffectWaraq is a modified version of EffectCraft by storytold (github.com/storytold/effectcraft), MIT OR Apache-2.0.")).color(t.text_dim));
 }
 
 fn comp_settings(app: &mut EffectcraftApp, ctx: &egui::Context, t: &Tokens, existing: bool) {

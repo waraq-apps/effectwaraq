@@ -1,6 +1,6 @@
 //! Project links (Help ▸ docs, the About dialog) and the Home screen's Waraq apps list.
 //!
-//! EffectWaraq is a modified version of EffectCraft by storytold (see WARAQ-NOTICE.md). The
+//! The links the app shows and opens. The
 //! ArtCraft community links were removed; the Home screen lists the other Waraq apps instead.
 
 pub const APP_NAME: &str = "EffectWaraq";

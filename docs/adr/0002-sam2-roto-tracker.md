@@ -4,7 +4,7 @@ Status: accepted (maintainer answers, 2026-10-15). Plan: `plan/roto-sam2.md` (ma
 
 ## Context
 The Roto Brush's classical engine loses an object that is occluded or leaves and re-enters the frame
-(`effectcraft-cli bench --roto`: IoU 0.49 on the occlusion clip, 0.62 on re-entry, 0 after the object returns).
+(`effectwaraq-cli bench --roto`: IoU 0.49 on the occlusion clip, 0.62 on re-entry, 0 after the object returns).
 Meta's SAM 2.1 (Apache-2.0 code and checkpoints) has streaming memory built for this.
 
 ## Decisions

@@ -2,7 +2,7 @@
 //!
 //! While the launcher's *Settings › AI agents* switch names EffectCraft (behind the suite's
 //! `AI-MCP` flag), the desktop app serves agents on loopback and publishes where in its settings
-//! folder (`craft_automation::agents::AgentLink`). Plain `effectcraft-cli mcp` reads that file on
+//! folder (`craft_automation::agents::AgentLink`). Plain `effectwaraq-cli mcp` reads that file on
 //! every tool call ([`live`], over the shared `craft_control::agents::Live`), so an MCP client's
 //! configuration holds no port and no token, and the app may start, quit or move to another port
 //! while the client stays connected. Adding EffectCraft to MCP clients is the launcher's job (one
@@ -31,7 +31,7 @@ pub const APP_NAME: &str = "EffectWaraq";
 pub const APP_EXE: &str = "EffectWaraq";
 /// The agent settings in the settings folder: `{"controlPort", "readRoot", "writeRoot",
 /// "whenAppClosed", "allowAgentControl"}` (`craft_control::agents::AgentSettings`). The app writes it
-/// when they change, so `effectcraft-cli mcp` reads the current choice on every tool call.
+/// when they change, so `effectwaraq-cli mcp` reads the current choice on every tool call.
 pub const SETTINGS_FILE: &str = "agents.json";
 /// The control method the `agent_folders` tool calls in the open window.
 pub const FOLDERS_METHOD: &str = "agent.folders";
@@ -64,7 +64,7 @@ pub fn read_settings(dir: &Path) -> AgentSettings {
 }
 
 /// Saves `settings` in `dir` (created when missing), replacing the file in one step so an
-/// `effectcraft-cli mcp` reading it at the same time sees the old or the new settings, never half.
+/// `effectwaraq-cli mcp` reading it at the same time sees the old or the new settings, never half.
 pub fn write_settings(dir: &Path, settings: &AgentSettings) -> std::io::Result<()> {
     std::fs::create_dir_all(dir)?;
     let text = serde_json::to_vec_pretty(settings).map_err(std::io::Error::other)?;
@@ -112,7 +112,7 @@ pub fn folders_answer(confinement: Option<&Confinement>) -> Value {
 /// Makes a fresh headless session (the CLI's own project options are applied to it).
 pub type HeadlessFn = Box<dyn Fn() -> Result<Backend> + Send + Sync>;
 
-/// What plain `effectcraft-cli mcp` needs to find the window.
+/// What plain `effectwaraq-cli mcp` needs to find the window.
 pub struct LiveConfig {
     /// The app's settings folder: connection file, token file and agent settings.
     pub config_dir: PathBuf,
@@ -143,7 +143,7 @@ impl LiveConfig {
             launch: None,
             launch_timeout: shared::LAUNCH_TIMEOUT,
             allowed: allowed_now,
-            default_folder: shared::default_folder(APP_NAME),
+            default_folder: shared::default_folder(APP_NAME).and_then(|p| Some(p.ancestors().nth(3)?.join("Waraq").join("Agents").join("EffectWaraq"))),
             headless,
         }
     }
@@ -152,7 +152,7 @@ impl LiveConfig {
 /// Where a live session's calls go: the shared lookup, with a window client or a headless session.
 pub(crate) type Live = shared::Live<Arc<Mutex<Backend>>, Arc<Mutex<Backend>>>;
 
-/// Plain `effectcraft-cli mcp`: every call goes to the open window while the person lets agents
+/// Plain `effectwaraq-cli mcp`: every call goes to the open window while the person lets agents
 /// use it, otherwise to a headless session; a closed app follows the closed-app choice. The lookup
 /// is the shared `craft_control::agents::Live`; a session that went headless stays headless.
 pub fn live(cfg: LiveConfig) -> Result<Backend> {

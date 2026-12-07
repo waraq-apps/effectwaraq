@@ -1,11 +1,11 @@
 # MCP conventions
 
-Run `effectcraft-cli mcp`: it reaches the open EffectCraft window while the ArtCraft Launcher's
-Settings › AI agents switch lets agents use EffectCraft, runs headless while it doesn't, and
-follows the closed-app choice while it does and EffectCraft is closed
+Run `effectwaraq-cli mcp`: it reaches the open EffectWaraq window while the suite launcher's
+Settings › AI agents switch lets agents use EffectWaraq, runs headless while it doesn't, and
+follows the closed-app choice while it does and EffectWaraq is closed
 ([agents.md](agents.md#agents-in-the-open-window)). `--headless` always runs headless, and
-`--when-closed launch|headless|error` chooses what happens while EffectCraft is closed.
-`effectcraft-cli mcp --bridge 9877` (deprecated) still drives a desktop app started with
+`--when-closed launch|headless|error` chooses what happens while EffectWaraq is closed.
+`effectwaraq-cli mcp --bridge 9877` (deprecated) still drives a desktop app started with
 `--control 9877`.
 
 `agent_folders` (no arguments) names the folders the session's file commands may use:
@@ -50,7 +50,7 @@ for the full catalog. Each tool has a title and read-only, destructive, idempote
 open-world hints. Tools with an optional output path are conservatively annotated as file writers.
 
 Unknown top-level tool argument keys return JSON-RPC `-32602` naming the key and accepted
-arguments. EffectCraft already rejects unknown engine command parameters; that behaviour is
+arguments. EffectWaraq already rejects unknown engine command parameters; that behaviour is
 preserved. Tool failures (including escaped panics) return `isError: true`, and so does any JSON
 result with a `failed` count above zero (a `command_batch` / `batch` with a failed step, a
 render whose queue items did not all finish), even though the other steps or items succeeded:

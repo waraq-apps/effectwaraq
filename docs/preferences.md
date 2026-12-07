@@ -2,7 +2,7 @@
 
 ## Settings (Preferences)
 
-EffectCraft ▸ Settings (macOS) or Edit ▸ Preferences (Windows/Linux), `Cmd+Alt+;`. The dialog has
+EffectWaraq ▸ Settings (macOS) or Edit ▸ Preferences (Windows/Linux), `Cmd+Alt+;`. The dialog has
 After Effects 2026's pages (General, Startup & Repair, Project, Composition, Previews, Appearance,
 Grids & Guides, Labels, Type, Import, Export, Audio, Disk, Memory & CPU, Video, 3D, Scripting &
 Expressions) with OK, Cancel, Previous and Next. Older page names still open the right page
@@ -12,8 +12,8 @@ Performance` opens Memory & CPU).
 The model is `effectcraft_engine::prefs::Prefs`: serde, versioned (`version`), addressed by dotted
 keys (`general.undoLevels`, `autoSave.intervalMinutes`, `labels.3.name`). It is stored as
 `prefs.json` through the session's `ConfigStore` (the desktop app uses the platform config
-directory: `~/Library/Application Support/EffectCraft` on macOS, `%APPDATA%\EffectCraft` on
-Windows, `$XDG_CONFIG_HOME/effectcraft` on Linux, or `EffectCraftData` beside the executable when a
+directory: `~/Library/Application Support/EffectWaraq` on macOS, `%APPDATA%\EffectWaraq` on
+Windows, `$XDG_CONFIG_HOME/effectcraft` on Linux, or `EffectWaraqData` beside the executable when a
 `portable.txt` sits there, as in the Windows portable zip; the web app keeps it in browser storage: the
 Origin Private File System, or IndexedDB where OPFS can't write, see [web.md](web.md)). Loading migrates older layouts, keeps unknown keys (from newer versions) and
 falls back to defaults for values that don't parse.
@@ -30,7 +30,7 @@ Commands (CLI, MCP, control channel):
 
 ### Settings that change behaviour
 
-- `general.language`: interface language (`system` / `en` / `ja` / `zh-hans` / `zh-hant` / `uk` / `es` / `pt-br` / `ka` / `sv`), Settings ▸ General ▸ Language; menu labels change immediately. `system` (Match System, the default) follows the operating system's interface language where EffectCraft has a translation and is English otherwise: a Simplified Chinese locale (`zh`, `zh-CN`, `zh_CN.UTF-8`, `zh-Hans-CN`, `zh-SG`) selects `zh-hans`, a Traditional one (`zh-TW`, `zh-HK`, `zh-Hant`, `zh_MO`) selects `zh-hant`, a Ukrainian one (`uk`, `uk-UA`, `uk_UA.UTF-8`) selects `uk`, a Spanish one (`es`, `es-ES`, `es_MX.UTF-8`) selects `es`, a Portuguese one (`pt`, `pt-BR`, `pt_PT.UTF-8`) selects `pt-br`, a Georgian one (`ka`, `ka-GE`, `ka_GE.UTF-8`) selects `ka`, a Swedish one (`sv`, `sv-SE`, `sv_SE.UTF-8`) selects `sv`; the browser build follows `?lang=` in the address, then the browser's languages (`navigator.languages`). Choose **Español** or **Português (Brasil)** for Spanish or Brazilian Portuguese menus (panels stay in English for now); choose **Українська** for Ukrainian menus and cataloged panel, dialog, button and tooltip text; Ukrainian uses the bundled UI fonts. Choose **Svenska** for Swedish menus, panels and effect names. Native Japanese, Simplified and Traditional Chinese UI uses installed system fonts; the web host must supply a Japanese font. The same setting picks the CJK fallback for the interface *and* the Han preference of the text engine, so the composition's own text is drawn with the same language's glyph forms (the text engine's preference is process-global); swapping the language reinstalls the fonts, so it applies without a restart. Two catalogs back the text: the menus are keyed by `(command, English label)` (`crates/ui-egui/src/i18n.rs`), and the rest of the interface - panels, dialogs, buttons, tooltips - is keyed by its English source string (`crates/ui-egui/src/i18n/ui.rs`, with rows for Japanese, Simplified and Traditional Chinese and Ukrainian), where a panel writes `tr("Rename")`, or `tr_args("Proxy Use: {}", &[&quality])` when the row carries a value. A row that is missing falls back to English, so a new string shows up untranslated rather than empty; the `missing_translations_report` test lists what each language lacks, and the tests in `ui.rs` fail on an unused row.
+- `general.language`: interface language (`system` / `en` / `ja` / `zh-hans` / `zh-hant` / `uk` / `es` / `pt-br` / `ka` / `sv`), Settings ▸ General ▸ Language; menu labels change immediately. `system` (Match System, the default) follows the operating system's interface language where EffectWaraq has a translation and is English otherwise: a Simplified Chinese locale (`zh`, `zh-CN`, `zh_CN.UTF-8`, `zh-Hans-CN`, `zh-SG`) selects `zh-hans`, a Traditional one (`zh-TW`, `zh-HK`, `zh-Hant`, `zh_MO`) selects `zh-hant`, a Ukrainian one (`uk`, `uk-UA`, `uk_UA.UTF-8`) selects `uk`, a Spanish one (`es`, `es-ES`, `es_MX.UTF-8`) selects `es`, a Portuguese one (`pt`, `pt-BR`, `pt_PT.UTF-8`) selects `pt-br`, a Georgian one (`ka`, `ka-GE`, `ka_GE.UTF-8`) selects `ka`, a Swedish one (`sv`, `sv-SE`, `sv_SE.UTF-8`) selects `sv`; the browser build follows `?lang=` in the address, then the browser's languages (`navigator.languages`). Choose **Español** or **Português (Brasil)** for Spanish or Brazilian Portuguese menus (panels stay in English for now); choose **Українська** for Ukrainian menus and cataloged panel, dialog, button and tooltip text; Ukrainian uses the bundled UI fonts. Choose **Svenska** for Swedish menus, panels and effect names. Native Japanese, Simplified and Traditional Chinese UI uses installed system fonts; the web host must supply a Japanese font. The same setting picks the CJK fallback for the interface *and* the Han preference of the text engine, so the composition's own text is drawn with the same language's glyph forms (the text engine's preference is process-global); swapping the language reinstalls the fonts, so it applies without a restart. Two catalogs back the text: the menus are keyed by `(command, English label)` (`crates/ui-egui/src/i18n.rs`), and the rest of the interface - panels, dialogs, buttons, tooltips - is keyed by its English source string (`crates/ui-egui/src/i18n/ui.rs`, with rows for Japanese, Simplified and Traditional Chinese and Ukrainian), where a panel writes `tr("Rename")`, or `tr_args("Proxy Use: {}", &[&quality])` when the row carries a value. A row that is missing falls back to English, so a new string shows up untranslated rather than empty; the `missing_translations_report` test lists what each language lacks, and the tests in `ui.rs` fail on an unused row.
 - `general.undoLevels`: Levels of Undo
 - `general.pathPointSize`: Path Point and Handle Size
 - `general.recentItems`: Recent Projects Shown
@@ -70,7 +70,7 @@ Commands (CLI, MCP, control channel):
 - `previews.fastPreviews`: Fast Previews (Draft 3D, Faster Effects)
 - `appearance.appearanceMode`: Appearance Mode (`auto` / `dark` / `light`). `auto` (Sync with System) follows the operating system's light or dark appearance while the app runs: on Linux the desktop app reads the XDG desktop portal (`org.freedesktop.appearance` `color-scheme`) once and then listens for its `SettingChanged` signal on a worker thread, repainting only when the value changes (nothing polls); `gsettings` runs at most once at start-up, by absolute path, when the portal gives no answer. Elsewhere it uses what the window system reports. With no answer it shows the dark theme. New installs stay `dark`; Sync with System is opt-in. The Tools bar's appearance button (a monitor, sun or moon) cycles Sync with System, Light and Dark (`view.theme.toggle`, Next Appearance Mode).
 - `appearance.darkTheme`: Dark Theme (`dark` / `darker`), shown in dark appearance
-- `appearance.lightTheme`: Light Theme (`light`), shown in light appearance. Settings ▸ Appearance shows the mode above a light and a dark theme card, each with a preview of the EffectCraft window in that theme.
+- `appearance.lightTheme`: Light Theme (`light`), shown in light appearance. Settings ▸ Appearance shows the mode above a light and a dark theme card, each with a preview of the EffectWaraq window in that theme.
 - `appearance.favoriteThemes`: a list of unique theme ids (`dark`, `darker`, `light`), empty by default. Hover a theme row to star it; saved favorites keep an accent-colored star. Right-click the appearance button for Appearance Settings and favorites grouped light first, then dark. Selecting a favorite fixes its appearance family and preserves the opposite family choice; left-click still cycles modes. Settings OK saves favorites and Cancel restores them. Unknown or duplicate ids are rejected by `prefs.set` and removed when loading old settings.
 - `appearance.theme`: the single theme from before appearance modes, kept for older settings files and automation. A saved file with only `theme` loads as a fixed Dark or Light mode showing it; setting it (`prefs.set`, `ui.set {"theme": …}`, `view.theme.dark|darker|light`) selects that theme and fixes the mode to its family. While the mode is Dark or Light it mirrors the theme in use.
 - `appearance.brightness`: Brightness
@@ -110,8 +110,8 @@ Commands (CLI, MCP, control channel):
   measured, from 1 to one per thread; the app log names the count. Other CPU renders (Software
   Rendering projects) keep one frame per thread in flight, so their memory grows with the core
   count. Set `EFFECTCRAFT_CPU_INFLIGHT` to a whole number of frames (at least 1) to cap the
-  frames in flight of every Render Queue render and export, `effectcraft-cli render` included
-  ([#1615](https://github.com/storytold/effectcraft/issues/1615)); previews don't read it. One
+  frames in flight of every Render Queue render and export, `effectwaraq-cli render` included
+; previews don't read it. One
   exception: while a job on GPU Acceleration times both compositors on its first frames, it
   renders them under the cap but keeps them all (up to 12) until it has chosen. That timing
   picks the compositor that a job of 12 frames or more renders every frame on (the render log
@@ -124,8 +124,8 @@ Commands (CLI, MCP, control channel):
   before it stopped): the wall time, the busy time of rendering, the encoder and writing the file
   (the stages overlap, so they are not a sum), the compositor chosen at the start and why (with
   the attached GPU adapter), how many frames fell back to the CPU when the GPU became unavailable
-  later, the encoder and its settings, and frames per second ([#3713](https://github.com/storytold/effectcraft/issues/3713)).
-  `effectcraft-cli render --json` returns it as `timing` and `timingSummary`.
+  later, the encoder and its settings, and frames per second.
+  `effectwaraq-cli render --json` returns it as `timing` and `timingSummary`.
 - `threeD.defaultRenderer`: Default 3D Renderer
 - `labels.N.name` / `labels.N.color`: the 16 label names and colours, used by the Label menu,
   the timeline, project panel, render queue and viewer handles
@@ -206,12 +206,12 @@ Commands (CLI, MCP, control channel):
   cache's reserve free on their disk; earlier sessions' copies are adopted. The Disk page shows
   the local copies, what is queued and being copied, and the network locations
 - `memory.ramReservedGb`: RAM Reserved for Other Applications, the one memory setting (After
-  Effects has a setting of this name too). EffectCraft's big caches (processed layers, also those
+  Effects has a setting of this name too). EffectWaraq's big caches (processed layers, also those
   of exports and Render Queue runs, decoded footage frames, decoded OpenEXR planes, RAM preview
   frames, and the disk cache's write queue) share one budget: 80 % of the installed RAM left
   after the reserve. The command-line tool and its MCP server read the installed RAM once at start
   (with the default reserve: they don't read the app's settings). The other 20 % is room for
-  EffectCraft's own working memory (decoders, render buffers, undo, GPU staging, the interface).
+  EffectWaraq's own working memory (decoders, render buffers, undo, GPU staging, the interface).
   With the default 6 GB reserved that is 8.0 GB on a 16 GB machine, 46.4 GB on 64 GB and 97.6 GB
   on 128 GB. The budget is at least 192 MB for all caches together; while the installed RAM is
   unknown (a sandbox, or the desktop before its first reading) it is 5 GB, in the browser 3.5 GB
@@ -235,7 +235,7 @@ Commands (CLI, MCP, control channel):
   RAM eviction keeps the disk copy, and the disk cache drops its oldest entries first. At most
   256 movie and audio files are kept open, the least recently used closed beyond that (image
   sequences, OpenEXR included, keep no file open between decodes). In the browser the layer cache also stays within 512 MB and the footage frames within
-  256 MB (see [web.md](web.md)). The Memory & CPU page shows what EffectCraft may use, of the
+  256 MB (see [web.md](web.md)). The Memory & CPU page shows what EffectWaraq may use, of the
   installed RAM. Settings saved before this (version 4 and earlier) had Layer Cache, Footage
   Frame Cache and Preview (RAM) Cache budgets (`memory.layerCacheMb`, `memory.mediaCacheMb`,
   `memory.previewCacheMb`); they are dropped when the settings are read
@@ -267,11 +267,11 @@ Commands (CLI, MCP, control channel):
 
 ### Display-only settings
 
-These rows are in the dialog for After Effects parity and are stored, but have no EffectCraft
+These rows are in the dialog for After Effects parity and are stored, but have no EffectWaraq
 behaviour to change. `prefs.pages` reports them with `"live": false`; a test keeps this list in
 step with the schema.
 
-- `general.useSystemColorPicker`: EffectCraft has one colour picker on every platform and the
+- `general.useSystemColorPicker`: EffectWaraq has one colour picker on every platform and the
   web; there is no pure-Rust way to open the system colour panels.
 - `composition.hardwareAcceleratePanels`: the Composition, Layer and Footage panels are always
   drawn by the GPU (egui on wgpu).
@@ -288,7 +288,7 @@ both: split), modifier toggles, a searchable list of every command (all engine c
 entries with bound parameters, the scripts File ▸ Scripts lists and the frontend's tool / panel
 commands), and a preset menu.
 
-- **Presets.** "EffectCraft Default" is After Effects' default layout and is read-only; editing
+- **Presets.** "EffectWaraq Default" is After Effects' default layout and is read-only; editing
   it creates a "Custom" copy. Custom presets store only their differences from the default and
   can be duplicated, renamed, deleted, exported and imported (JSON). The active preset is what
   the menus show and what the shortcut dispatcher runs.
@@ -313,9 +313,9 @@ from?, newName?}`, `shortcuts.export {preset?, path?}`, `shortcuts.import {path?
 ## Auto-save and crash recovery
 
 - Every *n* minutes (Settings ▸ Project ▸ Auto-Save) a project with unsaved changes is written
-  to an `EffectCraft Auto-Save` folder next to it (or the custom folder) as
+  to an `EffectWaraq Auto-Save` folder next to it (or the custom folder) as
   `<name> auto-save N.ecproj`. Slots rotate through 1…maximum versions, overwriting the oldest.
-  Untitled projects go to the custom folder, or to `EffectCraft Auto-Save` in the config directory.
+  Untitled projects go to the custom folder, or to `EffectWaraq Auto-Save` in the config directory.
 - Every project and auto-save write is atomic: a temporary file is written and flushed, then
   renamed over the target, so a crash mid-write leaves the previous file intact.
 - The desktop app watches the open project file (1 s while the window is in front, 5 s otherwise).
@@ -329,9 +329,9 @@ from?, newName?}`, `shortcuts.export {preset?, path?}`, `shortcuts.import {path?
 - File ▸ Open Recent lists recent projects (stored in the settings), File ▸ Revert reloads the
   saved project, File ▸ Increment and Save saves `Intro.ecproj` as `Intro 2.ecproj`.
 
-Headless MCP clients can opt in with `effectcraft-cli mcp --autosave`. Unlike the desktop's
+Headless MCP clients can opt in with `effectwaraq-cli mcp --autosave`. Unlike the desktop's
 interval, this writes changed dirty projects before sending each tool reply, with separate
-version slots per server under `EffectCraft Auto-Save/MCP/` (or the custom folder's `MCP/`).
+version slots per server under `EffectWaraq Auto-Save/MCP/` (or the custom folder's `MCP/`).
 It reads settings without sharing the desktop's writable settings store or `session.lock`.
 See [headless recovery](agents.md#keeping-headless-work-across-restarts) for how to reopen a
 checkpoint after a client restart.
@@ -346,9 +346,9 @@ config directory. Each launch moves the previous log to `effectcraft.1.log` (and
 `effectcraft.2.log`), so the log of a run that crashed survives the next start; a log stops
 growing at 16 MiB. A launch from the Dock, the Start menu or a launcher has no terminal, so
 attach these files to a bug report. Help ▸ Reveal Logging File shows this run's log (or Help ▸
-Enable Logging's `EffectCraft Log.txt` while that is on, which keeps every EffectCraft record
+Enable Logging's `EffectWaraq Log.txt` while that is on, which keeps every EffectWaraq record
 across launches).
 
-By default the log has `info` records from EffectCraft and warnings and errors from everything
+By default the log has `info` records from EffectWaraq and warnings and errors from everything
 else. `RUST_LOG` replaces that with env_logger-style directives: `debug`,
 `warn,effectcraft_render=trace`, `wgpu_core=info`. The control-channel token is never logged.

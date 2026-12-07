@@ -1,31 +1,31 @@
 ---
-title: Install EffectCraft
-description: Download EffectCraft for Windows 11, macOS or Linux, install it, or install it through ArtCraft Launcher.
+title: Install EffectWaraq
+description: Download EffectWaraq for Windows 11, macOS or Linux, install it, or install it through suite launcher.
 order: 10
 verified: 0.9.2
 ---
 
-The easiest way is the [EffectCraft page on getartcraft.com](https://getartcraft.com/apps/effectcraft). For a specific file, use the [latest release](https://github.com/storytold/effectcraft/releases/latest) on GitHub. In the file names, `<version>` stands for the version number, for example `0.9.2`.
+The easiest way is the EffectWaraq page on getartcraft.com. For a specific file, use the latest release on GitHub. In the file names, `<version>` stands for the version number, for example `0.9.2`.
 
 ## Windows 11
 
-1. Open the [latest release](https://github.com/storytold/effectcraft/releases/latest).
+1. Open the latest release.
 2. Download `effectcraft-<version>-windows-x64.msi`. It fits most PCs (Intel and AMD, 64-bit).
-3. Run the file and follow the installer. It asks where to install EffectCraft and offers a **Create a desktop shortcut** box.
-4. Start **EffectCraft** from the Start menu.
+3. Run the file and follow the installer. It asks where to install EffectWaraq and offers a **Create a desktop shortcut** box.
+4. Start **EffectWaraq** from the Start menu.
 
 The release also has an `arm64` installer for Snapdragon and other ARM PCs. The installers are code-signed and install for all users. Later versions install into the same folder.
 
-To run it without installing, download `effectcraft-<version>-windows-x64-portable.zip` instead. It contains `effectcraft.exe` and the command-line tool `effectcraft-cli.exe`. The `arm64` build has a portable zip too.
+To run it without installing, download `effectcraft-<version>-windows-x64-portable.zip` instead. It contains `effectcraft.exe` and the command-line tool `effectwaraq-cli.exe`. The `arm64` build has a portable zip too.
 
 There are also 32-bit `x86` builds, as an installer and a portable zip.
 
 ## macOS
 
 1. Download `effectcraft-<version>-macos-universal.dmg`. It works on Apple silicon and Intel Macs and is signed and notarized.
-2. Open it and drag EffectCraft to Applications.
+2. Open it and drag EffectWaraq to Applications.
 
-The command-line tool is a separate download for macOS: `effectcraft-cli-<version>-macos-universal.zip`.
+The command-line tool is a separate download for macOS: `effectwaraq-cli-<version>-macos-universal.zip`.
 
 ## Linux
 
@@ -45,9 +45,9 @@ For RISC-V 64-bit there is a `.deb`, an `.rpm` and a `.tar.gz` (`riscv64` in the
 
 `effectcraft-web-<version>.zip` is the web build. It is a static site that runs in a modern browser and needs to be hosted on a web server. Projects, media and settings stay in the browser's private storage and on your computer.
 
-## Install through ArtCraft Launcher
+## Install through suite launcher
 
-ArtCraft Launcher lists EffectCraft. Click **Install** on its card. See [Install and update Craft apps](https://getartcraft.com/docs/craft-launcher/guides/install-and-update-apps).
+suite launcher lists EffectWaraq. Click **Install** on its card. See Install and update Craft apps.
 
 ## Check the download
 
@@ -55,4 +55,4 @@ ArtCraft Launcher lists EffectCraft. Click **Install** on its card. See [Install
 
 ## Next
 
-Open EffectCraft and make something: [Make your first composition](../guides/make-a-composition.md). If you only want to look around, choose **Open Demo Project** on the Home screen.
+Open EffectWaraq and make something: [Make your first composition](../guides/make-a-composition.md). If you only want to look around, choose **Open Demo Project** on the Home screen.

@@ -50,7 +50,7 @@ pub struct ControlRequest {
     pub deadline: Option<web_time::Instant>,
 }
 
-/// The control method `effectcraft-cli mcp`'s `agent_folders` tool calls.
+/// The control method `effectwaraq-cli mcp`'s `agent_folders` tool calls.
 pub const AGENT_FOLDERS_METHOD: &str = "agent.folders";
 
 /// The `agent_folders` answer on the person's own channel (`--control`), which isn't confined.

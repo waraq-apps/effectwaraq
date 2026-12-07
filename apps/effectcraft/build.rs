@@ -69,9 +69,9 @@ fn main() {
     res.set_icon(build_channel::windows_icon_path(nightly))
         .set("ProductName", if nightly { "EffectWaraq Nightly" } else { "EffectWaraq" })
         .set("FileDescription", if nightly { "EffectWaraq Nightly motion graphics" } else { "EffectWaraq motion graphics and visual effects" })
-        .set("LegalCopyright", "Copyright (c) 2026 The EffectCraft contributors (EffectWaraq is a modified version). MIT OR Apache-2.0.")
+        .set("LegalCopyright", "Copyright (c) 2026 contributors. MIT OR Apache-2.0.")
         .set("OriginalFilename", "EffectWaraq.exe")
-        .set("InternalName", "effectcraft");
+        .set("InternalName", "EffectWaraq");
     if nightly {
         // The Launcher checks the PE ProductVersion against the exact feed identity, not FileVersion.
         res.set("ProductVersion", &built_version);

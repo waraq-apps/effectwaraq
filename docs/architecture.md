@@ -2,7 +2,7 @@
 
 > **Last reviewed:** 2026-10-10 · **Last updated:** 2026-10-29 · **Change:** minor (SAM 2 crate added to the layer table) · **Target:** Adobe After Effects 2026
 
-EffectCraft is a stack of small Rust crates. The engine knows nothing about the user interface;
+EffectWaraq is a stack of small Rust crates. The engine knows nothing about the user interface;
 the egui frontend, the command-line tool and the MCP server all sit on top of the same `Session`
 and drive it through the same command registry.
 
@@ -46,7 +46,7 @@ cpal or muda. Everything in L0 to L4, the egui UI and the web app also build for
 | L4 | `host` | A fully wired `Session` (media, expressions, scripting, WebAssembly plug-ins, exporter) for the frontends |
 | L5 | `ui-egui` | The desktop interface: docking, panels, viewer, timeline, graph editor, dialogs, control channel |
 | L5 | `automation` | The MCP server, headless or bridged to the running app |
-| L6 | apps `effectcraft`, `effectcraft-cli`, `effectcraft-web` | Desktop app; command-line tool (render, exec, get/set, MCP); the browser app (wasm32, [web.md](web.md)) |
+| L6 | apps `effectcraft`, `effectwaraq-cli`, `effectcraft-web` | Desktop app; command-line tool (render, exec, get/set, MCP); the browser app (wasm32, [web.md](web.md)) |
 
 Allowed same-layer edges: `path → keyframe, raster`, `text → path`, `pdf → svg, text`, `effects → project, text, path, track`, `track → project` (the tracker options),
 `media / expr / export / gpu → render`, `export → media`, `lottie → format`, `host → engine, script`,
@@ -54,7 +54,7 @@ Allowed same-layer edges: `path → keyframe, raster`, `text → path`, `pdf →
 
 The frontend uses `craft-ui::docking` for atomic layout transactions and pointer drop targets,
 and `craft-ui::layout` for bounded split geometry and resize interactions. A small adapter
-preserves EffectCraft's saved dock tree, stacked entries, floating rectangles and dynamic
+preserves EffectWaraq's saved dock tree, stacked entries, floating rectangles and dynamic
 viewer/ScriptUI identities. Tab moves, edge splits, reordering, float/redock, activation and
 close operations use the shared model. The app retains composition-tab behavior, accordion
 height allocation and ScriptUI close callbacks. Lower layers cannot depend on `craft-ui`.
@@ -90,11 +90,11 @@ Everything animatable is a `Property` in the layer's `PropGroup` tree, addressed
 `transform/position`, `effects/#1/blurriness`, `masks/#1/feather`, or by `@uid`. Effects, masks,
 text animators and shape contents are groups in the same tree.
 
-A project file (`.ecproj`) is the project as readable JSON, headed by `savedBy` (the EffectCraft
+A project file (`.ecproj`) is the project as readable JSON, headed by `savedBy` (the EffectWaraq
 version that wrote it) and `schema`; `.ecprojx` is the same data as XML (File ▸ Save a Copy As
 XML). Saving goes through `Project::to_file_json`, which checks that the text reads back before
 anything is written (JSON can't hold NaN or infinity), and files are written atomically. Opening
-a file that a newer EffectCraft saved shows a warning: fields this version doesn't know are
+a file that a newer EffectWaraq saved shows a warning: fields this version doesn't know are
 dropped if it saves the project. Save, Save As, Save a Copy and Increment and Save keep the
 file's format (`.ecprojx` stays XML). Next to `savedBy` the file records the active comp and the
 open comp tabs (`activeComp`, `openComps`), which opening restores; they are editor state, not
@@ -468,7 +468,7 @@ renderer preference; materialized CPU frames remain usable and late GPU textures
 to the preview cache. Scoped allocation failures retain the adaptive budget/CPU retry behavior.
 
 **Recovery boundary:** the host installs handlers through eframe's CreationContext, after egui's
-presentation pipelines but before EffectCraft's pipelines. This does not cover that earlier egui
+presentation pipelines but before EffectWaraq's pipelines. This does not cover that earlier egui
 startup window. eframe 0.37 supports lost-surface recreation, not replacing its live device and
 all presentation resources. Device loss therefore requires restarting the presentation backend;
 CPU compositing alone cannot restore that display. No automatic restart or persistent safe-mode
@@ -490,7 +490,7 @@ fingerprint). The values are read at the step's exact layer time
 (`EvalCtx::value_at_layer_time`; mapping it to comp time and back rounds under a fractional
 stretch), a value without keyframes or an expression isn't sampled, and a layer of one of them with
 expressions isn't layer cached (its key can't see what an expression returned at earlier times).
-`effectcraft-cli bench --gpu` reports CPU vs GPU ms/frame, speed-up, Auto's ms/frame, pixel
+`effectwaraq-cli bench --gpu` reports CPU vs GPU ms/frame, speed-up, Auto's ms/frame, pixel
 agreement and the steady-state upload / readback MB per frame for every comp plus an
 adjustment-layer comp.
 
@@ -722,7 +722,7 @@ parameters are `<effect match name>-0001…`. `File` reads are limited to the pr
 writes and the network are refused, unless Preferences ▸ Scripting & Expressions ▸ Allow Scripts
 to Write Files and Access Network is on. Entry points: the `script.run` command
 (`Session::script`, set by the host), File ▸ Scripts ▸ Run Script File… (`.jsx`/`.js`; `.json`
-command scripts still run as steps), Window ▸ Script Console, `effectcraft-cli script` and the
+command scripts still run as steps), Window ▸ Script Console, `effectwaraq-cli script` and the
 MCP `run_script` tool.
 
 ## 6. Commands, the UI seam and automation
@@ -750,7 +750,7 @@ The shortcut dispatcher and the menus read the active preset. See
 
 ## 6a. Premiere Pro interop (timeline interchange)
 
-After Effects' File ▸ Import / Export ▸ Adobe Premiere Pro Project… (EffectCraft's File ▸ Import ▸
+After Effects' File ▸ Import / Export ▸ Adobe Premiere Pro Project… (EffectWaraq's File ▸ Import ▸
 Timeline Interchange File… and File ▸ Export ▸ Adobe Premiere Pro Project…) go through the public
 interchange formats Premiere Pro itself reads and writes, not the native `.prproj` file (it has no
 public specification; supporting it awaits a decision). `crates/interchange` (L3, no file I/O)
@@ -788,7 +788,7 @@ media embedded in them is not extracted, and the AAF writer keeps neither speed 
 
 ## 7. Performance of everyday operations
 
-`effectcraft-cli bench --ops [--small] [--layers N] [--comps N] [--footage N]` measures the
+`effectwaraq-cli bench --ops [--small] [--layers N] [--comps N] [--footage N]` measures the
 operations people do all day on a large generated project (`engine::perf::large_project`: 200
 comps, 5,000 layers in the main comp plus 10 in each other comp, 300 footage items — 100 image
 sequences of 240 frames, 100 movies, 100 stills — a 20-deep precomp chain, expressions on every
@@ -857,4 +857,4 @@ JSON parsing is now the bulk of open), and rendering 5,000-layer comps faster.
 |---|---|---|
 | 2026-10-10 | minor | Status line added; crate table checked against `crates/` (every crate listed); effect count and VP9 encoder description corrected |
 
-PDF document structure uses the `craft-pdf` read feature through an app-owned bounded object adapter. EffectCraft retains its drawing tree, fonts, content/image filters and EPS interpreter; ordinary object/xref limits remain 256 MiB on 64-bit and 64 MiB on 32-bit/WASM, including repair.
+PDF document structure uses the `craft-pdf` read feature through an app-owned bounded object adapter. EffectWaraq retains its drawing tree, fonts, content/image filters and EPS interpreter; ordinary object/xref limits remain 256 MiB on 64-bit and 64 MiB on 32-bit/WASM, including repair.

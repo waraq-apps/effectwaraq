@@ -44,8 +44,8 @@ WSL sharing its network, and sandboxed apps can all reach `127.0.0.1`. The chann
 so every connection must prove it holds the launch's token before anything it sends runs.
 
 - **The token.** Each launch with a control port makes a random 256-bit token (64 hexadecimal
-  characters) and keeps it in `control/<port>.token` in the settings folder: `%APPDATA%\EffectCraft`
-  on Windows, `~/Library/Application Support/EffectCraft` on macOS and `~/.config/effectcraft` on
+  characters) and keeps it in `control/<port>.token` in the settings folder: `%APPDATA%\EffectWaraq`
+  on Windows, `~/Library/Application Support/EffectWaraq` on macOS and `~/.config/effectcraft` on
   Linux. `EFFECTCRAFT_CONFIG_DIR` or portable mode moves the settings folder, and
   `EFFECTCRAFT_CONTROL_DIR` moves just the `control` folder.
   - The file is readable only by you. On macOS and Linux the folder is `0700` and the file `0600`.
@@ -53,7 +53,7 @@ so every connection must prove it holds the launch's token before anything it se
     goes in.
   - It replaces an earlier launch's file, and it is removed when the app ends.
   - `<port>.pid` beside it names the process that wrote it.
-  - The token is never printed. These are the token files FigCraft's control channel uses
+  - The token is never printed. These are the token files the other apps' control channels use
     (`craft_control::auth`).
 - **Setting the token.** `EFFECTCRAFT_CONTROL_TOKEN` sets the token for both the app and its
   clients, for test harnesses and for sandboxes whose settings folder the client can't see. It must
@@ -66,7 +66,7 @@ Signing in is the handshake of the agents channel below, so a connection's first
 - `auth.challenge {"clientNonce": <64 hex>}`, answered with `{serverNonce, serverProof}`. The client
   checks the proof before it sends `auth {"proof": ...}`. Both proofs are HMACs of the token, so the
   token never crosses the wire, and a program that took a stale port learns nothing from it.
-  `effectcraft-cli` signs in this way.
+  `effectwaraq-cli` signs in this way.
 - `auth {"token": <64 hex>}`, the token itself, which is simplest for a script.
 
 The server answers sign-in like this:
@@ -79,7 +79,7 @@ The server answers sign-in like this:
 - Signing in again on a connection that has signed in gets `already authenticated` and changes
   nothing.
 
-`effectcraft-cli --bridge PORT` (with `exec`, `info`, `script`, `mcp`…) reads `control/PORT.token`
+`effectwaraq-cli --bridge PORT` (with `exec`, `info`, `script`, `mcp`…) reads `control/PORT.token`
 itself, again on every connection, so it keeps working across app restarts. When the file is
 missing it says to start the app with `--control PORT` as the same user. When a leftover file holds
 an old token, it names the file and whether the app that wrote it has exited.
@@ -87,13 +87,13 @@ an old token, it names the file and whether the app that wrote it has exited.
 Quick test (macOS / Linux, default settings folder):
 
 ```sh
-TOKEN=$(cat ~/.config/effectcraft/control/9877.token)   # macOS: ~/Library/Application\ Support/EffectCraft/control/
+TOKEN=$(cat ~/.config/effectcraft/control/9877.token)   # macOS: ~/Library/Application\ Support/EffectWaraq/control/
 printf '{"id":"a","method":"auth","params":{"token":"%s"}}\n{"id":1,"method":"engine.execute","params":{"command":"comp.new","params":{"name":"A"}}}\n' "$TOKEN" | nc 127.0.0.1 9877
 ```
 
 ## Agents channel
 
-While the ArtCraft Launcher's switch names EffectCraft, the window serves a second channel for
+When agents are let in, the window serves a second channel for
 agents ([agents.md](agents.md#agents-in-the-open-window)), on a port of its own or the Control Port
 of Settings › AI Agents. It speaks the same methods with these differences:
 
@@ -115,7 +115,7 @@ of Settings › AI Agents. It speaks the same methods with these differences:
 
 | Method | Params | Result |
 |---|---|---|
-| `engine.execute` | `{command, params?}` | The command's result. Every engine command (`effectcraft-cli commands`) runs exactly as it does headless, so it never opens a dialog: `comp.new {}` creates a default comp. UI-only ids (`tool.*`, `view.*`, `window.*`, `playback.*`, `timeline.*`, `app.*`) fall through to the menu dispatcher. Unknown top-level params are rejected, and the error lists the accepted keys. |
+| `engine.execute` | `{command, params?}` | The command's result. Every engine command (`effectwaraq-cli commands`) runs exactly as it does headless, so it never opens a dialog: `comp.new {}` creates a default comp. UI-only ids (`tool.*`, `view.*`, `window.*`, `playback.*`, `timeline.*`, `app.*`) fall through to the menu dispatcher. Unknown top-level params are rejected, and the error lists the accepted keys. |
 | `ui.menu.invoke` | `{id, params?}` | Like a menu click: commands with empty params may open their dialog (New Composition, Solid Settings, file pickers). |
 | Copy a Media Browser source path | `ui.menu.invoke {id: "mediaBrowser.copySourcePath", params: {path}}` | Copies the exact non-empty path string to the clipboard and returns `{path}`. Supports file/folder paths and virtual source identifiers. Missing, empty or non-string paths return an error. |
 | UI commands (via either) | | `timeline.column {column, visible?}` (av, keys, label, num, comment, switches, modes, parent, in, out, duration, stretch), `timeline.sourceName {value?}`, `timeline.search {query}`, `timeline.reveal.<kind>` / `timeline.revealAdd.<kind>` (the property shortcuts and Shift+shortcut: position, scale, rotation, opacity, anchor, effects, masks, feather, levels, animated, and the double-press sets maskPath, maskOpacity, timeRemap, expressions, material, paint, selected, missingEffects, waveform), `timeline.keyAt.<anchor\|position\|scale\|rotation\|opacity>` (Alt+Shift+A/P/S/R/T), `timeline.twirlSelected` ``(Ctrl/Cmd+`)``, `timeline.collapseAll`, `flowchart.options {layers?, effects?, solids?, direction?: lr\|tb, comp?}`, `flowchart.graph {comp?}` → `{nodes, edges}`, `window.workspace {name}` (all After Effects workspaces). |
@@ -279,7 +279,7 @@ runs `camera.orbit` / `camera.pan` / `camera.dolly` with the tool's `mode` and t
 (null when the tool works about the camera's point of interest: the POI variants, and `camera.dolly`
 without `mode`).
 
-The MCP server's bridge mode (`effectcraft-cli mcp --bridge 9877`) is a thin client of this protocol;
+The MCP server's bridge mode (`effectwaraq-cli mcp --bridge 9877`) is a thin client of this protocol;
 see [agents.md](agents.md).
 
 Keyframe command times (`prop.set`, `prop.addKey`, `keys.set`, `keys.select`) default to layer
@@ -354,7 +354,7 @@ overflow button, "More tabs") are found by their accessible names.
 
 Saved workspaces (`workspaces.json`, version 2) hold craft-ui `Workspace`s: the layout, the
 closed panels with where each goes back, the lock, and each floating window's desktop place. A
-version 1 file (EffectCraft 0.10 and earlier) and the older unversioned record of
+version 1 file (EffectWaraq 0.10 and earlier) and the older unversioned record of
 named workspaces load with every panel in place: the current layout, the named workspaces,
 floating windows and their native window places. A column of stacked frames becomes tab groups
 split top to bottom: each open frame keeps all its tabs and its height (as a fixed size), and a

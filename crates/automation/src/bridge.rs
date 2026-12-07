@@ -89,7 +89,7 @@ impl BridgeClient {
             .next()
             .ok_or_else(|| Error::Bridge(format!("cannot resolve {}", self.addr)))?;
         let s = TcpStream::connect_timeout(&sa, Duration::from_secs(5))
-            .map_err(|e| Error::Bridge(format!("cannot connect to {} ({e}); start the app with `effectcraft --control <port>`", self.addr)))?;
+            .map_err(|e| Error::Bridge(format!("cannot connect to {} ({e}); start the app with `EffectWaraq --control <port>`", self.addr)))?;
         s.set_read_timeout(Some(READ_TIMEOUT)).ok();
         s.set_nodelay(true).ok();
         let r = s.try_clone().map_err(|e| Error::Bridge(e.to_string()))?;
@@ -101,7 +101,7 @@ impl BridgeClient {
                 let port = self.addr.rsplit_once(':').and_then(|(_, p)| p.parse::<u16>().ok()).unwrap_or(0);
                 let Some(found) = app.client_token(port, None) else {
                     return Err(Error::Bridge(format!(
-                        "no control token for port {port}: EffectWaraq writes one when started with `effectcraft --control {port}` by this user (or set EFFECTCRAFT_CONTROL_TOKEN for both)"
+                        "no control token for port {port}: EffectWaraq writes one when started with `EffectWaraq --control {port}` by this user (or set EFFECTCRAFT_CONTROL_TOKEN for both)"
                     )));
                 };
                 self.sign_in(&mut conn, &found.token, "control token").map_err(|e| match e {
