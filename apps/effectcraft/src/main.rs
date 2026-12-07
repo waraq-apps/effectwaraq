@@ -384,7 +384,7 @@ fn main() -> eframe::Result {
     // answered before the launch-profile bootstrap so it never initializes a Nightly profile root.
     let raw: Vec<std::ffi::OsString> = std::env::args_os().skip(1).collect();
     if crash_report::maybe_run(&raw, |description| {
-        file_dialogs::message("EffectCraft diagnostic report", description.to_owned());
+        file_dialogs::message("EffectWaraq diagnostic report", description.to_owned());
     }) {
         return Ok(());
     }
@@ -652,13 +652,13 @@ fn run_desktop(reporter: &crash_report::Shutdown, arguments: &[std::ffi::OsStrin
             if control_port.is_none() {
                 app.hooks.device_lost = Some(Box::new(|saved: Option<Result<String, String>>| {
                     let saved = match saved {
-                        Some(Ok(path)) => format!("\n\nYour unsaved changes were saved to:\n{path}\n\nReopen EffectCraft to recover them."),
+                        Some(Ok(path)) => format!("\n\nYour unsaved changes were saved to:\n{path}\n\nReopen EffectWaraq to recover them."),
                         Some(Err(e)) => format!("\n\nYour unsaved changes could not be saved ({e})."),
                         None => String::new(),
                     };
                     file_dialogs::message(
-                        "EffectCraft: graphics device lost",
-                        format!("The graphics driver stopped responding, so EffectCraft has to close.{saved}"),
+                        "EffectWaraq: graphics device lost",
+                        format!("The graphics driver stopped responding, so EffectWaraq has to close.{saved}"),
                     );
                 }));
             }
@@ -769,7 +769,7 @@ fn device_limits(adapter: eframe::wgpu::Limits) -> eframe::wgpu::Limits {
 fn startup_failed(e: &eframe::Error, gl_next: bool) {
     let next = if gl_next { "The next launch will try OpenGL instead. " } else { "" };
     let message = format!(
-        "EffectCraft couldn't start its window: {e}\n\n{next}Updating the graphics driver often helps. If it keeps happening, please report it at https://github.com/storytold/effectcraft/issues with this message."
+        "EffectWaraq couldn't start its window: {e}\n\n{next}Updating the graphics driver often helps. If it keeps happening, please report it with this message."
     );
     // Standard error and the session log; standard error alone when RUST_LOG turned errors off.
     if log::log_enabled!(log::Level::Error) {
@@ -777,7 +777,7 @@ fn startup_failed(e: &eframe::Error, gl_next: bool) {
     } else {
         eprintln!("effectcraft: {message}");
     }
-    file_dialogs::message("EffectCraft", message);
+    file_dialogs::message("EffectWaraq", message);
 }
 
 /// The desktop app: the egui app plus, on macOS, the system menu bar.

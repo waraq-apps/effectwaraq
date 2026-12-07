@@ -1,0 +1,139 @@
+# EffectWaraq: the only workflow of this fork. Every upstream workflow (CI, nightly, release,
+# signing, notify) was removed. Builds the Windows x64 portable zip like upstream's
+# packaging/windows/package.ps1 (no MSI, no signing), uploads it as an artifact and attaches it to
+# a GitHub release tagged v<version>-waraq.<run number>.
+name: Build Windows (EffectWaraq)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+concurrency:
+  group: build-windows-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+
+jobs:
+  tests:
+    name: UI tests
+    runs-on: windows-latest
+    timeout-minutes: 150
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: tests
+      - name: effectcraft-ui-egui tests
+        run: cargo test --locked -p effectcraft-ui-egui
+      - name: engine menu, help and import tests
+        run: cargo test --locked -p effectcraft-engine --lib -- menus links help aep_import
+
+  build:
+    name: Windows x64 portable
+    runs-on: windows-latest
+    timeout-minutes: 180
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: release
+      - name: Build (release, static CRT)
+        shell: pwsh
+        env:
+          EFFECTCRAFT_BUILD_CHANNEL: stable
+          EFFECTCRAFT_REQUIRE_WINRES: "1"
+          EFFECTCRAFT_BUILD_SHA: ${{ github.sha }}
+          CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS: -C target-feature=+crt-static
+        run: |
+          $env:EFFECTCRAFT_BUILD_DATE = (Get-Date).ToUniversalTime().ToString('yyyy-MM-dd')
+          cargo build --release --locked -p effectcraft -p effectcraft-cli --target x86_64-pc-windows-msvc
+          if ($LASTEXITCODE -ne 0) { throw "cargo build failed" }
+      - name: Package portable zip
+        id: pack
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $inPkg = $false; $Version = $null
+          foreach ($line in Get-Content Cargo.toml) {
+            if ($line -match '^\s*\[') { $inPkg = ($line.Trim() -eq '[workspace.package]'); continue }
+            if ($inPkg -and $line -match '^\s*version\s*=\s*"([^"]+)"') { $Version = $Matches[1]; break }
+          }
+          if (-not $Version) { throw 'no workspace version' }
+          $Tag = "v$Version-waraq.${{ github.run_number }}"
+          $Bin = "target\x86_64-pc-windows-msvc\release"
+          # PE checks as upstream: x64, GUI subsystem for the app, console for the CLI.
+          function Get-PeHeader([string] $Path) {
+            $bytes = [System.IO.File]::ReadAllBytes($Path)
+            $pe = [BitConverter]::ToInt32($bytes, 0x3C)
+            return @{ Machine = [BitConverter]::ToUInt16($bytes, $pe + 4); Subsystem = [BitConverter]::ToUInt16($bytes, $pe + 0x5C) }
+          }
+          foreach ($check in @(@('effectcraft.exe', 2), @('effectcraft-cli.exe', 3))) {
+            $h = Get-PeHeader (Join-Path $Bin $check[0])
+            if ($h.Machine -ne 0x8664) { throw "$($check[0]) is not x64" }
+            if ($h.Subsystem -ne $check[1]) { throw "$($check[0]) has PE subsystem $($h.Subsystem), expected $($check[1])" }
+          }
+          $info = (Get-Item (Join-Path $Bin 'effectcraft.exe')).VersionInfo
+          Write-Output "ProductName: $($info.ProductName)  FileDescription: $($info.FileDescription)"
+          if ($info.ProductName -ne 'EffectWaraq') { throw "unexpected ProductName $($info.ProductName)" }
+          $Name = "EffectWaraq-$Version-waraq.${{ github.run_number }}-windows-x64-portable"
+          $Dir = Join-Path 'dist' $Name
+          New-Item -ItemType Directory -Force -Path $Dir | Out-Null
+          Copy-Item (Join-Path $Bin 'effectcraft.exe') (Join-Path $Dir 'EffectWaraq.exe')
+          Copy-Item (Join-Path $Bin 'effectcraft-cli.exe') $Dir
+          foreach ($f in 'README.md', 'LICENSE-MIT', 'LICENSE-APACHE', 'NOTICE', 'ATTRIBUTION.md', 'WARAQ-NOTICE.md') { Copy-Item $f $Dir }
+          # portable.txt beside the exe switches on portable mode (EffectCraftData\ next to it).
+          Copy-Item packaging/windows/portable.txt $Dir
+          $Zip = "dist\$Name.zip"
+          Compress-Archive -Path $Dir -DestinationPath $Zip
+          & (Join-Path $Dir 'effectcraft-cli.exe') --version
+          if ($LASTEXITCODE -ne 0) { throw 'effectcraft-cli --version failed' }
+          $Sha = (Get-FileHash -Algorithm SHA256 $Zip).Hash.ToLowerInvariant()
+          $Size = (Get-Item $Zip).Length
+          Get-ChildItem $Dir | Format-Table Name, Length
+          Write-Output "$Name.zip  $Size bytes  sha256 $Sha"
+          "zip=$Zip" >> $env:GITHUB_OUTPUT
+          "name=$Name" >> $env:GITHUB_OUTPUT
+          "tag=$Tag" >> $env:GITHUB_OUTPUT
+          "sha=$Sha" >> $env:GITHUB_OUTPUT
+          "size=$Size" >> $env:GITHUB_OUTPUT
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.pack.outputs.name }}
+          path: ${{ steps.pack.outputs.zip }}
+          if-no-files-found: error
+          retention-days: 30
+      - name: GitHub release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $notes = @"
+          EffectWaraq portable build for Windows x64 (EffectCraft 0.26.0, rebranded).
+
+          - File: ``${{ steps.pack.outputs.name }}.zip`` (${{ steps.pack.outputs.size }} bytes)
+          - SHA-256: ``${{ steps.pack.outputs.sha }}``
+          - Commit: ${{ github.sha }}
+          - Not code-signed.
+
+          EffectWaraq is a modified version of EffectCraft by storytold (https://github.com/storytold/effectcraft), Apache-2.0/MIT. Changes: name, icons, removed ArtCraft community links.
+          "@
+          $notes = ($notes -split "`n" | ForEach-Object { $_ -replace '^\s{10}', '' }) -join "`n"
+          gh release create "${{ steps.pack.outputs.tag }}" "${{ steps.pack.outputs.zip }}" --repo "${{ github.repository }}" --target "${{ github.sha }}" --title "EffectWaraq ${{ steps.pack.outputs.tag }}" --notes "$notes"
+          if ($LASTEXITCODE -ne 0) { throw 'gh release create failed' }

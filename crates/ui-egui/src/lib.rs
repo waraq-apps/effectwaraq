@@ -9,12 +9,17 @@
 
 pub(crate) mod a11y;
 
-/// EffectCraft as craft-update knows it, with its 128 px icon and accent colour: the update
-/// prompt shows both, and an AppImage's menu entry gets the icon.
+/// EffectWaraq as craft-update knows it, with its 128 px icon and accent colour: the update
+/// prompt shows both, and an AppImage's menu entry gets the icon. The name, maker and release
+/// repository are EffectWaraq's, so an update check looks at this fork's releases and never
+/// offers the upstream EffectCraft build in its place (the internal id stays `effectcraft`).
 #[cfg(not(target_arch = "wasm32"))]
 pub const UPDATE_APP: craft_update::app::App = craft_update::app::App {
     icon_png: Some(include_bytes!("../../../assets/app-icon/hicolor/128x128/apps/ai.storyteller.effectcraft.png")),
     accent: Some([0xe0, 0x36, 0x8f]),
+    name: "EffectWaraq",
+    repo: "waraq-apps/effectwaraq",
+    developer: "Waraq",
     ..craft_update::suite::EFFECTCRAFT
 };
 

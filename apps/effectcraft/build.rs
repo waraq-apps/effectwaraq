@@ -67,10 +67,10 @@ fn main() {
     }
     let mut res = winresource::WindowsResource::new();
     res.set_icon(build_channel::windows_icon_path(nightly))
-        .set("ProductName", if nightly { "EffectCraft Nightly" } else { "EffectCraft" })
-        .set("FileDescription", if nightly { "EffectCraft Nightly motion graphics" } else { "EffectCraft motion graphics and visual effects" })
-        .set("LegalCopyright", "Copyright (c) 2026 The EffectCraft contributors. MIT OR Apache-2.0.")
-        .set("OriginalFilename", "effectcraft.exe")
+        .set("ProductName", if nightly { "EffectWaraq Nightly" } else { "EffectWaraq" })
+        .set("FileDescription", if nightly { "EffectWaraq Nightly motion graphics" } else { "EffectWaraq motion graphics and visual effects" })
+        .set("LegalCopyright", "Copyright (c) 2026 The EffectCraft contributors (EffectWaraq is a modified version). MIT OR Apache-2.0.")
+        .set("OriginalFilename", "EffectWaraq.exe")
         .set("InternalName", "effectcraft");
     if nightly {
         // The Launcher checks the PE ProductVersion against the exact feed identity, not FileVersion.

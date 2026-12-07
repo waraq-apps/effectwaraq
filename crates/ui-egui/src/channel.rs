@@ -48,8 +48,8 @@ pub fn app_id() -> &'static str {
 /// The product name this launch shows: the window title, About and the version line.
 pub const fn name_for(identity: LaunchIdentity) -> &'static str {
     match identity {
-        LaunchIdentity::Stable => "EffectCraft",
-        LaunchIdentity::NightlyV1 => "EffectCraft Nightly",
+        LaunchIdentity::Stable => "EffectWaraq",
+        LaunchIdentity::NightlyV1 => "EffectWaraq Nightly",
     }
 }
 
