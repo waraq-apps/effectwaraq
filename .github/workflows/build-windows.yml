@@ -33,6 +33,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           shared-key: tests
+          cache-on-failure: true
       # One process per test, as upstream runs them (.config/nextest.toml): in one `cargo test` process
       # the whole UI suite runs out of memory on this runner.
       - uses: taiki-e/install-action@v2
@@ -70,6 +71,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           shared-key: release
+          cache-on-failure: true
       - name: Build (release, static CRT)
         shell: pwsh
         env:
@@ -134,7 +136,7 @@ jobs:
           name: ${{ steps.pack.outputs.name }}
           path: ${{ steps.pack.outputs.zip }}
           if-no-files-found: error
-          retention-days: 30
+          retention-days: 1
 
   # Publishes only when the build AND the UI tests passed: a failing test never publishes.
   release:
