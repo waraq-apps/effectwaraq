@@ -28,7 +28,7 @@ pub const LAUNCHER_APP_ID: &str = "effectcraft";
 /// The app's name in messages and its default agent folder (`Documents/ArtCraft/Agents/EffectCraft`).
 pub const APP_NAME: &str = "EffectWaraq";
 /// The desktop app's file name beside the CLI (without `.exe`).
-pub const APP_EXE: &str = "effectcraft";
+pub const APP_EXE: &str = "EffectWaraq";
 /// The agent settings in the settings folder: `{"controlPort", "readRoot", "writeRoot",
 /// "whenAppClosed", "allowAgentControl"}` (`craft_control::agents::AgentSettings`). The app writes it
 /// when they change, so `effectcraft-cli mcp` reads the current choice on every tool call.
