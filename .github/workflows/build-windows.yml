@@ -42,7 +42,12 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 180
     permissions:
-      contents: write
+      contents: read
+    outputs:
+      name: ${{ steps.pack.outputs.name }}
+      tag: ${{ steps.pack.outputs.tag }}
+      sha: ${{ steps.pack.outputs.sha }}
+      size: ${{ steps.pack.outputs.size }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -118,22 +123,38 @@ jobs:
           path: ${{ steps.pack.outputs.zip }}
           if-no-files-found: error
           retention-days: 30
-      - name: GitHub release
-        shell: pwsh
+
+  # Publishes only when the build AND the UI tests passed: a failing test never publishes.
+  release:
+    name: GitHub release
+    needs: [build, tests]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ needs.build.outputs.name }}
+          path: dist
+      - name: Create release
         env:
           GH_TOKEN: ${{ github.token }}
+          NAME: ${{ needs.build.outputs.name }}
+          TAG: ${{ needs.build.outputs.tag }}
+          SHA256: ${{ needs.build.outputs.sha }}
+          SIZE: ${{ needs.build.outputs.size }}
         run: |
-          $ErrorActionPreference = 'Stop'
-          $notes = @"
-          EffectWaraq portable build for Windows x64 (EffectCraft 0.26.0, rebranded).
-
-          - File: ``${{ steps.pack.outputs.name }}.zip`` (${{ steps.pack.outputs.size }} bytes)
-          - SHA-256: ``${{ steps.pack.outputs.sha }}``
-          - Commit: ${{ github.sha }}
-          - Not code-signed.
-
-          EffectWaraq is a modified version of EffectCraft by storytold (https://github.com/storytold/effectcraft), Apache-2.0/MIT. Changes: name, icons, removed ArtCraft community links.
-          "@
-          $notes = ($notes -split "`n" | ForEach-Object { $_ -replace '^\s{10}', '' }) -join "`n"
-          gh release create "${{ steps.pack.outputs.tag }}" "${{ steps.pack.outputs.zip }}" --repo "${{ github.repository }}" --target "${{ github.sha }}" --title "EffectWaraq ${{ steps.pack.outputs.tag }}" --notes "$notes"
-          if ($LASTEXITCODE -ne 0) { throw 'gh release create failed' }
+          set -euo pipefail
+          zip="dist/$NAME.zip"
+          echo "$SHA256  $zip" | sha256sum -c -
+          {
+            echo "EffectWaraq portable build for Windows x64 (EffectCraft 0.26.0, rebranded)."
+            echo
+            echo "- File: \`$NAME.zip\` ($SIZE bytes)"
+            echo "- SHA-256: \`$SHA256\`"
+            echo "- Commit: $GITHUB_SHA"
+            echo "- Not code-signed."
+            echo
+            echo "EffectWaraq is a modified version of EffectCraft by storytold (https://github.com/storytold/effectcraft), Apache-2.0/MIT. Changes: name, icons, removed ArtCraft community links."
+          } > notes.md
+          gh release create "$TAG" "$zip" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "EffectWaraq $TAG" --notes-file notes.md
