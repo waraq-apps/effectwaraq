@@ -33,10 +33,20 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           shared-key: tests
+      # One process per test, as upstream runs them (.config/nextest.toml): in one `cargo test` process
+      # the whole UI suite runs out of memory on this runner.
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: nextest@0.9.150
       - name: effectcraft-ui-egui tests
-        # The runner has only a software GPU (WARP); GPU checks fail there for reasons unrelated to the build.
-        run: "cargo test --locked --no-fail-fast -p effectcraft-ui-egui -- --skip display_gpu:: --skip gpu_worker_routes"
+        # The runner has only a software GPU (WARP); these GPU checks fail there for reasons unrelated to the build.
+        run: >-
+          cargo nextest run --locked --no-fail-fast -p effectcraft-ui-egui
+          -E "not (test(/^display_gpu::/) | test(gpu_worker_routes)
+          | test(=ui_env_light_gpu::environment_light_lights_the_scene_on_the_gpu)
+          | test(=ui_gpu::the_viewer_exposes_32_bpc_frames_on_the_gpu))"
       - name: engine menu, help and import tests
+        if: ${{ !cancelled() }}
         run: cargo test --locked -p effectcraft-engine --lib -- menus links help aep_import
 
   build:
