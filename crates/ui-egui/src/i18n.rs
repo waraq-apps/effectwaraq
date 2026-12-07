@@ -5,6 +5,8 @@
 
 use crate::EffectcraftApp;
 
+/// The embedded Arabic catalog.
+pub(crate) mod arabic;
 /// Effect names, keyed by effect id (#821).
 pub(crate) mod effects;
 /// Translations for the panels, tooltips and dialogs below the menu bar (see the module docs).
@@ -196,6 +198,7 @@ fn supported(locale: Option<&str>) -> &'static str {
     let primary = parts.next().unwrap_or_default().to_ascii_lowercase();
     let rest: Vec<String> = parts.map(|p| p.to_ascii_lowercase()).collect();
     match primary.as_str() {
+        "ar" if has_arabic_catalog() => "ar",
         "ja" => "ja",
         "uk" => "uk",
         "es" => "es",
@@ -258,7 +261,12 @@ pub(crate) fn label<'a>(app: &EffectcraftApp, command: &str, source: &'a str) ->
             _ => {}
         }
     }
-    menu_catalog(language).map_or(source, |catalog| lookup(catalog, command, source))
+    let found = menu_catalog(language).map_or(source, |catalog| lookup(catalog, command, source));
+    // The Arabic catalog is keyed by the English text alone, not by command.
+    if language == "ar" && found == source && has_arabic_catalog() {
+        return arabic::menu(source).unwrap_or(source);
+    }
+    found
 }
 
 /// The menu catalog for `language`; `None` for English.

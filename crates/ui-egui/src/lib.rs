@@ -23,6 +23,13 @@ pub const UPDATE_APP: craft_update::app::App = craft_update::app::App {
     ..craft_update::suite::EFFECTCRAFT
 };
 
+/// Offers Arabic in Settings and in Match System, from the embedded catalog. Called once at start.
+pub fn enable_arabic() {
+    if !i18n::arabic::INDEX.is_empty() {
+        let _ = i18n::set_arabic_catalog(&[]);
+    }
+}
+
 #[cfg(not(target_arch = "wasm32"))]
 pub mod agents;
 pub mod audio;

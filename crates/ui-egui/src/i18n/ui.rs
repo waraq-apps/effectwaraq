@@ -72,6 +72,7 @@ fn catalog(language: &str) -> Option<&'static Index> {
     static SV: OnceLock<Index> = OnceLock::new();
     static FR: OnceLock<Index> = OnceLock::new();
     let (index, rows) = match language {
+        "ar" => return Some(&super::arabic::INDEX),
         "ja" => (&JA, JAPANESE),
         "zh-hans" => (&HANS, SIMPLIFIED_CHINESE),
         "zh-hant" => (&HANT, TRADITIONAL_CHINESE),

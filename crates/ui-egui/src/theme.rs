@@ -326,6 +326,9 @@ fn default_labels() -> [Color32; 17] {
     })
 }
 
+static PLEX_ARABIC: &[u8] = include_bytes!("../../../assets/fonts/IBMPlexSansArabic-400.ttf");
+static PLEX_ARABIC_MEDIUM: &[u8] = include_bytes!("../../../assets/fonts/IBMPlexSansArabic-500.ttf");
+static PLEX_ARABIC_BOLD: &[u8] = include_bytes!("../../../assets/fonts/IBMPlexSansArabic-700.ttf");
 static INTER_REGULAR: &[u8] = include_bytes!("../../../assets/fonts/Inter-Regular.ttf");
 static INTER_MEDIUM: &[u8] = include_bytes!("../../../assets/fonts/Inter-Medium.ttf");
 static INTER_SEMIBOLD: &[u8] = include_bytes!("../../../assets/fonts/Inter-SemiBold.ttf");
@@ -368,6 +371,16 @@ pub fn install(ctx: &egui::Context, t: &Tokens, language: &str) {
             stack.push("jbmono".into());
         }
         stack.push("noto-symbols2".into());
+    }
+    // Waraq Font Rule: Arabic is drawn by IBM Plex Sans Arabic, right after the Latin face.
+    for (name, data, family) in [
+        ("plex-arabic", PLEX_ARABIC, FontFamily::Proportional),
+        ("plex-arabic-medium", PLEX_ARABIC_MEDIUM, FontFamily::Name("medium".into())),
+        ("plex-arabic-bold", PLEX_ARABIC_BOLD, FontFamily::Name("semibold".into())),
+    ] {
+        fonts.font_data.insert(name.into(), Arc::new(FontData::from_static(data)));
+        let stack = fonts.families.entry(family).or_default();
+        stack.insert(stack.len().min(1), name.into());
     }
     install_script_fallbacks(&mut fonts, language);
     craft_ui::fonts::load(ctx, fonts);

@@ -141,3 +141,9 @@ configuration from these Apache-2.0 projects:
 | `crates/engine/src/tests/fixtures/analysed-0.24.ecproj` | arnav-hiwarkar | Original work, synthetic project keyed by EffectWaraq 0.24.1 | MIT OR Apache-2.0 |
 | `crates/engine/src/tests/fixtures/object-matte-0.22.ecproj` | lisn0 | Original work, synthetic project saved by EffectWaraq 0.22.0 | MIT OR Apache-2.0 |
 | `crates/engine/src/tests/fixtures/tracked-0.22.ecproj` | arnav-hiwarkar | Original work, synthetic project saved by EffectWaraq 0.22.0 | MIT OR Apache-2.0 |
+
+## Arabic interface
+
+- `assets/fonts/IBMPlexSansArabic-{400,500,700}.ttf`: IBM Plex Sans Arabic, Copyright IBM Corp., SIL Open Font License 1.1
+  (`OFL-IBMPlexSansArabic.txt`).
+- `crates/ui-egui/locales/ar/*.tsv`: Arabic interface catalogs, Apache-2.0.
