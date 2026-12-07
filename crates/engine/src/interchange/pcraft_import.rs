@@ -27,30 +27,30 @@ pub(crate) struct Document {
 /// footage is. Bound the number of project items before creating their property groups.
 pub(crate) fn read(bytes: &[u8]) -> Result<Document, String> {
     if bytes.len() as u64 > effectcraft_project::PCRAFT_MAX_INPUT {
-        return Err("PhotoCraft bundle exceeds the 512 MiB input limit".into());
+        return Err("PhotoWaraq bundle exceeds the 512 MiB input limit".into());
     }
     fn count(layers: &[InputLayer], depth: usize, nodes: &mut usize, pixels: &mut usize) -> Result<(), String> {
         if depth > MAX_GROUP_DEPTH {
-            return Err("PhotoCraft groups exceed 16 levels; import as Footage for the saved composite".into());
+            return Err("PhotoWaraq groups exceed 16 levels; import as Footage for the saved composite".into());
         }
         for layer in layers {
             if depth == MAX_GROUP_DEPTH && layer.kind == "group" {
-                return Err("PhotoCraft groups exceed 16 levels; import as Footage for the saved composite".into());
+                return Err("PhotoWaraq groups exceed 16 levels; import as Footage for the saved composite".into());
             }
             // A pass-through group collapses into its parent only this deep in the renderer.
             if depth > effectcraft_render::MAX_COLLAPSE_DEPTH && passes_through(layer) {
-                return Err("PhotoCraft pass-through groups exceed 13 levels; import as Footage for the saved composite".into());
+                return Err("PhotoWaraq pass-through groups exceed 13 levels; import as Footage for the saved composite".into());
             }
             *nodes += 1;
             if *nodes > 4096 {
-                return Err("PhotoCraft composition import exceeds 4096 layers; import as Footage for the saved composite".into());
+                return Err("PhotoWaraq composition import exceeds 4096 layers; import as Footage for the saved composite".into());
             }
             if matches!(layer.kind.as_str(), "raster" | "text" | "shape" | "smart") {
                 *pixels += 1;
             }
             if !layer.children.is_empty() {
                 if layer.kind != "group" {
-                    return Err(format!("PhotoCraft {} layer has unsupported nested content", layer.kind));
+                    return Err(format!("PhotoWaraq {} layer has unsupported nested content", layer.kind));
                 }
                 count(&layer.children, depth + 1, nodes, pixels)?;
             }
@@ -58,23 +58,23 @@ pub(crate) fn read(bytes: &[u8]) -> Result<Document, String> {
         Ok(())
     }
     let outline = craft_doc::outline(bytes, &craft_doc::Limits::default()).map_err(|e| e.to_string())?;
-    let canvas = outline.canvas.as_ref().ok_or("not a PhotoCraft canvas")?;
+    let canvas = outline.canvas.as_ref().ok_or("not a PhotoWaraq canvas")?;
     let (width, height) = (canvas.width, canvas.height);
     if width == 0 || height == 0 || width > effectcraft_project::limits::MAX_SIZE || height > effectcraft_project::limits::MAX_SIZE {
-        return Err(format!("PhotoCraft canvas {width} × {height} is outside the composition size limits"));
+        return Err(format!("PhotoWaraq canvas {width} × {height} is outside the composition size limits"));
     }
     if u64::from(width) * u64::from(height) > 12 << 20 {
         return Err(
-            "PhotoCraft layer decoding exceeds the 1 GiB working-buffer budget (12582912 canvas pixels); import as Footage for the saved composite".into()
+            "PhotoWaraq layer decoding exceeds the 1 GiB working-buffer budget (12582912 canvas pixels); import as Footage for the saved composite".into()
         );
     }
     if matches!(canvas.mode.as_str(), "Cmyk" | "Lab") {
-        return Err(format!("PhotoCraft {} layer pixels are not supported; import as Footage for the saved composite", canvas.mode));
+        return Err(format!("PhotoWaraq {} layer pixels are not supported; import as Footage for the saved composite", canvas.mode));
     }
     let (mut nodes, mut pixels) = (0, 0);
     count(&outline.layers, 0, &mut nodes, &mut pixels)?;
     if nodes != 0 && pixels == 0 {
-        return Err("PhotoCraft document has no supported saved pixel layers; import as Footage for the saved composite".into());
+        return Err("PhotoWaraq document has no supported saved pixel layers; import as Footage for the saved composite".into());
     }
     Ok(Document { outline, width, height })
 }
@@ -108,11 +108,11 @@ pub(crate) fn import(project: &mut Project, doc: &Document, path: &str, name: &s
         next: 0,
         items: Vec::new(),
         warnings: vec![
-            "Layered PhotoCraft import uses saved pixels. Some masks, effects and profiles are unsupported; use Footage for the saved appearance.".into(),
+            "Layered PhotoWaraq import uses saved pixels. Some masks, effects and profiles are unsupported; use Footage for the saved appearance.".into(),
         ],
     };
     if retain {
-        ctx.warnings.push("PhotoCraft layer footage uses the document canvas; Retain Layer Sizes keeps those canvas bounds.".into());
+        ctx.warnings.push("PhotoWaraq layer footage uses the document canvas; Retain Layer Sizes keeps those canvas bounds.".into());
     }
     let comp = build_comp(project, &mut ctx, name, &doc.outline.layers, None, 0);
     Imported { comp, folder, items: ctx.items, warnings: ctx.warnings }
@@ -140,7 +140,7 @@ fn build_comp(project: &mut Project, ctx: &mut Context, name: &str, layers: &[In
                     height: ctx.doc.height,
                     has_video: true,
                     alpha: AlphaMode::Straight,
-                    codec: "PhotoCraft".into(),
+                    codec: "PhotoWaraq".into(),
                     layer: Some(SourceLayer { index, name: name.clone(), layer_size: false, embedded: None, placed: false }),
                     ..Default::default()
                 };
@@ -148,7 +148,7 @@ fn build_comp(project: &mut Project, ctx: &mut Context, name: &str, layers: &[In
                 ctx.items.push(item);
                 LayerSource::Footage { item }
             } else {
-                ctx.warnings.push(format!("{name}: PhotoCraft {} content has no supported saved pixels and was skipped", input.kind));
+                ctx.warnings.push(format!("{name}: PhotoWaraq {} content has no supported saved pixels and was skipped", input.kind));
                 continue;
             };
             let mut layer = build::layer(project, &comp, &name, source, (ctx.doc.width, ctx.doc.height), None);
@@ -162,7 +162,7 @@ fn build_comp(project: &mut Project, ctx: &mut Context, name: &str, layers: &[In
                 } else if let Some(mode) = BlendMode::from_name(blend) {
                     layer.blend_mode = mode;
                 } else {
-                    ctx.warnings.push(format!("{name}: PhotoCraft blend mode {blend} is not supported; using Normal"));
+                    ctx.warnings.push(format!("{name}: PhotoWaraq blend mode {blend} is not supported; using Normal"));
                 }
             }
             comp.layers.push(layer);

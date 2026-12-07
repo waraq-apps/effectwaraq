@@ -25,7 +25,7 @@ fn error(path: &str, e: impl std::fmt::Display) -> MediaError {
 
 fn check_size(path: &str, width: u32, height: u32) -> Result<()> {
     if width == 0 || height == 0 || u64::from(width) * u64::from(height) > MAX_PIXELS {
-        return Err(error(path, format!("PhotoCraft image {width} × {height} exceeds the {MAX_PIXELS}-pixel decoding limit or has an empty side")));
+        return Err(error(path, format!("PhotoWaraq image {width} × {height} exceeds the {MAX_PIXELS}-pixel decoding limit or has an empty side")));
     }
     Ok(())
 }
@@ -37,12 +37,12 @@ fn composite(path: &str, bytes: &[u8]) -> Result<Vec<u8>> {
         .into_iter()
         .find(|r| r.kind == RenditionKind::Composite)
         .map(|r| r.bytes)
-        .ok_or_else(|| error(path, "PhotoCraft document has no saved composite"))
+        .ok_or_else(|| error(path, "PhotoWaraq document has no saved composite"))
 }
 
 fn check_input(path: &str, bytes: &[u8]) -> Result<()> {
     if bytes.len() as u64 > MAX_INPUT_BYTES {
-        return Err(error(path, "PhotoCraft bundle exceeds the 512 MiB input limit"));
+        return Err(error(path, "PhotoWaraq bundle exceeds the 512 MiB input limit"));
     }
     Ok(())
 }
@@ -57,7 +57,7 @@ pub(crate) fn probe(path: &str, bytes: &[u8]) -> Result<Footage> {
     let png = composite(path, bytes)?;
     let (w, h) = png_size(path, &png)?;
     let mut f = crate::probe::still_footage(path, w, h, image::ImageFormat::Png, true);
-    f.codec = "PhotoCraft".into();
+    f.codec = "PhotoWaraq".into();
     f.alpha = AlphaMode::Straight;
     Ok(f)
 }
@@ -89,7 +89,7 @@ fn layer_path(layers: &[Layer], wanted: u32) -> Option<Vec<usize>> {
 fn mask_image(path: &str, width: u32, height: u32, samples: Samples) -> Result<Image> {
     let count = usize::try_from(u64::from(width) * u64::from(height)).map_err(|e| error(path, e))?;
     if samples.len() != count {
-        return Err(error(path, "PhotoCraft mask size does not match the canvas"));
+        return Err(error(path, "PhotoWaraq mask size does not match the canvas"));
     }
     let mut data = Vec::new();
     data.try_reserve_exact(count).map_err(|e| error(path, e))?;
@@ -98,7 +98,7 @@ fn mask_image(path: &str, width: u32, height: u32, samples: Samples) -> Result<I
         Samples::U8(v) => data.extend(v.into_iter().map(|v| pixel(f32::from(v) / 255.0))),
         Samples::U16(v) => data.extend(v.into_iter().map(|v| pixel(f32::from(v) / 65535.0))),
         Samples::F32(v) => data.extend(v.into_iter().map(pixel)),
-        _ => return Err(error(path, "unsupported PhotoCraft mask sample type")),
+        _ => return Err(error(path, "unsupported PhotoWaraq mask sample type")),
     }
     Ok(Image { width, height, data })
 }
@@ -112,22 +112,22 @@ pub(crate) fn decode(path: &str, bytes: &[u8], footage: &Footage, op: AlphaOp) -
         return Ok(dynamic_to_image(&image, op));
     };
     if layer.layer_size || layer.embedded.is_some() || layer.placed {
-        return Err(error(path, "PhotoCraft layer footage supports canvas-sized saved pixels, not cropped or embedded-file sources"));
+        return Err(error(path, "PhotoWaraq layer footage supports canvas-sized saved pixels, not cropped or embedded-file sources"));
     }
     let outline = craft_doc::outline(bytes, &craft_doc::Limits::default()).map_err(|e| error(path, e))?;
-    let canvas = outline.canvas.ok_or_else(|| error(path, "PhotoCraft document has no canvas"))?;
+    let canvas = outline.canvas.ok_or_else(|| error(path, "PhotoWaraq document has no canvas"))?;
     check_size(path, canvas.width, canvas.height)?;
     if u64::from(canvas.width) * u64::from(canvas.height) > MAX_LAYER_PIXELS {
-        return Err(error(path, "PhotoCraft layer exceeds the 1 GiB working-buffer budget; import as Footage for the saved composite"));
+        return Err(error(path, "PhotoWaraq layer exceeds the 1 GiB working-buffer budget; import as Footage for the saved composite"));
     }
-    let indexes = layer_path(&outline.layers, layer.index).ok_or_else(|| error(path, format!("no PhotoCraft layer {}", layer.index)))?;
+    let indexes = layer_path(&outline.layers, layer.index).ok_or_else(|| error(path, format!("no PhotoWaraq layer {}", layer.index)))?;
     let pixels = craft_doc::pcraft_layer_rgba(bytes, &indexes, &craft_doc::Limits::default())
         .map_err(|e| error(path, e))?
-        .ok_or_else(|| error(path, format!("PhotoCraft layer {} has no saved pixels", layer.name)))?;
+        .ok_or_else(|| error(path, format!("PhotoWaraq layer {} has no saved pixels", layer.name)))?;
     let (w, h) = (pixels.width, pixels.height);
     let count = usize::try_from(u64::from(w) * u64::from(h)).map_err(|e| error(path, e))?;
     if count.checked_mul(4) != Some(pixels.rgba.len()) {
-        return Err(error(path, "PhotoCraft layer sample count does not match the canvas"));
+        return Err(error(path, "PhotoWaraq layer sample count does not match the canvas"));
     }
     let mask = if let Some(mask) = pixels.mask.filter(|m| m.enabled) {
         let mut alpha = mask_image(path, w, h, mask.alpha)?;
@@ -149,7 +149,7 @@ pub(crate) fn decode(path: &str, bytes: &[u8], footage: &Footage, op: AlphaOp) -
     let mut push = |index: usize, rgba: [f32; 4], floating: bool| -> Result<()> {
         let rgba = rgba.map(|v| if v.is_finite() { v } else { 0.0 });
         let coverage = match &mask {
-            Some((alpha, density)) => 1.0 - density * (1.0 - alpha.data.get(index).ok_or_else(|| error(path, "PhotoCraft mask pixel is missing"))?[3]),
+            Some((alpha, density)) => 1.0 - density * (1.0 - alpha.data.get(index).ok_or_else(|| error(path, "PhotoWaraq mask pixel is missing"))?[3]),
             None => 1.0,
         };
         data.push(op.rgba([rgba[0], rgba[1], rgba[2]], rgba[3].clamp(0.0, 1.0), floating, coverage));
@@ -171,7 +171,7 @@ pub(crate) fn decode(path: &str, bytes: &[u8], footage: &Footage, op: AlphaOp) -
                 push(index, [*r, *g, *b, *a], true)?;
             }
         }
-        _ => return Err(error(path, "unsupported PhotoCraft layer sample type")),
+        _ => return Err(error(path, "unsupported PhotoWaraq layer sample type")),
     }
     Ok(Image { width: w, height: h, data })
 }

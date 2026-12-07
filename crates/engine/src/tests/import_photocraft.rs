@@ -27,7 +27,7 @@ fn bundle(layers: Value) -> Vec<u8> {
 }
 
 fn bundle_sized(layers: Value, size: (u32, u32)) -> Vec<u8> {
-    let manifest = json!({"format_version":1,"generator":"synthetic PhotoCraft fixture",
+    let manifest = json!({"format_version":1,"generator":"synthetic PhotoWaraq fixture",
         "document":{"size":{"width":size.0,"height":size.1},"resolution_dpi":72.0,"mode":"Rgb","depth":"U8","layers":layers},
         "thumbnail":null,"composite":"composite/preview.png"});
     let mut png = std::io::Cursor::new(Vec::new());
@@ -55,7 +55,7 @@ fn photocraft_composite_imports_as_footage() {
     assert!(r["errors"].as_array().unwrap().is_empty(), "{r}");
     let id = ItemId(r["items"][0].as_u64().unwrap());
     let ItemKind::Footage(f) = &s.project.item(id).unwrap().kind else { panic!("not footage") };
-    assert_eq!((f.path.as_str(), f.width, f.height, f.codec.as_str()), (path.as_str(), 4, 3, "PhotoCraft"));
+    assert_eq!((f.path.as_str(), f.width, f.height, f.codec.as_str()), (path.as_str(), 4, 3, "PhotoWaraq"));
     assert!(r["warnings"].as_array().unwrap().iter().any(|w| w.as_str().is_some_and(|w| w.contains("4 × 3") && w.contains("8 × 6"))), "{r}");
     let image = effectcraft_media::MediaPool::new().frame_at(f, effectcraft_time::Tick::ZERO).unwrap();
     assert_eq!((image.width, image.height), (4, 3));
@@ -308,7 +308,7 @@ fn photocraft_bad_metadata_and_missing_layer_pixels_report_errors() {
     let pool = effectcraft_media::MediaPool::new();
     assert!(pool.frame_at(&f, effectcraft_time::Tick::ZERO).unwrap_err().to_string().contains("no saved pixels"));
     f.layer.as_mut().unwrap().index = 99;
-    assert!(pool.frame_at(&f, effectcraft_time::Tick::ZERO).unwrap_err().to_string().contains("no PhotoCraft layer"));
+    assert!(pool.frame_at(&f, effectcraft_time::Tick::ZERO).unwrap_err().to_string().contains("no PhotoWaraq layer"));
     std::fs::remove_file(path).unwrap();
 }
 

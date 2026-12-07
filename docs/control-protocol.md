@@ -97,7 +97,7 @@ When agents are let in, the window serves a second channel for
 agents ([agents.md](agents.md#agents-in-the-open-window)), on a port of its own or the Control Port
 of Settings › AI Agents. It speaks the same methods with these differences:
 
-- **Authentication.** Each connection signs in first with the challenge handshake of the Craft apps'
+- **Authentication.** Each connection signs in first with the challenge handshake of the
   shared control server (`craft_automation::server`): `auth.challenge {clientNonce}` is answered with
   `{serverNonce, serverProof}`, and the client checks the proof before it sends
   `auth {proof}`. Both proofs are HMACs of the token in `agent-control.token`, named by

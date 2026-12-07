@@ -553,7 +553,7 @@ pub fn open_form(app: &mut EffectcraftApp, id: &str, p: &Value) -> bool {
             if is_pdf(p) && !has(p, &["page"]) {
                 fields.push(Field::num("page", "Page", 1.0));
             }
-            ("Import PhotoCraft File".into(), fields)
+            ("Import PhotoWaraq File".into(), fields)
         }
         // Photoshop files: Import Kind (Footage / Composition / – Retain Layer Sizes). Dropped
         // files start at Settings ▸ Import ▸ Default Drag Import As.
@@ -1173,11 +1173,11 @@ mod tests {
             app.session.prefs.import.drag_import_as = pref.into();
             let reply = crate::menus::invoke(&mut app, &egui::Context::default(), "file.import", json!({"paths":["/picked.pcraft"],"drag":true})).unwrap();
             assert_eq!(reply["dialog"], "file.import");
-            assert_eq!(app.dialog_state.form.title, "Import PhotoCraft File");
+            assert_eq!(app.dialog_state.form.title, "Import PhotoWaraq File");
             assert_eq!(app.dialog_state.form.params()["importAs"], expected);
             assert!(app.dialog_state.form.params().get("pcraftNote").is_none());
             let FieldKind::Choice { options, .. } = &app.dialog_state.form.fields[0].kind else { panic!("no import choices") };
-            assert_eq!(options.len(), 2, "Retain Layer Sizes is not offered for canvas-sized PhotoCraft pixels");
+            assert_eq!(options.len(), 2, "Retain Layer Sizes is not offered for canvas-sized PhotoWaraq pixels");
             assert!(app.dialog_state.form.params().get("page").is_none(), "no page without a PDF");
         }
     }
@@ -1189,7 +1189,7 @@ mod tests {
             let reply =
                 crate::menus::invoke(&mut app, &egui::Context::default(), "file.import", json!({"paths": ["/picked.pcraft", pdf], "drag": true})).unwrap();
             assert_eq!(reply["dialog"], "file.import");
-            assert_eq!(app.dialog_state.form.title, "Import PhotoCraft File");
+            assert_eq!(app.dialog_state.form.title, "Import PhotoWaraq File");
             assert_eq!(app.dialog_state.form.params()["page"], json!(1.0), "{pdf}");
         }
     }

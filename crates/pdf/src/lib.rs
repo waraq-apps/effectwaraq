@@ -47,7 +47,7 @@ impl std::fmt::Display for Error {
             Error::PageOutOfRange(n) => write!(f, "the PDF has no page {}", n.saturating_add(1)),
             Error::NoBoundingBox => write!(f, "the EPS file has no %%BoundingBox"),
             Error::NoCarriedPdf => {
-                write!(f, "the VectorCraft document holds no PDF; save it in VectorCraft with Create PDF-Compatible File turned on")
+                write!(f, "the vector document holds no PDF; save it with Create PDF-Compatible File turned on")
             }
             Error::Read(message) => f.write_str(message),
         }
@@ -90,7 +90,7 @@ pub fn codec(path: &str, bytes: &[u8]) -> Option<&'static str> {
     let f = sniff(bytes)?;
     let ai = path.to_ascii_lowercase().ends_with(".ai");
     Some(match (f, ai) {
-        (Format::VectorCraft, _) => "VectorCraft",
+        (Format::VectorCraft, _) => "Vector",
         (_, true) => "AI",
         (Format::Pdf, false) => "PDF",
         (Format::Eps, false) => "EPS",
@@ -145,10 +145,10 @@ pub fn page_count(bytes: &[u8]) -> usize {
 /// import.
 fn carried_pdf(bytes: &[u8]) -> Result<Vec<u8>, Error> {
     let pdf = craft_doc::rendition(bytes, craft_doc::RenditionKind::Pdf, &carried_limits())
-        .map_err(|e| Error::Read(format!("VectorCraft document: {e}")))?
+        .map_err(|e| Error::Read(format!("Vector document: {e}")))?
         .ok_or(Error::NoCarriedPdf)?;
     if sniff(&pdf.bytes) != Some(Format::Pdf) {
-        return Err(Error::Read("VectorCraft document: its PDF member is not a PDF".into()));
+        return Err(Error::Read("Vector document: its PDF member is not a PDF".into()));
     }
     Ok(pdf.bytes)
 }

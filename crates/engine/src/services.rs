@@ -6,7 +6,7 @@ pub use effectcraft_project::PCRAFT_MAX_INPUT;
 
 /// The error for a PhotoCraft bundle over [`PCRAFT_MAX_INPUT`].
 pub fn pcraft_too_large() -> std::io::Error {
-    std::io::Error::new(std::io::ErrorKind::InvalidData, "PhotoCraft bundle exceeds the 512 MiB input limit")
+    std::io::Error::new(std::io::ErrorKind::InvalidData, "PhotoWaraq bundle exceeds the 512 MiB input limit")
 }
 
 /// Host services (file access) injected by the frontend.

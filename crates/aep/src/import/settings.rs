@@ -14,7 +14,7 @@ pub(crate) fn color_space(name: &str) -> Option<ColorSpace> {
         "sRGB IEC61966-2.1" => Some(ColorSpace::Srgb),
         // The second name is the one After Effects shows for the profile EffectCraft's exporter
         // writes (its description tag) once it re-saves such a project.
-        "Rec.709 Gamma 2.4" | "Rec.709 Gamma 2.4 (EffectCraft)" => Some(ColorSpace::Rec709),
+        "Rec.709 Gamma 2.4" | "Rec.709 Gamma 2.4 (EffectWaraq)" | "Rec.709 Gamma 2.4 (EffectCraft)" => Some(ColorSpace::Rec709),
         _ => None,
     }
 }

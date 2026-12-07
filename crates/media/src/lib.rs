@@ -161,7 +161,7 @@ pub(crate) fn read_regular_file_stamped(path: &std::path::Path) -> std::io::Resu
     // A renamed bundle is checked after its read, before it is parsed.
     let limit = input_limit(path);
     if limit.is_some_and(|max| meta.len() > max) {
-        return Err(std::io::Error::new(std::io::ErrorKind::InvalidData, "PhotoCraft bundle exceeds the 512 MiB input limit"));
+        return Err(std::io::Error::new(std::io::ErrorKind::InvalidData, "PhotoWaraq bundle exceeds the 512 MiB input limit"));
     }
     let mut bytes = Vec::new();
     // A sparse file can claim far more than memory: an error, not an abort.
@@ -169,7 +169,7 @@ pub(crate) fn read_regular_file_stamped(path: &std::path::Path) -> std::io::Resu
     if let Some(max) = limit {
         file.take(max.saturating_add(1)).read_to_end(&mut bytes)?;
         if bytes.len() as u64 > max {
-            return Err(std::io::Error::new(std::io::ErrorKind::InvalidData, "PhotoCraft bundle grew beyond the 512 MiB input limit"));
+            return Err(std::io::Error::new(std::io::ErrorKind::InvalidData, "PhotoWaraq bundle grew beyond the 512 MiB input limit"));
         }
     } else {
         file.read_to_end(&mut bytes)?;

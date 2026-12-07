@@ -41,7 +41,7 @@ fn vectorcraft(carried: Option<&[u8]>, version: u32, gzip: bool) -> Vec<u8> {
 fn vectorcraft_with_preview(carried: Option<&[u8]>, preview: Option<Image>, version: u32, gzip: bool) -> Vec<u8> {
     let mut file = File::new(serde_json::json!({"artboards": [], "layers": []}));
     file.version = version;
-    file.generator = Some("VectorCraft 0.1.0".into());
+    file.generator = Some("Vector 0.1.0".into());
     file.preview = preview;
     let mut tail = file.tail();
     file.pdf = carried.map(|b| tail.image("application/pdf", b, false));
@@ -71,7 +71,7 @@ fn a_vectorcraft_document_reads_as_the_pdf_it_carries() {
             assert_eq!(after_json, version == 4, "{case}: the PDF goes after the JSON in version 4");
         }
         assert_eq!(sniff(&file), Some(Format::VectorCraft), "{case}");
-        assert_eq!(codec("art.vectorcraft", &file), Some("VectorCraft"), "{case}");
+        assert_eq!(codec("art.vectorcraft", &file), Some("Vector"), "{case}");
         assert_eq!(page_count(&file), 2, "{case}");
         let doc = parse(&file).unwrap();
         assert_eq!((doc.width, doc.height), (200.0, 100.0), "{case}");

@@ -1052,7 +1052,7 @@ fn vectorcraft_documents_import_through_the_pdf_they_carry() {
     assert_eq!(r["errors"], json!([]), "{r}");
     let item = r["items"][0].as_u64().unwrap();
     let effectcraft_project::ItemKind::Footage(f) = &s.project.item(ItemId(item)).unwrap().kind else { panic!("footage") };
-    assert_eq!((f.codec.as_str(), f.width, f.height), ("VectorCraft", 120, 80));
+    assert_eq!((f.codec.as_str(), f.width, f.height), ("Vector", 120, 80));
     s.execute("comp.new", json!({"name": "V", "width": 120, "height": 80, "frameRate": 30, "duration": 1})).unwrap();
     let lid = s.execute_checked("layer.addItem", json!({"item": item})).unwrap()["layer"].as_u64().unwrap();
     let cid = s.active_comp_id().unwrap();
