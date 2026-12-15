@@ -1,7 +1,7 @@
 //! Layers, property groups and properties are callable like After Effects (#758):
 //! `layer("ADBE Effect Parade")`, `fxGroup(1)` and `fx("Slider")` are `.property(...)`.
 
-use effectcraft_engine::keyframe::Value as KV;
+use effectwaraq_engine::keyframe::Value as KV;
 use serde_json::json;
 
 use super::{ok, session};

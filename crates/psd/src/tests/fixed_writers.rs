@@ -19,7 +19,7 @@ fn fixed_adjustment_writers_keep_exact_bytes_through_full_psd() {
         let mut doc = WDoc::new(1, 1);
         doc.layers = vec![WLayer::empty("raw adjustment", vec![block])];
         let bytes = write(&doc);
-        let file = craft_psd::PsdFile::from_bytes(&bytes).unwrap();
+        let file = waraq_psd::PsdFile::from_bytes(&bytes).unwrap();
         let emitted = file.layer_info.as_ref().unwrap().layers[0].block(&key).unwrap();
         assert_eq!(emitted.data, expected);
     }
@@ -31,7 +31,7 @@ fn assert_written_payload(block: ([u8; 4], Vec<u8>), key: [u8; 4], expected: Vec
     let mut doc = WDoc::new(1, 1);
     doc.layers = vec![WLayer::empty("raw adjustment", vec![block])];
     let bytes = write(&doc);
-    let file = craft_psd::PsdFile::from_bytes(&bytes).unwrap();
+    let file = waraq_psd::PsdFile::from_bytes(&bytes).unwrap();
     assert_eq!(file.layer_info.as_ref().unwrap().layers[0].block(&key).unwrap().data, expected);
 }
 

@@ -10,74 +10,74 @@
 use std::path::Path;
 use std::sync::Arc;
 
-use effectcraft_render::reads::FileStamp;
-use effectcraft_time::Tick;
+use effectwaraq_render::reads::FileStamp;
+use effectwaraq_time::Tick;
 
 use crate::{MediaError, Result};
 
-/// A decoded video frame from either `craft-media-source` or `filmcraft-media`.
+/// A decoded video frame from either `waraq-media-source` or `filmwaraq-media`.
 pub(crate) enum DecodedFrame {
-    Craft(Arc<craft_frame::VideoFrame>),
-    Film(Arc<filmcraft_frame::VideoFrame>),
+    Waraq(Arc<waraq_frame::VideoFrame>),
+    Film(Arc<filmwaraq_frame::VideoFrame>),
 }
 
 impl DecodedFrame {
     pub(crate) fn width(&self) -> u32 {
         match self {
-            DecodedFrame::Craft(f) => f.width,
+            DecodedFrame::Waraq(f) => f.width,
             DecodedFrame::Film(f) => f.width,
         }
     }
 
     pub(crate) fn height(&self) -> u32 {
         match self {
-            DecodedFrame::Craft(f) => f.height,
+            DecodedFrame::Waraq(f) => f.height,
             DecodedFrame::Film(f) => f.height,
         }
     }
 }
 
-/// An opened movie/audio source, routed through `craft-media-source` for migrated formats
-/// (the route matrix in `craft_source`) and `filmcraft-media` for remaining formats.
+/// An opened movie/audio source, routed through `waraq-media-source` for migrated formats
+/// (the route matrix in `waraq_source`) and `filmwaraq-media` for remaining formats.
 #[derive(Clone)]
 pub(crate) enum MediaSource {
-    Craft(craft_media_source::SharedSource),
-    Film(filmcraft_media::SharedSource),
+    Waraq(waraq_media_source::SharedSource),
+    Film(filmwaraq_media::SharedSource),
 }
 
 impl MediaSource {
     pub(crate) fn video_frame(&self, time: Tick, scale: f32) -> Result<DecodedFrame> {
         match self {
-            MediaSource::Craft(s) => {
-                s.video_frame(craft_media_source::FrameRequest { time: craft_time::Tick(time.0), scale }).map(DecodedFrame::Craft).map_err(MediaError::from)
+            MediaSource::Waraq(s) => {
+                s.video_frame(waraq_media_source::FrameRequest { time: waraq_time::Tick(time.0), scale }).map(DecodedFrame::Waraq).map_err(MediaError::from)
             }
             MediaSource::Film(s) => {
-                s.video_frame(filmcraft_media::FrameRequest { time: filmcraft_time::Tick(time.0), scale }).map(DecodedFrame::Film).map_err(MediaError::from)
+                s.video_frame(filmwaraq_media::FrameRequest { time: filmwaraq_time::Tick(time.0), scale }).map(DecodedFrame::Film).map_err(MediaError::from)
             }
         }
     }
 
     pub(crate) fn audio(&self, start: i64, frames: usize, rate: u32) -> std::result::Result<Vec<Vec<f32>>, String> {
         match self {
-            MediaSource::Craft(s) => s.audio(start, frames, rate).map(|b| b.channels).map_err(|e| e.to_string()),
+            MediaSource::Waraq(s) => s.audio(start, frames, rate).map(|b| b.channels).map_err(|e| e.to_string()),
             MediaSource::Film(s) => s.audio(start, frames, rate).map(|b| b.channels).map_err(|e| e.to_string()),
         }
     }
 
     pub(crate) fn primary_audio(&self) -> Option<(u32, u32, String)> {
         match self {
-            MediaSource::Craft(s) => s.info().audio().map(|a| (a.sample_rate, a.channels, a.codec.clone())),
+            MediaSource::Waraq(s) => s.info().audio().map(|a| (a.sample_rate, a.channels, a.codec.clone())),
             MediaSource::Film(s) => s.info().audio().map(|a| (a.sample_rate, a.channels, a.codec.clone())),
         }
     }
 }
 
-/// Open an in-memory movie/audio source, trying migrated `craft-media-source` routes first.
+/// Open an in-memory movie/audio source, trying migrated `waraq-media-source` routes first.
 pub(crate) fn open_bytes(name: &str, bytes: Arc<[u8]>) -> Result<MediaSource> {
-    if let Some(res) = crate::craft_source::open_bytes(name, bytes.clone()) {
-        return res.map(MediaSource::Craft).map_err(MediaError::from);
+    if let Some(res) = crate::waraq_source::open_bytes(name, bytes.clone()) {
+        return res.map(MediaSource::Waraq).map_err(MediaError::from);
     }
-    filmcraft_codecs::open_bytes(name, bytes).map(MediaSource::Film).map_err(MediaError::from)
+    filmwaraq_codecs::open_bytes(name, bytes).map(MediaSource::Film).map_err(MediaError::from)
 }
 
 /// A file on disk read in place: it stays open and only the requested ranges are read.
@@ -137,7 +137,7 @@ impl FileReader {
 }
 
 #[cfg(any(unix, windows))]
-impl filmcraft_media::ByteReader for FileReader {
+impl filmwaraq_media::ByteReader for FileReader {
     fn len(&self) -> u64 {
         self.len_bytes()
     }
@@ -148,7 +148,7 @@ impl filmcraft_media::ByteReader for FileReader {
 }
 
 #[cfg(any(unix, windows))]
-impl craft_media::ByteSource for FileReader {
+impl waraq_media::ByteSource for FileReader {
     fn len(&self) -> u64 {
         self.len_bytes()
     }
@@ -172,14 +172,14 @@ pub(crate) fn open_source(path: &Path) -> Option<(Result<MediaSource>, FileStamp
     let reader = Arc::new(FileReader::open(path).ok()?);
     let stamp = reader.stamp;
     let name = name_of(path);
-    let craft_reader: craft_media_source::SharedBytes = reader.clone();
-    if let Ok(head) = craft_media_source::read_range(&*craft_reader, 0, crate::craft_source::NATIVE_SNIFF_HEAD_LEN)
-        && let Some(res) = crate::craft_source::open_reader(&name, &head, &craft_reader)
+    let waraq_reader: waraq_media_source::SharedBytes = reader.clone();
+    if let Ok(head) = waraq_media_source::read_range(&*waraq_reader, 0, crate::waraq_source::NATIVE_SNIFF_HEAD_LEN)
+        && let Some(res) = crate::waraq_source::open_reader(&name, &head, &waraq_reader)
     {
-        return Some((res.map(MediaSource::Craft).map_err(MediaError::from), stamp));
+        return Some((res.map(MediaSource::Waraq).map_err(MediaError::from), stamp));
     }
-    let fc_reader: filmcraft_media::SharedReader = reader;
-    let opened = filmcraft_media::reader::open_reader(&name, fc_reader, &filmcraft_codecs::reader_openers(), &filmcraft_codecs::openers());
+    let fc_reader: filmwaraq_media::SharedReader = reader;
+    let opened = filmwaraq_media::reader::open_reader(&name, fc_reader, &filmwaraq_codecs::reader_openers(), &filmwaraq_codecs::openers());
     Some((opened.map(MediaSource::Film).map_err(MediaError::from), stamp))
 }
 
@@ -191,12 +191,12 @@ pub(crate) fn open_source(_path: &Path) -> Option<(Result<MediaSource>, FileStam
 
 /// `path` read in place (`None` when it can't be opened, or without a native file system).
 #[cfg(any(unix, windows))]
-pub(crate) fn file_reader(path: &Path) -> Option<Box<dyn craft_media::ByteSource>> {
+pub(crate) fn file_reader(path: &Path) -> Option<Box<dyn waraq_media::ByteSource>> {
     Some(Box::new(FileReader::open(path).ok()?))
 }
 
 #[cfg(not(any(unix, windows)))]
-pub(crate) fn file_reader(_path: &Path) -> Option<Box<dyn craft_media::ByteSource>> {
+pub(crate) fn file_reader(_path: &Path) -> Option<Box<dyn waraq_media::ByteSource>> {
     None
 }
 
@@ -261,19 +261,19 @@ pub(crate) fn probe_source(path: &Path) -> Option<Result<MediaSource>> {
         return None;
     }
     let reader = Arc::new(FileReader::open(path).ok()?);
-    let head = filmcraft_media::reader::read_range(&*reader, 0, crate::craft_source::NATIVE_SNIFF_HEAD_LEN).ok()?;
-    let legacy_head = &head[..head.len().min(filmcraft_media::reader::HEAD_LEN)];
+    let head = filmwaraq_media::reader::read_range(&*reader, 0, crate::waraq_source::NATIVE_SNIFF_HEAD_LEN).ok()?;
+    let legacy_head = &head[..head.len().min(filmwaraq_media::reader::HEAD_LEN)];
     let name = path.to_string_lossy();
     if crate::layered::sniff(&name, legacy_head) || image::guess_format(legacy_head).is_ok() {
         return None;
     }
     let name = name_of(path);
-    let craft_reader: craft_media_source::SharedBytes = reader.clone();
-    if let Some(res) = crate::craft_source::open_reader(&name, &head, &craft_reader) {
-        return Some(res.map(MediaSource::Craft).map_err(MediaError::from));
+    let waraq_reader: waraq_media_source::SharedBytes = reader.clone();
+    if let Some(res) = crate::waraq_source::open_reader(&name, &head, &waraq_reader) {
+        return Some(res.map(MediaSource::Waraq).map_err(MediaError::from));
     }
-    let fc_reader: filmcraft_media::SharedReader = reader;
-    filmcraft_codecs::reader_openers().into_iter().find_map(|open| open(&name, legacy_head, &fc_reader)).map(|r| r.map(MediaSource::Film).map_err(Into::into))
+    let fc_reader: filmwaraq_media::SharedReader = reader;
+    filmwaraq_codecs::reader_openers().into_iter().find_map(|open| open(&name, legacy_head, &fc_reader)).map(|r| r.map(MediaSource::Film).map_err(Into::into))
 }
 
 #[cfg(not(any(unix, windows)))]
@@ -284,8 +284,8 @@ pub(crate) fn probe_source(_path: &Path) -> Option<Result<MediaSource>> {
 #[cfg(all(test, any(unix, windows)))]
 mod tests {
     use super::*;
-    use craft_media::isobmff::{self, Brand, CodecConfig, Mp4Writer, SampleEntry, TrackConfig, WriteSample, WriterOptions};
-    use filmcraft_frame::PixelData;
+    use waraq_media::isobmff::{self, Brand, CodecConfig, Mp4Writer, SampleEntry, TrackConfig, WriteSample, WriterOptions};
+    use filmwaraq_frame::PixelData;
     use image::ExtendedColorType;
     use image::codecs::jpeg::JpegEncoder;
 
@@ -310,9 +310,9 @@ mod tests {
     fn legacy_mjpeg_pixels(source: &MediaSource, time: Tick) -> TestResult<Arc<Vec<u8>>> {
         let frame = match source.video_frame(time, 1.0)? {
             DecodedFrame::Film(frame) => Some(frame),
-            DecodedFrame::Craft(_) => None,
+            DecodedFrame::Waraq(_) => None,
         }
-        .ok_or("the MJPEG baseline must use FilmCraft")?;
+        .ok_or("the MJPEG baseline must use FilmWaraq")?;
         assert_eq!((frame.width, frame.height), (u32::from(WIDTH), u32::from(HEIGHT)));
         let rgba = match &frame.data {
             PixelData::Rgba8(rgba) => Some(rgba),
@@ -341,7 +341,7 @@ mod tests {
         std::fs::write(&path, bytes.as_ref())?;
         let native_probe = crate::probe(&path)?;
         let memory_probe = crate::probe_bytes(name, bytes.clone())?;
-        let direct = filmcraft_codecs::open_bytes(name, bytes.clone())?;
+        let direct = filmwaraq_codecs::open_bytes(name, bytes.clone())?;
         let legacy_probe = crate::probe::footage_from_info(name, direct.info());
         let step = Tick::from_units(1, 25);
         for probe in [native_probe, memory_probe] {

@@ -9,7 +9,7 @@ use egui::{Color32, vec2};
 use serde_json::{Map, Value, json};
 
 use crate::theme::Tokens;
-use crate::{Dialog, EffectcraftApp};
+use crate::{Dialog, EffectwaraqApp};
 
 /// One draft item. The editor keeps its cursor and undo history when the list is reordered.
 #[derive(Clone, Debug)]
@@ -135,13 +135,13 @@ impl Form {
 }
 
 /// Open a form dialog.
-pub fn form(app: &mut EffectcraftApp, title: &str, command: &str, base: Value, fields: Vec<Field>) {
+pub fn form(app: &mut EffectwaraqApp, title: &str, command: &str, base: Value, fields: Vec<Field>) {
     app.dialog_state.form = Form { title: title.into(), command: command.into(), base, fields };
     app.dialog = Some(Dialog::Form);
 }
 
 /// Open a message box.
-pub fn info(app: &mut EffectcraftApp, title: &str, body: &str) {
+pub fn info(app: &mut EffectwaraqApp, title: &str, body: &str) {
     app.dialog_state.info = (title.into(), body.into());
     app.dialog = Some(Dialog::Info);
 }
@@ -169,10 +169,10 @@ fn is_layered(p: &Value) -> bool {
     imports_ext(p, &["psd", "psb"])
 }
 
-/// The import includes a PDF or Illustrator file, or a VectorCraft document read through its
+/// The import includes a PDF or Illustrator file, or a VectorWaraq document read through its
 /// PDF (which may have several pages).
 fn is_pdf(p: &Value) -> bool {
-    imports_ext(p, &["pdf", "ai", "vectorcraft"])
+    imports_ext(p, &["pdf", "ai", "vectorwaraq"])
 }
 
 /// File ▸ Import ▸ File… picked numbered stills that import as image sequences: ask, as After
@@ -181,11 +181,11 @@ fn is_pdf(p: &Value) -> bool {
 /// parameters. Returns whether the dialog opened. The checkbox starts off, as in After Effects:
 /// unticked, the picked files import as stills. Dropped files and agents' `file.import` don't
 /// ask (files import as stills, folders' runs as sequences).
-pub fn open_import_sequence(app: &mut EffectcraftApp, p: &Value) -> bool {
+pub fn open_import_sequence(app: &mut EffectwaraqApp, p: &Value) -> bool {
     if has(p, &["sequence", "alphabetical"]) {
         return false;
     }
-    let runs = effectcraft_engine::sequence::sequences(app.session.services.as_ref(), &import_paths(p), false);
+    let runs = effectwaraq_engine::sequence::sequences(app.session.services.as_ref(), &import_paths(p), false);
     if runs.is_empty() {
         return false;
     }
@@ -195,13 +195,13 @@ pub fn open_import_sequence(app: &mut EffectcraftApp, p: &Value) -> bool {
 }
 
 /// The Import Image Sequence dialog's fields for `runs` (each a sequence's files).
-fn sequence_fields(app: &EffectcraftApp, runs: &[Vec<String>]) -> Vec<Field> {
-    use effectcraft_engine::project::sequence::sequence_name;
+fn sequence_fields(app: &EffectwaraqApp, runs: &[Vec<String>]) -> Vec<Field> {
+    use effectwaraq_engine::project::sequence::sequence_name;
     let first = runs.first().map(Vec::as_slice).unwrap_or_default();
     let ext = first.first().and_then(|f| f.rsplit_once('.')).map(|(_, e)| e.to_ascii_uppercase()).unwrap_or_default();
     let what = |files: &[String]| {
         let name = sequence_name(files).unwrap_or_default();
-        match effectcraft_engine::sequence::missing_report(files) {
+        match effectwaraq_engine::sequence::missing_report(files) {
             Some(gaps) => format!("{name}: {} files, {gaps}", files.len()),
             None => format!("{name}: {} files", files.len()),
         }
@@ -220,8 +220,8 @@ fn sequence_fields(app: &EffectcraftApp, runs: &[Vec<String>]) -> Vec<Field> {
 }
 
 /// Fields to type a numeric property value in (`value`, or `value[0]`… per dimension).
-fn value_fields(name: &str, v: &effectcraft_engine::keyframe::Value) -> Option<Vec<Field>> {
-    use effectcraft_engine::keyframe::Value as KV;
+fn value_fields(name: &str, v: &effectwaraq_engine::keyframe::Value) -> Option<Vec<Field>> {
+    use effectwaraq_engine::keyframe::Value as KV;
     Some(match v {
         KV::Scalar(v) => vec![Field::num("value", name, *v)],
         KV::Vec2(v) => vec![Field::num("value[0]", "X", v[0]), Field::num("value[1]", "Y", v[1])],
@@ -231,7 +231,7 @@ fn value_fields(name: &str, v: &effectcraft_engine::keyframe::Value) -> Option<V
 }
 
 /// The New Composition from Selection dialog's title and fields.
-fn new_comp_from_selection_form(s: &effectcraft_engine::Session) -> (String, Vec<Field>) {
+fn new_comp_from_selection_form(s: &effectwaraq_engine::Session) -> (String, Vec<Field>) {
     let names: Vec<(String, Value)> =
         s.state.project_selection.iter().enumerate().filter_map(|(i, id)| s.project.item(*id).map(|it| (it.name.clone(), json!(i)))).collect();
     let names: Vec<(&str, Value)> = names.iter().map(|(n, v)| (n.as_str(), v.clone())).collect();
@@ -258,11 +258,11 @@ fn new_comp_from_selection_form(s: &effectcraft_engine::Session) -> (String, Vec
 
 /// The Interpret Footage dialog for the footage the command changes (or its proxy), if there is
 /// one: the first item the engine resolves from `items`/`item` in `base`, else from the selection.
-fn interpret_footage_form(s: &effectcraft_engine::Session, proxy: bool, base: &mut Value) -> Option<(String, Vec<Field>)> {
-    let targets = effectcraft_engine::commands::interpretation_targets(s, base, proxy);
+fn interpret_footage_form(s: &effectwaraq_engine::Session, proxy: bool, base: &mut Value) -> Option<(String, Vec<Field>)> {
+    let targets = effectwaraq_engine::commands::interpretation_targets(s, base, proxy);
     let f = targets.first().and_then(|i| s.project.item(*i)).and_then(|it| match (&it.kind, &it.proxy) {
         (_, Some(px)) if proxy => Some(px.footage.clone()),
-        (effectcraft_engine::project::ItemKind::Footage(f), _) if !proxy => Some(f.clone()),
+        (effectwaraq_engine::project::ItemKind::Footage(f), _) if !proxy => Some(f.clone()),
         _ => None,
     });
     let f = f?;
@@ -307,7 +307,7 @@ fn interpret_footage_form(s: &effectcraft_engine::Session, proxy: bool, base: &m
                 ("Rec. 2100 PQ", json!("rec2100pq")),
                 ("Rec. 2100 HLG", json!("rec2100hlg")),
             ],
-            f.color_profile.map_or(0, |c| 1 + effectcraft_engine::project::ColorSpace::ALL.iter().position(|x| *x == c).unwrap_or(0)),
+            f.color_profile.map_or(0, |c| 1 + effectwaraq_engine::project::ColorSpace::ALL.iter().position(|x| *x == c).unwrap_or(0)),
         ),
         Field::bool("preserveRgb", "Preserve RGB", f.preserve_rgb),
         Field::bool("linearLight", "Interpret As Linear Light", f.linear_light),
@@ -315,7 +315,7 @@ fn interpret_footage_form(s: &effectcraft_engine::Session, proxy: bool, base: &m
     // Color ▸ Cineon Settings (DPX and Cineon files). The converted points show in the
     // footage's Units, and `pointUnits` reads them back in those units when Units changes.
     if f.is_cineon_file() {
-        use effectcraft_engine::project::CineonUnits;
+        use effectwaraq_engine::project::CineonUnits;
         let c = f.cineon;
         let units: Vec<(&str, Value)> = CineonUnits::ALL.iter().map(|u| (u.label(), json!(u.id()))).collect();
         fields.extend([
@@ -339,15 +339,15 @@ fn interpret_footage_form(s: &effectcraft_engine::Session, proxy: bool, base: &m
     // After Frame Rate: an image sequence's frames (a missing one holds the previous frame),
     // then Start Timecode.
     let mut timing = Vec::new();
-    if f.kind == effectcraft_engine::project::FootageKind::Sequence {
-        let gaps = match effectcraft_engine::sequence::missing_report(&f.sequence) {
+    if f.kind == effectwaraq_engine::project::FootageKind::Sequence {
+        let gaps = match effectwaraq_engine::sequence::missing_report(&f.sequence) {
             _ if f.alphabetical => "files in alphabetical order".into(),
             Some(gaps) => format!("{gaps} (the previous frame is held)"),
             None => "no missing frames".into(),
         };
         timing.push(Field::note("sequenceInfo", &format!("Image sequence: {} files, {} frames; {gaps}.", f.sequence.len(), f.sequence_frames())));
     }
-    if f.kind != effectcraft_engine::project::FootageKind::Still {
+    if f.kind != effectwaraq_engine::project::FootageKind::Still {
         timing.push(Field::choice(
             "overrideStart",
             "Start Timecode",
@@ -362,7 +362,7 @@ fn interpret_footage_form(s: &effectcraft_engine::Session, proxy: bool, base: &m
 }
 
 /// The Project Settings dialog's title and fields.
-fn project_settings_form(s: &effectcraft_engine::Session) -> (String, Vec<Field>) {
+fn project_settings_form(s: &effectwaraq_engine::Session) -> (String, Vec<Field>) {
     let st = &s.project.settings;
     // The catalogue row is `GPU Acceleration ({})`, so the value goes through
     // tr_args: wrapping the assembled string in tr() would look up the backend's name.
@@ -394,7 +394,7 @@ fn project_settings_form(s: &effectcraft_engine::Session) -> (String, Vec<Field>
                     ("Feet + Frames (16mm)", json!("feet16")),
                 ],
                 {
-                    use effectcraft_engine::project::TimeDisplayStyle as T;
+                    use effectwaraq_engine::project::TimeDisplayStyle as T;
                     match st.time_display {
                         T::Timecode => 0,
                         T::Frames => 1,
@@ -409,7 +409,7 @@ fn project_settings_form(s: &effectcraft_engine::Session) -> (String, Vec<Field>
                 "colorEngine",
                 "Color engine",
                 &[("Adobe-style built-in", json!("adobe")), ("OCIO (built-in ACES config)", json!("ocio"))],
-                usize::from(st.color_engine == effectcraft_engine::project::ColorEngine::Ocio),
+                usize::from(st.color_engine == effectwaraq_engine::project::ColorEngine::Ocio),
             ),
             Field::choice(
                 "workingSpace",
@@ -423,7 +423,7 @@ fn project_settings_form(s: &effectcraft_engine::Session) -> (String, Vec<Field>
                     ("ACEScg", json!("acescg")),
                     ("ACES2065-1", json!("aces2065")),
                 ],
-                st.working_space.map_or(0, |c| 1 + effectcraft_engine::project::ColorSpace::WORKING.iter().position(|x| *x == c).unwrap_or(0)),
+                st.working_space.map_or(0, |c| 1 + effectwaraq_engine::project::ColorSpace::WORKING.iter().position(|x| *x == c).unwrap_or(0)),
             ),
             // With Working Space None (After Effects' Working Gamma, 2.2 or 2.4).
             Field::choice("workingGamma", "Working gamma", &[("2.2", json!(2.2)), ("2.4", json!(2.4))], usize::from(st.working_gamma_24())),
@@ -447,7 +447,7 @@ fn project_settings_form(s: &effectcraft_engine::Session) -> (String, Vec<Field>
                     ("Rec. 2100 HLG (HDR)", json!("rec2100hlg")),
                 ],
                 {
-                    use effectcraft_engine::project::ColorSpace as C;
+                    use effectwaraq_engine::project::ColorSpace as C;
                     match st.output_space {
                         Some(C::Rec709) => 1,
                         Some(C::Rec2020) => 2,
@@ -470,7 +470,7 @@ fn project_settings_form(s: &effectcraft_engine::Session) -> (String, Vec<Field>
 }
 
 /// The Export Adobe Premiere Pro Project dialog's title and fields.
-fn export_timeline_form(s: &effectcraft_engine::Session) -> (String, Vec<Field>) {
+fn export_timeline_form(s: &effectwaraq_engine::Session) -> (String, Vec<Field>) {
     let name = s.active_comp_id().and_then(|c| s.project.item(c)).map(|i| i.name.clone()).unwrap_or_else(|| "Composition".into());
     let dir = s.path.as_deref().and_then(|p| std::path::Path::new(p).parent()).map(|d| d.to_path_buf()).unwrap_or_default();
     let path = dir.join(format!("{name}.xml")).to_string_lossy().to_string();
@@ -508,7 +508,7 @@ fn export_timeline_form(s: &effectcraft_engine::Session) -> (String, Vec<Field>)
 }
 
 /// The Layer ▸ Transform value dialog for the property named by `p` (default Position).
-fn transform_form(p: &Value, layer: Option<&effectcraft_engine::project::Layer>, lt: effectcraft_engine::time::Tick) -> (String, Vec<Field>) {
+fn transform_form(p: &Value, layer: Option<&effectwaraq_engine::project::Layer>, lt: effectwaraq_engine::time::Tick) -> (String, Vec<Field>) {
     let prop = p.get("prop").and_then(Value::as_str).unwrap_or("position");
     let cur = layer.and_then(|l| l.transform()).and_then(|tr| tr.get(if prop == "anchorPoint" { "anchor" } else { prop })).map(|pr| pr.value_at(lt));
     let v = cur.map(|c| c.as_vec3()).unwrap_or([0.0; 3]);
@@ -530,13 +530,13 @@ fn transform_form(p: &Value, layer: Option<&effectcraft_engine::project::Layer>,
     (title.into(), fields)
 }
 
-/// The Import dialog's note on how a PhotoCraft file imports as a composition.
-fn pcraft_note() -> Field {
-    Field::note("pcraftNote", "Composition uses canvas-sized saved pixels. Masks, effects and profiles may differ; use Footage for the saved appearance.")
+/// The Import dialog's note on how a PhotoWaraq file imports as a composition.
+fn pwaraq_note() -> Field {
+    Field::note("pwaraqNote", "Composition uses canvas-sized saved pixels. Masks, effects and profiles may differ; use Footage for the saved appearance.")
 }
 
 /// If `id` is a dialog command invoked without its parameters, open its form and return true.
-pub fn open_form(app: &mut EffectcraftApp, id: &str, p: &Value) -> bool {
+pub fn open_form(app: &mut EffectwaraqApp, id: &str, p: &Value) -> bool {
     let s = &app.session;
     let comp = s.active_comp();
     let layer = comp.and_then(|c| s.state.selected_layers.first().and_then(|l| c.layer(*l)));
@@ -544,11 +544,11 @@ pub fn open_form(app: &mut EffectcraftApp, id: &str, p: &Value) -> bool {
     let lt = layer.map(|l| l.layer_time(t)).unwrap_or(t);
     let mut base = p.clone();
     let (title, fields): (String, Vec<Field>) = match id {
-        "file.import" if !has(p, &["importAs"]) && imports_ext(p, &["pcraft"]) && !is_layered(p) => {
+        "file.import" if !has(p, &["importAs"]) && imports_ext(p, &["pwaraq"]) && !is_layered(p) => {
             let drag = p.get("drag").and_then(Value::as_bool).unwrap_or(false);
             let sel = usize::from(drag && s.prefs.drag_import_as() != "footage");
             let mut fields =
-                vec![Field::choice("importAs", "Import Kind", &[("Footage", json!("footage")), ("Composition", json!("composition"))], sel), pcraft_note()];
+                vec![Field::choice("importAs", "Import Kind", &[("Footage", json!("footage")), ("Composition", json!("composition"))], sel), pwaraq_note()];
             // A PDF or Illustrator file picked with it keeps its Page field.
             if is_pdf(p) && !has(p, &["page"]) {
                 fields.push(Field::num("page", "Page", 1.0));
@@ -563,8 +563,8 @@ pub fn open_form(app: &mut EffectcraftApp, id: &str, p: &Value) -> bool {
             let drag = p.get("drag").and_then(Value::as_bool).unwrap_or(false);
             let sel = if drag { kinds.iter().position(|(_, v)| v.as_str() == Some(s.prefs.drag_import_as())).unwrap_or(0) } else { 1 };
             let mut fields = vec![Field::choice("importAs", "Import Kind", &kinds, sel)];
-            // A PhotoCraft file picked with it keeps its compatibility note.
-            fields.extend(imports_ext(p, &["pcraft"]).then(pcraft_note));
+            // A PhotoWaraq file picked with it keeps its compatibility note.
+            fields.extend(imports_ext(p, &["pwaraq"]).then(pwaraq_note));
             ("Import Photoshop File".into(), fields)
         }
         // PDF / Illustrator files: Import Kind and the page.
@@ -609,9 +609,9 @@ pub fn open_form(app: &mut EffectcraftApp, id: &str, p: &Value) -> bool {
         // Double-click a keyframe (or its context menu ▸ Edit Value…): the property's value at
         // that key, like After Effects' value dialog.
         "keys.set" if !has(p, &["value", "newTime"]) => {
-            let l = p.get("layer").and_then(Value::as_u64).and_then(|l| comp?.layer(effectcraft_engine::project::LayerId(l)));
+            let l = p.get("layer").and_then(Value::as_u64).and_then(|l| comp?.layer(effectwaraq_engine::project::LayerId(l)));
             let pr = l.and_then(|l| l.props.find(p.get("prop").and_then(Value::as_u64)?));
-            let t = p.get("time").and_then(Value::as_f64).map(effectcraft_engine::time::Tick::from_seconds_f64);
+            let t = p.get("time").and_then(Value::as_f64).map(effectwaraq_engine::time::Tick::from_seconds_f64);
             let Some((pr, t)) = pr.zip(t) else { return false };
             let Some(k) = pr.keys.iter().min_by_key(|k| (k.time.0 - t.0).abs()) else { return false };
             let Some(fields) = value_fields(&pr.name, &k.value) else { return false };
@@ -619,7 +619,7 @@ pub fn open_form(app: &mut EffectcraftApp, id: &str, p: &Value) -> bool {
         }
         // A property's context menu ▸ Edit Value…: its value at the current time.
         "prop.set" if !has(p, &["value"]) => {
-            let l = p.get("layer").and_then(Value::as_u64).and_then(|l| comp?.layer(effectcraft_engine::project::LayerId(l)));
+            let l = p.get("layer").and_then(Value::as_u64).and_then(|l| comp?.layer(effectwaraq_engine::project::LayerId(l)));
             let Some((l, pr)) = l.and_then(|l| Some((l, l.props.find(p.get("prop").and_then(Value::as_u64)?)?))) else { return false };
             let Some(fields) = value_fields(&pr.name, &pr.value_at(l.layer_time(t))) else { return false };
             (pr.name.clone(), fields)
@@ -646,7 +646,7 @@ pub fn open_form(app: &mut EffectcraftApp, id: &str, p: &Value) -> bool {
             (title.into(), vec![Field::num("value", label, first.unwrap_or(d))])
         }
         "layer.mask.shape" if !has(p, &["rect"]) => {
-            let (w, h) = layer.map(|l| effectcraft_engine::render::source_size(&s.project, l)).unwrap_or((100, 100));
+            let (w, h) = layer.map(|l| effectwaraq_engine::render::source_size(&s.project, l)).unwrap_or((100, 100));
             (
                 "Mask Shape".into(),
                 vec![
@@ -788,7 +788,7 @@ pub fn open_form(app: &mut EffectcraftApp, id: &str, p: &Value) -> bool {
                 .project
                 .items
                 .values()
-                .filter(|i| matches!(&i.kind, effectcraft_engine::project::ItemKind::Footage(f) if f.kind == effectcraft_engine::project::FootageKind::Data))
+                .filter(|i| matches!(&i.kind, effectwaraq_engine::project::ItemKind::Footage(f) if f.kind == effectwaraq_engine::project::FootageKind::Data))
                 .map(|i| (i.name.clone(), json!(i.id.0)))
                 .collect();
             if data.is_empty() {
@@ -854,7 +854,7 @@ pub fn open_form(app: &mut EffectcraftApp, id: &str, p: &Value) -> bool {
                     Field::text("description", "Description", ""),
                     Field::text("category", "Category", "My Templates"),
                     Field::bool("embedFootage", "Embed footage files", true),
-                    Field::num("embedLimitMB", "Embed up to (MB)", effectcraft_engine::templates::EMBED_LIMIT_MB),
+                    Field::num("embedLimitMB", "Embed up to (MB)", effectwaraq_engine::templates::EMBED_LIMIT_MB),
                 ],
             )
         }
@@ -1030,7 +1030,7 @@ fn form_grid(ui: &mut egui::Ui, f: &mut Form, regs: &mut Vec<(String, egui::Rect
     });
 }
 
-pub fn show_form(app: &mut EffectcraftApp, ctx: &egui::Context, t: &Tokens) {
+pub fn show_form(app: &mut EffectwaraqApp, ctx: &egui::Context, t: &Tokens) {
     let mut f = app.dialog_state.form.clone();
     let (mut ok, mut close) = (false, false);
     let mut valid = true;
@@ -1116,11 +1116,11 @@ pub fn show_form(app: &mut EffectcraftApp, ctx: &egui::Context, t: &Tokens) {
 }
 
 /// Close the information dialog without abandoning a pending Settings transaction.
-pub(crate) fn close_info(app: &mut EffectcraftApp) {
+pub(crate) fn close_info(app: &mut EffectwaraqApp) {
     app.dialog = app.dialog_state.prefs_snapshot.is_some().then_some(Dialog::Settings);
 }
 
-pub fn show_info(app: &mut EffectcraftApp, ctx: &egui::Context, t: &Tokens) {
+pub fn show_info(app: &mut EffectwaraqApp, ctx: &egui::Context, t: &Tokens) {
     let (title, body) = app.dialog_state.info.clone();
     // Enter presses OK, the default (and only) button.
     let mut close = !ctx.egui_wants_keyboard_input() && ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Enter));
@@ -1139,7 +1139,7 @@ pub fn show_info(app: &mut EffectcraftApp, ctx: &egui::Context, t: &Tokens) {
     }
 }
 
-pub fn show_view_options(app: &mut EffectcraftApp, ctx: &egui::Context, t: &Tokens) {
+pub fn show_view_options(app: &mut EffectwaraqApp, ctx: &egui::Context, t: &Tokens) {
     let mut close = false;
     super::dialogs::modal(ctx, "View Options", vec2(360.0, 330.0), t, |ui| {
         let v = &mut app.ui.viewer;
@@ -1167,15 +1167,15 @@ mod tests {
     use super::*;
 
     #[test]
-    fn photocraft_import_offers_footage_or_canvas_sized_layers() {
+    fn photowaraq_import_offers_footage_or_canvas_sized_layers() {
         for (pref, expected) in [("footage", "footage"), ("comp", "composition"), ("compLayerSizes", "composition")] {
-            let mut app = EffectcraftApp::new(effectcraft_engine::Session::default());
+            let mut app = EffectwaraqApp::new(effectwaraq_engine::Session::default());
             app.session.prefs.import.drag_import_as = pref.into();
-            let reply = crate::menus::invoke(&mut app, &egui::Context::default(), "file.import", json!({"paths":["/picked.pcraft"],"drag":true})).unwrap();
+            let reply = crate::menus::invoke(&mut app, &egui::Context::default(), "file.import", json!({"paths":["/picked.pwaraq"],"drag":true})).unwrap();
             assert_eq!(reply["dialog"], "file.import");
             assert_eq!(app.dialog_state.form.title, "Import PhotoWaraq File");
             assert_eq!(app.dialog_state.form.params()["importAs"], expected);
-            assert!(app.dialog_state.form.params().get("pcraftNote").is_none());
+            assert!(app.dialog_state.form.params().get("pwaraqNote").is_none());
             let FieldKind::Choice { options, .. } = &app.dialog_state.form.fields[0].kind else { panic!("no import choices") };
             assert_eq!(options.len(), 2, "Retain Layer Sizes is not offered for canvas-sized PhotoWaraq pixels");
             assert!(app.dialog_state.form.params().get("page").is_none(), "no page without a PDF");
@@ -1183,11 +1183,11 @@ mod tests {
     }
 
     #[test]
-    fn photocraft_import_with_a_pdf_keeps_the_page_field() {
+    fn photowaraq_import_with_a_pdf_keeps_the_page_field() {
         for pdf in ["/picked.pdf", "/picked.ai"] {
-            let mut app = EffectcraftApp::new(effectcraft_engine::Session::default());
+            let mut app = EffectwaraqApp::new(effectwaraq_engine::Session::default());
             let reply =
-                crate::menus::invoke(&mut app, &egui::Context::default(), "file.import", json!({"paths": ["/picked.pcraft", pdf], "drag": true})).unwrap();
+                crate::menus::invoke(&mut app, &egui::Context::default(), "file.import", json!({"paths": ["/picked.pwaraq", pdf], "drag": true})).unwrap();
             assert_eq!(reply["dialog"], "file.import");
             assert_eq!(app.dialog_state.form.title, "Import PhotoWaraq File");
             assert_eq!(app.dialog_state.form.params()["page"], json!(1.0), "{pdf}");
@@ -1195,18 +1195,18 @@ mod tests {
     }
 
     #[test]
-    fn photocraft_import_with_a_photoshop_file_keeps_the_note() {
+    fn photowaraq_import_with_a_photoshop_file_keeps_the_note() {
         let has_note = |paths: Value| {
-            let mut app = EffectcraftApp::new(effectcraft_engine::Session::default());
+            let mut app = EffectwaraqApp::new(effectwaraq_engine::Session::default());
             let reply = crate::menus::invoke(&mut app, &egui::Context::default(), "file.import", json!({"paths": paths, "drag": true})).unwrap();
             assert_eq!(reply["dialog"], "file.import");
             assert_eq!(app.dialog_state.form.title, "Import Photoshop File");
             let FieldKind::Choice { options, .. } = &app.dialog_state.form.fields[0].kind else { panic!("no import choices") };
             assert_eq!(options.len(), 3);
-            app.dialog_state.form.fields.iter().any(|f| f.key == "pcraftNote")
+            app.dialog_state.form.fields.iter().any(|f| f.key == "pwaraqNote")
         };
         for psd in ["/picked.psd", "/picked.psb"] {
-            assert!(has_note(json!(["/picked.pcraft", psd])), "{psd}");
+            assert!(has_note(json!(["/picked.pwaraq", psd])), "{psd}");
             assert!(!has_note(json!([psd])), "{psd}");
         }
     }
@@ -1214,7 +1214,7 @@ mod tests {
     #[test]
     fn renderer_form_keeps_descriptive_labels_and_stable_option_values() {
         crate::i18n::set_current("en");
-        let (_, fields) = project_settings_form(&effectcraft_engine::Session::default());
+        let (_, fields) = project_settings_form(&effectwaraq_engine::Session::default());
         let renderer = fields.iter().find(|field| field.key == "renderer").unwrap();
         let FieldKind::Choice { options, .. } = &renderer.kind else { panic!("renderer must be a choice") };
         assert_eq!(
@@ -1240,12 +1240,12 @@ mod tests {
 
     #[test]
     fn import_form_shows_errors_returned_in_a_successful_result() {
-        let folder = std::env::temp_dir().join(format!("effectcraft-form-import-{}", std::process::id()));
+        let folder = std::env::temp_dir().join(format!("effectwaraq-form-import-{}", std::process::id()));
         std::fs::create_dir_all(&folder).unwrap();
-        let path = folder.join("no-pdf.vectorcraft");
-        std::fs::write(&path, br#"{"format":"vectorcraft","version":4,"document":{"artboards":[],"layers":[]}}"#).unwrap();
+        let path = folder.join("no-pdf.vectorwaraq");
+        std::fs::write(&path, br#"{"format":"vectorwaraq","version":4,"document":{"artboards":[],"layers":[]}}"#).unwrap();
         for (import_as, background) in [("footage", false), ("composition", true), ("compositionLayerSizes", true)] {
-            let mut app = EffectcraftApp::new(effectcraft_host::session());
+            let mut app = EffectwaraqApp::new(effectwaraq_host::session());
             let ctx = egui::Context::default();
             crate::framework::install_headless(&ctx);
             crate::theme::install(&ctx, &app.tokens, crate::i18n::language(&app));
@@ -1263,7 +1263,7 @@ mod tests {
             let tokens = app.tokens;
             ctx.run_ui(raw, |ui| show_form(&mut app, ui.ctx(), &tokens)).textures_delta.clear();
             assert!(app.dialog.is_none());
-            assert!(app.ui.status.contains("no-pdf.vectorcraft") && app.ui.status.contains("Create PDF-Compatible File"), "{import_as}: {}", app.ui.status);
+            assert!(app.ui.status.contains("no-pdf.vectorwaraq") && app.ui.status.contains("Create PDF-Compatible File"), "{import_as}: {}", app.ui.status);
             assert!(app.ui.status.ends_with("(and 1 more)"), "{}", app.ui.status);
             assert!(!app.ui.status.contains('\n'));
         }
@@ -1274,7 +1274,7 @@ mod tests {
     /// and selected: typing replaces it, and one Enter confirms.
     #[test]
     fn a_numeric_form_opens_with_its_first_number_selected() {
-        let mut app = EffectcraftApp::new(effectcraft_engine::Session::default());
+        let mut app = EffectwaraqApp::new(effectwaraq_engine::Session::default());
         let ctx = egui::Context::default();
         crate::framework::install_headless(&ctx);
         crate::theme::install(&ctx, &app.tokens, crate::i18n::language(&app));
@@ -1285,7 +1285,7 @@ mod tests {
             fields: vec![Field::num("value[0]", "X", 960.0), Field::num("value[1]", "Y", 540.0)],
         };
         app.dialog = Some(Dialog::Form);
-        let frame = |app: &mut EffectcraftApp, events: Vec<egui::Event>| {
+        let frame = |app: &mut EffectwaraqApp, events: Vec<egui::Event>| {
             let raw = egui::RawInput { events, ..Default::default() };
             ctx.run_ui(raw, |ui| {
                 app.auto.begin_frame();
@@ -1307,7 +1307,7 @@ mod tests {
     /// engine's frame 19). The dialog used to show and take the engine's own frame number (#3373).
     #[test]
     fn go_to_time_uses_the_projects_frame_numbering() {
-        let mut app = EffectcraftApp::new(effectcraft_engine::Session::default());
+        let mut app = EffectwaraqApp::new(effectwaraq_engine::Session::default());
         app.session.execute("comp.new", json!({"name": "Main", "width": 64, "height": 36, "frameRate": 24, "duration": 4})).unwrap();
         app.session.execute("file.projectSettings", json!({"timeDisplay": "frames", "frameStart": 1})).unwrap();
         app.session.execute("time.set", json!({"frame": 12})).unwrap();
@@ -1326,7 +1326,7 @@ mod tests {
     /// viewer shows, and OK without editing it stays on frame 12 (it used to jump to frame 0).
     #[test]
     fn go_to_time_ok_keeps_a_negative_displayed_time() {
-        let mut app = EffectcraftApp::new(effectcraft_engine::Session::default());
+        let mut app = EffectwaraqApp::new(effectwaraq_engine::Session::default());
         app.session.execute("comp.new", json!({"name": "Main", "width": 64, "height": 36, "frameRate": 24, "duration": 4, "startTime": -1})).unwrap();
         app.session.execute("time.set", json!({"frame": 12})).unwrap();
         assert!(open_form(&mut app, "time.set", &json!({})));
@@ -1340,7 +1340,7 @@ mod tests {
 
     #[test]
     fn premiere_export_dialog() {
-        let mut app = EffectcraftApp::new(effectcraft_engine::Session::default());
+        let mut app = EffectwaraqApp::new(effectwaraq_engine::Session::default());
         let ctx = egui::Context::default();
         crate::framework::install_headless(&ctx);
         crate::theme::install(&ctx, &app.tokens, crate::i18n::language(&app));
@@ -1351,7 +1351,7 @@ mod tests {
         let f = &app.dialog_state.form;
         assert_eq!(f.command, "file.exportTimeline");
         assert!(matches!(&f.fields[0].kind, FieldKind::Note(t) if t.contains("Final Cut Pro XML (.xml)")));
-        let dir = std::env::temp_dir().join(format!("effectcraft-ui-premiere-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("effectwaraq-ui-premiere-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("Spot.xml").to_string_lossy().to_string();
         app.dialog_state.form.fields[1].kind = FieldKind::SavePath(path.clone());
@@ -1374,9 +1374,9 @@ mod tests {
 
     #[test]
     fn interpretation_menu_applies_explicit_cineon_parameters_without_a_dialog() {
-        use effectcraft_engine::project::{Footage, FootageKind, ItemKind, Proxy};
+        use effectwaraq_engine::project::{Footage, FootageKind, ItemKind, Proxy};
         for command in ["file.interpretFootage", "file.interpretProxy"] {
-            let mut app = EffectcraftApp::new(effectcraft_engine::Session::default());
+            let mut app = EffectwaraqApp::new(effectwaraq_engine::Session::default());
             let footage = Footage { path: "/m/scan.dpx".into(), kind: FootageKind::Still, width: 4, height: 4, has_video: true, ..Default::default() };
             let project = std::sync::Arc::make_mut(&mut app.session.project);
             let item = project.add_item("scan.dpx", Default::default(), None, ItemKind::Footage(footage.clone()));
@@ -1412,9 +1412,9 @@ mod tests {
 
     /// Footage items A, B and C with different interpretations (with `proxy`, each also has a
     /// proxy interpreted differently again), A selected: (app, [A, B, C]).
-    fn three_clips(proxy: bool) -> (EffectcraftApp, [effectcraft_engine::project::ItemId; 3]) {
-        use effectcraft_engine::project::{AlphaMode, ColorSpace, Footage, FootageKind, ItemKind, Proxy};
-        use effectcraft_engine::time::{FrameRate, Tick};
+    fn three_clips(proxy: bool) -> (EffectwaraqApp, [effectwaraq_engine::project::ItemId; 3]) {
+        use effectwaraq_engine::project::{AlphaMode, ColorSpace, Footage, FootageKind, ItemKind, Proxy};
+        use effectwaraq_engine::time::{FrameRate, Tick};
         let clip = |fps: f64, loop_count: u32, alpha: AlphaMode, color_profile: Option<ColorSpace>, invert_alpha: bool| Footage {
             path: format!("/m/clip{fps}.mov"),
             kind: FootageKind::Video,
@@ -1435,7 +1435,7 @@ mod tests {
             (30.0, 3, AlphaMode::Premultiplied, Some(ColorSpace::Rec709), true),
             (50.0, 2, AlphaMode::Ignore, Some(ColorSpace::DisplayP3), false),
         ];
-        let mut app = EffectcraftApp::new(effectcraft_engine::Session::default());
+        let mut app = EffectwaraqApp::new(effectwaraq_engine::Session::default());
         let project = std::sync::Arc::make_mut(&mut app.session.project);
         let ids = looks.map(|(fps, loops, alpha, profile, invert)| {
             if !proxy {
@@ -1463,7 +1463,7 @@ mod tests {
             let proxy = command == "file.interpretProxy";
             let (mut app, [a, b, c]) = three_clips(proxy);
             let ctx = egui::Context::default();
-            let shown = |app: &EffectcraftApp| {
+            let shown = |app: &EffectwaraqApp| {
                 let p = app.dialog_state.form.params();
                 (p["frameRate"].clone(), p["loop"].clone(), p["alpha"].clone(), p["colorProfile"].clone(), p["invertAlpha"].clone())
             };
@@ -1506,7 +1506,7 @@ mod tests {
             app.session.execute("comp.new", json!({"name": "Comp", "width": 4, "height": 4, "frameRate": 24, "duration": 1})).unwrap();
             let comp = app.session.active_comp_id().unwrap();
             app.session.execute("layer.newSolid", json!({"color": "#ff0000"})).unwrap();
-            let solid = app.session.project.items.values().find(|i| matches!(i.kind, effectcraft_engine::project::ItemKind::Solid(_))).unwrap().id;
+            let solid = app.session.project.items.values().find(|i| matches!(i.kind, effectwaraq_engine::project::ItemKind::Solid(_))).unwrap().id;
             // Footage without a proxy.
             let kind = app.session.project.item(a).unwrap().kind.clone();
             let plain = std::sync::Arc::make_mut(&mut app.session.project).add_item("plain.mov", Default::default(), None, kind);
@@ -1535,8 +1535,8 @@ mod tests {
     /// (what the media pool shows), not colour bars.
     #[test]
     fn interpret_footage_says_a_sequence_gap_holds_the_previous_frame() {
-        use effectcraft_engine::project::{Footage, FootageKind, ItemKind};
-        let mut app = EffectcraftApp::new(effectcraft_engine::Session::default());
+        use effectwaraq_engine::project::{Footage, FootageKind, ItemKind};
+        let mut app = EffectwaraqApp::new(effectwaraq_engine::Session::default());
         let sequence: Vec<String> = ["/m/a_001.png", "/m/a_002.png", "/m/a_005.png"].map(String::from).to_vec();
         let footage = Footage { path: sequence[0].clone(), kind: FootageKind::Sequence, sequence, width: 4, height: 4, has_video: true, ..Default::default() };
         let project = std::sync::Arc::make_mut(&mut app.session.project);
@@ -1553,14 +1553,14 @@ mod tests {
     /// the footage's Units, and choosing other Units reads the shown values in the old ones.
     #[test]
     fn interpret_footage_shows_cineon_settings_for_dpx() {
-        use effectcraft_engine::project::{CineonUnits, Footage, FootageKind, ItemKind};
-        let mut app = EffectcraftApp::new(effectcraft_engine::Session::default());
+        use effectwaraq_engine::project::{CineonUnits, Footage, FootageKind, ItemKind};
+        let mut app = EffectwaraqApp::new(effectwaraq_engine::Session::default());
         let still =
             |path: &str| ItemKind::Footage(Footage { path: path.into(), kind: FootageKind::Still, width: 4, height: 4, has_video: true, ..Default::default() });
         let project = std::sync::Arc::make_mut(&mut app.session.project);
         let dpx = project.add_item("scan.dpx", Default::default(), None, still("/m/scan.dpx"));
         let png = project.add_item("still.png", Default::default(), None, still("/m/still.png"));
-        let keys = |app: &EffectcraftApp| app.dialog_state.form.fields.iter().map(|f| f.key.clone()).collect::<Vec<_>>();
+        let keys = |app: &EffectwaraqApp| app.dialog_state.form.fields.iter().map(|f| f.key.clone()).collect::<Vec<_>>();
         app.session.state.project_selection = vec![png];
         assert!(open_form(&mut app, "file.interpretFootage", &json!({})));
         assert!(!keys(&app).iter().any(|k| k == "logConversion"), "{:?}", keys(&app));

@@ -1,7 +1,7 @@
 //! Vector footage: PDF, PDF-compatible Illustrator files (`.ai`) and Encapsulated PostScript
 //! (see README.md for what is read and the specifications used).
 //!
-//! Files parse into the same render tree as SVG ([`effectcraft_svg::Doc`]): document pixels are
+//! Files parse into the same render tree as SVG ([`effectwaraq_svg::Doc`]): document pixels are
 //! PostScript points (1/72 in), y down, so footage rasterises at any scale (Continuously
 //! Rasterize) and converts to shape layers (Create Shapes from Vector Layer). The root group's
 //! children are the document's **layers**: one group per top-level optional-content group
@@ -23,8 +23,8 @@ mod shading;
 mod type1;
 pub mod write;
 
-pub use effectcraft_svg::Doc;
-use effectcraft_svg::{Affine, Group, Node};
+pub use effectwaraq_svg::Doc;
+use effectwaraq_svg::{Affine, Group, Node};
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Error {
@@ -33,7 +33,7 @@ pub enum Error {
     NoPages,
     PageOutOfRange(usize),
     NoBoundingBox,
-    /// A VectorCraft document saved without Create PDF-Compatible File.
+    /// A VectorWaraq document saved without Create PDF-Compatible File.
     NoCarriedPdf,
     Read(String),
 }
@@ -57,23 +57,23 @@ impl std::fmt::Display for Error {
 impl std::error::Error for Error {}
 
 /// File extensions read as vector footage by this crate.
-pub const EXTENSIONS: &[&str] = &["pdf", "ai", "eps", "epsf", "epsi", "vectorcraft"];
+pub const EXTENSIONS: &[&str] = &["pdf", "ai", "eps", "epsf", "epsi", "vectorwaraq"];
 
 /// The format of a file, by its first bytes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Format {
     Pdf,
     Eps,
-    /// A VectorCraft document (`.vectorcraft`), read through the PDF it carries when it was
+    /// A VectorWaraq document (`.vectorwaraq`), read through the PDF it carries when it was
     /// saved with Create PDF-Compatible File: one page per artboard.
-    VectorCraft,
+    VectorWaraq,
 }
 
-/// Sniff a VectorCraft document, a PDF (`%PDF-` near the start, as PDF-compatible `.ai` files
+/// Sniff a VectorWaraq document, a PDF (`%PDF-` near the start, as PDF-compatible `.ai` files
 /// are) or an EPS file. The first 64 KiB suffice.
 pub fn sniff(bytes: &[u8]) -> Option<Format> {
-    if craft_doc::sniff(bytes) == Some(craft_doc::Kind::VectorCraft) {
-        return Some(Format::VectorCraft);
+    if waraq_doc::sniff(bytes) == Some(waraq_doc::Kind::VectorWaraq) {
+        return Some(Format::VectorWaraq);
     }
     let head = &bytes[..bytes.len().min(1024)];
     if head.windows(5).any(|w| w == b"%PDF-") {
@@ -85,12 +85,12 @@ pub fn sniff(bytes: &[u8]) -> Option<Format> {
     None
 }
 
-/// A footage codec name for a sniffed file ("PDF", "AI", "EPS", "VectorCraft").
+/// A footage codec name for a sniffed file ("PDF", "AI", "EPS", "VectorWaraq").
 pub fn codec(path: &str, bytes: &[u8]) -> Option<&'static str> {
     let f = sniff(bytes)?;
     let ai = path.to_ascii_lowercase().ends_with(".ai");
     Some(match (f, ai) {
-        (Format::VectorCraft, _) => "Vector",
+        (Format::VectorWaraq, _) => "Vector",
         (_, true) => "AI",
         (Format::Pdf, false) => "PDF",
         (Format::Eps, false) => "EPS",
@@ -124,7 +124,7 @@ pub fn parse_page_framed(bytes: &[u8], index: usize, framing: Framing) -> Result
     match sniff(bytes) {
         Some(Format::Pdf) => parse_pdf(bytes, index, framing),
         Some(Format::Eps) => parse_eps(bytes),
-        Some(Format::VectorCraft) => parse_pdf(&carried_pdf(bytes)?, index, framing),
+        Some(Format::VectorWaraq) => parse_pdf(&carried_pdf(bytes)?, index, framing),
         None => Err(Error::NotVector),
     }
 }
@@ -135,16 +135,16 @@ pub fn page_count(bytes: &[u8]) -> usize {
     match sniff(bytes) {
         Some(Format::Pdf) => pdf_pages(bytes),
         Some(Format::Eps) => 1,
-        Some(Format::VectorCraft) => carried_pdf(bytes).map(|pdf| pdf_pages(&pdf)).unwrap_or(0),
+        Some(Format::VectorWaraq) => carried_pdf(bytes).map(|pdf| pdf_pages(&pdf)).unwrap_or(0),
         None => 0,
     }
 }
 
-/// The PDF a VectorCraft document carries: [`Error::NoCarriedPdf`] when it was saved without
+/// The PDF a VectorWaraq document carries: [`Error::NoCarriedPdf`] when it was saved without
 /// Create PDF-Compatible File. The preview is not read, so a damaged preview does not stop the
 /// import.
 fn carried_pdf(bytes: &[u8]) -> Result<Vec<u8>, Error> {
-    let pdf = craft_doc::rendition(bytes, craft_doc::RenditionKind::Pdf, &carried_limits())
+    let pdf = waraq_doc::rendition(bytes, waraq_doc::RenditionKind::Pdf, &carried_limits())
         .map_err(|e| Error::Read(format!("Vector document: {e}")))?
         .ok_or(Error::NoCarriedPdf)?;
     if sniff(&pdf.bytes) != Some(Format::Pdf) {
@@ -153,14 +153,14 @@ fn carried_pdf(bytes: &[u8]) -> Result<Vec<u8>, Error> {
     Ok(pdf.bytes)
 }
 
-/// craft-doc's limits for [`carried_pdf`]: a PDF after the JSON (version 4) may be as large as a
-/// PDF file this crate opens (`craft_pdf::MAX_INPUT_BYTES`); one inline in the JSON as base64
-/// (version 3) stays within `max_json`, about 192 MiB of PDF. `max_total` allows `max_json` (craft-doc's default) for a
+/// waraq-doc's limits for [`carried_pdf`]: a PDF after the JSON (version 4) may be as large as a
+/// PDF file this crate opens (`waraq_pdf::MAX_INPUT_BYTES`); one inline in the JSON as base64
+/// (version 3) stays within `max_json`, about 192 MiB of PDF. `max_total` allows `max_json` (waraq-doc's default) for a
 /// compressed document's JSON, and twice `max_entry` for its data up to the PDF's end and the PDF
 /// copied out, which caps what a hostile file can make the import allocate.
-fn carried_limits() -> craft_doc::Limits {
-    let mut limits = craft_doc::Limits::default();
-    limits.max_entry = u64::try_from(craft_pdf::MAX_INPUT_BYTES).unwrap_or(u64::MAX);
+fn carried_limits() -> waraq_doc::Limits {
+    let mut limits = waraq_doc::Limits::default();
+    limits.max_entry = u64::try_from(waraq_pdf::MAX_INPUT_BYTES).unwrap_or(u64::MAX);
     limits.max_total = limits.max_json.saturating_add(limits.max_entry.saturating_mul(2));
     limits
 }
@@ -229,7 +229,7 @@ fn parse_pdf(bytes: &[u8], index: usize, framing: Framing) -> Result<Doc, Error>
 }
 
 fn eps_fallback_font(name: &[u8]) -> Option<&'static [u8]> {
-    use effectcraft_text::fonts::{INTER_BOLD, INTER_ITALIC, INTER_REGULAR, INTER_SEMIBOLD, JETBRAINS_MONO_REGULAR, NOTO_SERIF_REGULAR};
+    use effectwaraq_text::fonts::{INTER_BOLD, INTER_ITALIC, INTER_REGULAR, INTER_SEMIBOLD, JETBRAINS_MONO_REGULAR, NOTO_SERIF_REGULAR};
     let name = String::from_utf8_lossy(name).to_ascii_lowercase();
     Some(if name.contains("courier") || name.contains("mono") || name.contains("consol") {
         JETBRAINS_MONO_REGULAR
@@ -254,7 +254,7 @@ fn eps_fallback_font(name: &[u8]) -> Option<&'static [u8]> {
 
 fn parse_eps(bytes: &[u8]) -> Result<Doc, Error> {
     let steps = (bytes.len() as u64).saturating_mul(4).clamp(8_000_000, 256_000_000);
-    let limits = craft_ps::read::Limits {
+    let limits = waraq_ps::read::Limits {
         steps,
         stack_overflow_noop: true,
         skip_images: false,
@@ -263,7 +263,7 @@ fn parse_eps(bytes: &[u8]) -> Result<Doc, Error> {
         fallback_font: Some(eps_fallback_font),
         ..Default::default()
     };
-    let converted = craft_ps::read::eps_to_pdf(bytes, limits).map_err(|message| match message.as_str() {
+    let converted = waraq_ps::read::eps_to_pdf(bytes, limits).map_err(|message| match message.as_str() {
         "not PostScript" | "the EPS has no bounding box" => Error::NoBoundingBox,
         _ => Error::Read(message),
     })?;

@@ -42,7 +42,7 @@ pub enum SignIn {
     Token(String),
     /// With the `--control` channel's per-launch token for the address's port, read again on every
     /// connection, so the client keeps working across app restarts ([`crate::control_token`]).
-    Control(craft_control::auth::App),
+    Control(waraq_control::auth::App),
 }
 
 impl BridgeClient {
@@ -65,7 +65,7 @@ impl BridgeClient {
             conn: None,
             next_id: 1,
             sign_in: SignIn::Token(token),
-            max_request: craft_automation::security::MAX_REQUEST_BYTES,
+            max_request: waraq_automation::security::MAX_REQUEST_BYTES,
         }
     }
 
@@ -101,7 +101,7 @@ impl BridgeClient {
                 let port = self.addr.rsplit_once(':').and_then(|(_, p)| p.parse::<u16>().ok()).unwrap_or(0);
                 let Some(found) = app.client_token(port, None) else {
                     return Err(Error::Bridge(format!(
-                        "no control token for port {port}: EffectWaraq writes one when started with `EffectWaraq --control {port}` by this user (or set EFFECTCRAFT_CONTROL_TOKEN for both)"
+                        "no control token for port {port}: EffectWaraq writes one when started with `EffectWaraq --control {port}` by this user (or set EFFECTWARAQ_CONTROL_TOKEN for both)"
                     )));
                 };
                 self.sign_in(&mut conn, &found.token, "control token").map_err(|e| match e {
@@ -116,8 +116,8 @@ impl BridgeClient {
     /// The challenge handshake: `auth.challenge` with our nonce, check the app's proof, then send
     /// ours. Nothing derived from the token goes to a listener that can't prove it holds it.
     fn sign_in(&self, conn: &mut (BufReader<TcpStream>, TcpStream), token: &str, what: &str) -> Result<()> {
-        use craft_automation::security::{self, ProofRole};
-        let failed = |e: craft_automation::security::AutomationError| Error::Bridge(e.to_string());
+        use waraq_automation::security::{self, ProofRole};
+        let failed = |e: waraq_automation::security::AutomationError| Error::Bridge(e.to_string());
         let client_nonce = security::generate_nonce().map_err(failed)?;
         let challenge = round_trip(conn, security::CHALLENGE_METHOD, json!({"clientNonce": client_nonce}))?
             .map_err(|e| Error::Bridge(format!("{} refused challenge authentication ({e}); the {what} was not used", self.addr)))?;

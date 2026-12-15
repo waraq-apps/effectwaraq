@@ -22,10 +22,10 @@
 //!   Levels a histogram; Lumetri's curves, Colorama's output cycle, Glow's colour map and
 //!   Reshape's correspondence points have visual editors ([`super::fx_editors`]).
 
-use effectcraft_engine::geom::Mat3;
-use effectcraft_engine::keyframe::Value;
-use effectcraft_engine::project::{GroupKind, Layer, Node, ParamUi, PropGroup, Property};
-use effectcraft_engine::render::EvalCtx;
+use effectwaraq_engine::geom::Mat3;
+use effectwaraq_engine::keyframe::Value;
+use effectwaraq_engine::project::{GroupKind, Layer, Node, ParamUi, PropGroup, Property};
+use effectwaraq_engine::render::EvalCtx;
 use egui::{Align2, Color32, Rect, Sense, Stroke, pos2, vec2};
 use serde_json::json;
 
@@ -33,7 +33,7 @@ use super::fx_widgets as fw;
 use crate::icons::{self, Icon};
 use crate::state::FxPick;
 use crate::theme::Tokens;
-use crate::{EffectcraftApp, widgets};
+use crate::{EffectwaraqApp, widgets};
 
 mod common;
 mod editors;

@@ -1,5 +1,5 @@
 //! HEVC (MP4 `hvc1`) and AV1 (MP4 `av01`, WebM `V_AV1`) export, decoded back through
-//! EffectCraft's own import path (FilmCraft's demuxers and HEVC / AV1 decoders) and — when
+//! EffectWaraq's own import path (FilmWaraq's demuxers and HEVC / AV1 decoders) and — when
 //! installed — ffprobe / ffmpeg as external oracles (skipped otherwise).
 //!
 //! The comp: 64×48 @ 10 fps, 1.2 s (12 frames), dark-blue background, a red solid of 32×48
@@ -10,15 +10,15 @@ use std::process::Command;
 
 use crate::support::write_tone;
 use crate::support::{H, W, check_frame, project};
-use effectcraft_export::render_queue::{
+use effectwaraq_export::render_queue::{
     AudioOutput, CodecProfile, OpusApplication, OutputFormat, OutputModule, RateControlMode, RenderSettings, TimeSpan, WebmVideoCodec,
 };
-use effectcraft_export::{Job, Progress, export};
-use effectcraft_media::MediaPool;
-use effectcraft_project::{ItemId, Project};
-use effectcraft_raster::Image;
-use effectcraft_render::{FootageSource, NoFootage};
-use effectcraft_time::Tick;
+use effectwaraq_export::{Job, Progress, export};
+use effectwaraq_media::MediaPool;
+use effectwaraq_project::{ItemId, Project};
+use effectwaraq_raster::Image;
+use effectwaraq_render::{FootageSource, NoFootage};
+use effectwaraq_time::Tick;
 
 const FRAMES: u64 = 12;
 
@@ -29,7 +29,7 @@ fn out_dir(name: &str) -> PathBuf {
     d
 }
 
-fn run(p: &Project, cid: ItemId, footage: &dyn FootageSource, om: &OutputModule, path: &Path) -> effectcraft_export::Report {
+fn run(p: &Project, cid: ItemId, footage: &dyn FootageSource, om: &OutputModule, path: &Path) -> effectwaraq_export::Report {
     let s = RenderSettings { time_span: TimeSpan::LengthOfComp, ..Default::default() };
     let path = path.to_string_lossy().to_string();
     let job = Job {
@@ -56,8 +56,8 @@ fn run(p: &Project, cid: ItemId, footage: &dyn FootageSource, om: &OutputModule,
 }
 
 /// Import our file through the media layer and check every frame.
-fn decode_movie(path: &Path, tol: f32) -> effectcraft_project::Footage {
-    let f = effectcraft_media::probe(path).expect("probe our output");
+fn decode_movie(path: &Path, tol: f32) -> effectwaraq_project::Footage {
+    let f = effectwaraq_media::probe(path).expect("probe our output");
     assert_eq!((f.width, f.height), (W, H));
     assert!(f.has_video);
     let n = f.frame_rate.frame_at(f.duration - Tick(1)) + 1;
@@ -233,7 +233,7 @@ fn av1_webm_with_opus() {
 }
 
 /// Low-bitrate WebM audio goes through Opus SILK (voice) or hybrid (audio) coding and still
-/// decodes to the tone (FilmCraft's decoder, and ffmpeg when installed).
+/// decodes to the tone (FilmWaraq's decoder, and ffmpeg when installed).
 #[test]
 fn webm_low_bitrate_opus_modes() {
     let d = out_dir("opus-modes");
@@ -248,7 +248,7 @@ fn webm_low_bitrate_opus_modes() {
         om.opus_application = app;
         let path = d.join(name);
         assert!(run(&p, cid, &pool, &om, &path).audio);
-        let f = effectcraft_media::probe(&path).expect("probe");
+        let f = effectwaraq_media::probe(&path).expect("probe");
         let s = MediaPool::new().audio_samples(&f, Tick::from_seconds_f64(0.3), 24_000, 48_000);
         let l = rms(s.iter().step_by(2).copied());
         assert!((l - 0.3536).abs() < 0.08, "{name}: left RMS {l}");

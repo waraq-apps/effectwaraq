@@ -286,8 +286,8 @@ impl Tool {
 
 use super::*;
 /// The viewer's Resolution: each composition keeps its own in the project
-/// ([`effectcraft_engine::project::Comp::resolution`], `EffectcraftApp::viewer_res`).
-pub use effectcraft_engine::project::Resolution;
+/// ([`effectwaraq_engine::project::Comp::resolution`], `EffectwaraqApp::viewer_res`).
+pub use effectwaraq_engine::project::Resolution;
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(default)]
@@ -526,9 +526,9 @@ pub struct TimelineState {
 /// selection commands would leave them.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct SelectionPreview {
-    pub layers: Vec<effectcraft_engine::project::LayerId>,
-    pub props: Vec<(effectcraft_engine::project::LayerId, u64)>,
-    pub keys: Vec<effectcraft_engine::KeyRef>,
+    pub layers: Vec<effectwaraq_engine::project::LayerId>,
+    pub props: Vec<(effectwaraq_engine::project::LayerId, u64)>,
+    pub keys: Vec<effectwaraq_engine::KeyRef>,
 }
 
 pub fn default_tl_columns() -> BTreeSet<String> {
@@ -700,7 +700,7 @@ impl ProjectStatus {
     }
     /// Filter the dependency inventory, including unused missing proxies. Generated items
     /// count as available even though they have no external source file.
-    pub fn matches(self, item: &effectcraft_engine::project::Item) -> bool {
+    pub fn matches(self, item: &effectwaraq_engine::project::Item) -> bool {
         match self {
             Self::All => true,
             Self::Available => !item.has_missing_footage(),
@@ -950,13 +950,13 @@ pub(crate) struct FrameWindow {
 #[derive(Clone, Copy)]
 pub(crate) struct PlaybackPass<'a> {
     pub(crate) ctx: &'a egui::Context,
-    pub(crate) comp: &'a effectcraft_engine::project::Comp,
+    pub(crate) comp: &'a effectwaraq_engine::project::Comp,
     pub(crate) cid: ItemId,
     pub(crate) scale: f64,
     pub(crate) now: f64,
-    pub(crate) frame_rate: effectcraft_engine::time::FrameRate,
+    pub(crate) frame_rate: effectwaraq_engine::time::FrameRate,
     pub(crate) series: FrameKey,
-    pub(crate) plan: Option<effectcraft_engine::preview::PreviewPlan>,
+    pub(crate) plan: Option<effectwaraq_engine::preview::PreviewPlan>,
     pub(crate) window: FrameWindow,
     pub(crate) cur: i64,
     pub(crate) video: bool,

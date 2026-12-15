@@ -1,8 +1,8 @@
 //! Expression Controls: parameter-only effects whose values expressions read. They pass pixels
 //! through unchanged.
 
-use effectcraft_keyframe::Value;
-use effectcraft_project::ParamUi;
+use effectwaraq_keyframe::Value;
+use effectwaraq_project::ParamUi;
 
 use crate::util::passthrough;
 use crate::{EffectSpec, col, num, p, popup, slider};

@@ -7,7 +7,7 @@ build, then creates or updates a
 publishes it.
 
 User-facing names say **EffectWaraq**. Files, binaries and ids stay lowercase
-(`effectcraft-<version>-<platform>-<arch>.<ext>`).
+(`effectwaraq-<version>-<platform>-<arch>.<ext>`).
 
 ## Cutting a release
 
@@ -29,7 +29,7 @@ User-facing names say **EffectWaraq**. Files, binaries and ids stay lowercase
    Releases page has a draft `EffectWaraq v0.4.0`, tagged `v0.4.0` on the pushed commit, with
    every artifact and `SHA256SUMS.txt`. Its notes are generated from the merged PRs.
 5. **Check it.** Download an installer or two, check them against `SHA256SUMS.txt`, and run
-   `effectcraft --version` / `effectwaraq-cli --version`. Read the job summaries: a `::warning::`
+   `effectwaraq --version` / `effectwaraq-cli --version`. Read the job summaries: a `::warning::`
    means a signing secret was missing and that artifact is unsigned.
 6. **Publish** the draft in the GitHub UI (or `gh release edit v0.4.0 --draft=false --latest`),
    with a short *Highlights* section above the generated notes. Publishing creates the `v0.4.0`
@@ -61,10 +61,10 @@ unchanged.
 Every Linux Nightly format starts the GUI through the Nightly profile
 (`--launch-profile nightly-v1 --profile-root <dir> --`), so its settings, logs, plug-ins, recovery
 and caches are its own: the deb/rpm wrapper, the AppImage `AppRun`, the Flatpak wrapper, the Arch
-launcher and the `effectcraft` launcher inside the flat Nightly tar (the GUI beside it is
-`effectcraft-bin`). A wrapper answers `--version`/`-V` first, and passes an already-selected profile
+launcher and the `effectwaraq` launcher inside the flat Nightly tar (the GUI beside it is
+`effectwaraq-bin`). A wrapper answers `--version`/`-V` first, and passes an already-selected profile
 through, because after the injected `--` either would be a file name. The Nightly Flatpak is the one
-sandbox whose own instance id (`ai.storyteller.effectcraft.nightly`) may carry a profile.
+sandbox whose own instance id (`com.waraqapps.effectwaraq.nightly`) may carry a profile.
 
 Initial installation **and later signer/policy updates** ride an already-intended reviewed stable
 release sync, with an appropriate version/build state. Every release-branch push may rebuild or
@@ -82,17 +82,17 @@ packages.
 
 | Platform | Artifacts | Built on |
 |---|---|---|
-| macOS 11+ (universal: Apple silicon and Intel) | `effectcraft-<v>-macos-universal.dmg`, `effectwaraq-cli-<v>-macos-universal.zip` | `macos-15` |
-| Windows 10+ x64 | `effectcraft-<v>-windows-x64.msi`, `effectcraft-<v>-windows-x64-portable.zip` | `windows-latest` |
-| Windows 10+ x86 (32-bit) | `effectcraft-<v>-windows-x86.msi`, `effectcraft-<v>-windows-x86-portable.zip` | `windows-latest` |
-| Windows 11 ARM64 | `effectcraft-<v>-windows-arm64.msi`, `effectcraft-<v>-windows-arm64-portable.zip` | cross-compiled on `windows-latest` |
-| Linux x86_64 | `effectcraft-<v>-linux-x86_64.{AppImage,deb,rpm,tar.gz}` | `ubuntu-22.04` |
-| Linux aarch64 | `effectcraft-<v>-linux-aarch64.{AppImage,deb,rpm,tar.gz}` | `ubuntu-22.04-arm` |
-| Linux riscv64 | `effectcraft-<v>-linux-riscv64.tar.gz` | cross-compiled on `ubuntu-24.04` (CLI smoke-tested under QEMU) |
-| Linux AppImage updates | `effectcraft-<v>-linux-{x86_64,aarch64}.AppImage.zsync` | with the AppImages |
-| Flatpak x86_64, aarch64 | `effectcraft-<v>-linux-{x86_64,aarch64}.flatpak` (the Linux tarball, repackaged) | `ubuntu-24.04`, `ubuntu-24.04-arm` |
-| FreeBSD 14+ x86_64 | `effectcraft-<v>-freebsd-x86_64.tar.gz` | a FreeBSD 14.3 VM on `ubuntu-latest` |
-| Web | `effectcraft-web-<v>.zip` (a static site; see [web.md](web.md)) | `ubuntu-latest` |
+| macOS 11+ (universal: Apple silicon and Intel) | `effectwaraq-<v>-macos-universal.dmg`, `effectwaraq-cli-<v>-macos-universal.zip` | `macos-15` |
+| Windows 10+ x64 | `effectwaraq-<v>-windows-x64.msi`, `effectwaraq-<v>-windows-x64-portable.zip` | `windows-latest` |
+| Windows 10+ x86 (32-bit) | `effectwaraq-<v>-windows-x86.msi`, `effectwaraq-<v>-windows-x86-portable.zip` | `windows-latest` |
+| Windows 11 ARM64 | `effectwaraq-<v>-windows-arm64.msi`, `effectwaraq-<v>-windows-arm64-portable.zip` | cross-compiled on `windows-latest` |
+| Linux x86_64 | `effectwaraq-<v>-linux-x86_64.{AppImage,deb,rpm,tar.gz}` | `ubuntu-22.04` |
+| Linux aarch64 | `effectwaraq-<v>-linux-aarch64.{AppImage,deb,rpm,tar.gz}` | `ubuntu-22.04-arm` |
+| Linux riscv64 | `effectwaraq-<v>-linux-riscv64.tar.gz` | cross-compiled on `ubuntu-24.04` (CLI smoke-tested under QEMU) |
+| Linux AppImage updates | `effectwaraq-<v>-linux-{x86_64,aarch64}.AppImage.zsync` | with the AppImages |
+| Flatpak x86_64, aarch64 | `effectwaraq-<v>-linux-{x86_64,aarch64}.flatpak` (the Linux tarball, repackaged) | `ubuntu-24.04`, `ubuntu-24.04-arm` |
+| FreeBSD 14+ x86_64 | `effectwaraq-<v>-freebsd-x86_64.tar.gz` | a FreeBSD 14.3 VM on `ubuntu-latest` |
+| Web | `effectwaraq-web-<v>.zip` (a static site; see [web.md](web.md)) | `ubuntu-latest` |
 
 The ARM64 MSI is installed and run on ARM64 hardware by
 [`windows-arm64.yml`](../.github/workflows/windows-arm64.yml).
@@ -104,14 +104,14 @@ that with stub binaries ([`test-msi.ps1`](../packaging/windows/test-msi.ps1)): a
 an upgrade that keeps it, a repair, uninstall, and the all-users default folder (`Program Files\Waraq\EffectWaraq`). The wizard pages
 themselves are checked by hand.
 
-The portable zip ships [`portable.txt`](../packaging/windows/portable.txt) beside `effectcraft.exe`.
+The portable zip ships [`portable.txt`](../packaging/windows/portable.txt) beside `effectwaraq.exe`.
 That marker (or an `EffectWaraq.portable` file) switches on portable mode: the settings folder
 (preferences, shortcuts, recovery files, logs, plug-ins) becomes `EffectWaraqData\` next to the
 exe instead of `%APPDATA%\EffectWaraq`. If that folder isn't writable the app logs a warning and
 uses `%APPDATA%`. The MSI has no marker. The logic is in `crates/host/src/app_dirs.rs` and works
-the same on macOS and Linux; `EFFECTCRAFT_CONFIG_DIR` still wins over it.
+the same on macOS and Linux; `EFFECTWARAQ_CONFIG_DIR` still wins over it.
 
-Every binary reports its version: `effectcraft --version`, `effectwaraq-cli --version` and
+Every binary reports its version: `effectwaraq --version`, `effectwaraq-cli --version` and
 *Help › About EffectWaraq*.
 
 ### Linux: the glibc baseline
@@ -134,16 +134,16 @@ ports.ubuntu.com. It ships the tarball only, needs glibc 2.39 (Ubuntu 24.04+, De
 ### Linux: AppImage updates and Flatpak
 
 Each AppImage embeds update information
-(`gh-releases-zsync|storytold|effectcraft|latest|effectcraft-*-linux-<arch>.AppImage.zsync`), and
+(`gh-releases-zsync|storytold|effectwaraq|latest|effectwaraq-*-linux-<arch>.AppImage.zsync`), and
 the `.zsync` file published beside it lets [AppImageUpdate](https://github.com/AppImageCommunity/AppImageUpdate)
 and AppImageLauncher fetch only the changed blocks from the newest published (non-pre-release)
 version. `package.sh` writes the `.zsync` when `zsyncmake` (the `zsync` package) is installed; the
 workflow checks both.
 
 The `.flatpak` bundles repackage the Linux job's tarball with
-`packaging/linux/flatpak-bundle.sh` and `packaging/linux/flatpak/ai.storyteller.effectcraft.bundle.yml`
+`packaging/linux/flatpak-bundle.sh` and `packaging/linux/flatpak/com.waraqapps.effectwaraq.bundle.yml`
 (no Rust build inside flatpak-builder), then install the bundle and run `effectwaraq-cli --version`
-in the sandbox. `ai.storyteller.effectcraft.yml` is the from-source manifest for Flathub; packaging
+in the sandbox. `com.waraqapps.effectwaraq.yml` is the from-source manifest for Flathub; packaging
 lint keeps the runtime and sandbox permissions of the two identical.
 
 ### FreeBSD
@@ -151,7 +151,7 @@ lint keeps the runtime and sandbox permissions of the two identical.
 GitHub has no FreeBSD runners, so the job builds in a FreeBSD 14.3 VM
 (`vmactions/freebsd-vm`, pinned by commit) with the packages
 [`freebsd.yml`](../.github/workflows/freebsd.yml) uses, and `packaging/freebsd/package.sh` makes a
-`/usr/local`-style tarball: `tar -xzf effectcraft-<v>-freebsd-x86_64.tar.gz --strip-components 1 -C /usr/local`.
+`/usr/local`-style tarball: `tar -xzf effectwaraq-<v>-freebsd-x86_64.tar.gz --strip-components 1 -C /usr/local`.
 
 ## Signing
 

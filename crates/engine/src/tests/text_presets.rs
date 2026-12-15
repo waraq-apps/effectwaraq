@@ -1,9 +1,9 @@
 //! Animation presets that hold text animators (#2530): an animator is saved whole and made again
 //! on the layer it is applied to, with its keys at the playhead.
 
-use effectcraft_keyframe::{Keyframe, Value as KV};
-use effectcraft_project::{LayerId, PropGroup};
-use effectcraft_time::Tick;
+use effectwaraq_keyframe::{Keyframe, Value as KV};
+use effectwaraq_project::{LayerId, PropGroup};
+use effectwaraq_time::Tick;
 use serde_json::{Value, json};
 
 use crate::Session;
@@ -139,7 +139,7 @@ fn one_selected_property_saves_its_whole_animator() {
     let end = saved[0].prop("selectors/rangeSelector/end").unwrap().uid;
     let path = save(&mut s, "one-property", source, &[end]);
     let file: Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
-    assert_eq!(file["effectcraftAnimationPreset"], 4);
+    assert_eq!(file["effectwaraqAnimationPreset"], 4);
     assert_eq!(file["properties"], json!([]));
     assert_eq!(file["textAnimators"].as_array().unwrap().len(), 1);
     let target = new_text(&mut s, "Target");
@@ -323,7 +323,7 @@ fn an_older_preset_updates_animators_and_asks_to_be_saved_again_without_them() {
     let source = new_text(&mut s, "Source");
     fade_on(&mut s, source, "Fade In");
     let path = "text/animators/animator/properties/opacity";
-    let preset = json!({"effectcraftAnimationPreset": 2, "properties": [{"path": path, "value": KV::Scalar(40.0), "keys": []}], "effects": []});
+    let preset = json!({"effectwaraqAnimationPreset": 2, "properties": [{"path": path, "value": KV::Scalar(40.0), "keys": []}], "effects": []});
 
     let r = s.execute("anim.applyPreset", json!({"preset": preset, "layers": [source]})).unwrap();
     assert_eq!(r["applied"], 1, "{r}");
@@ -357,11 +357,11 @@ fn a_format_3_preset_applies_its_animators_and_a_version_1_cineon_gamma() {
     let path = save(&mut s, "format-3", source, &[animator, gamma]);
     let format_4: Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
     let _ = std::fs::remove_file(&path);
-    assert_eq!(format_4["effectcraftAnimationPreset"], 4);
+    assert_eq!(format_4["effectwaraqAnimationPreset"], 4);
     assert_eq!(format_4["textAnimators"].as_array().unwrap().len(), 1);
     assert_eq!(format_4["properties"][0]["cineonVersion"], json!(2.0));
     let mut format_3 = format_4.clone();
-    format_3["effectcraftAnimationPreset"] = json!(3);
+    format_3["effectwaraqAnimationPreset"] = json!(3);
     format_3["properties"][0].as_object_mut().unwrap().remove("cineonVersion");
 
     for (preset, version) in [(format_3, 1.0), (format_4, 2.0)] {
@@ -374,7 +374,7 @@ fn a_format_3_preset_applies_its_animators_and_a_version_1_cineon_gamma() {
         assert_eq!((cineon(&s, target, "gamma").value, cineon(&s, target, "version").value), (KV::Scalar(1.3), KV::Scalar(version)));
     }
 
-    let loose = json!({"effectcraftAnimationPreset": 3, "properties": [{"path": "text/animators/animator/properties/opacity", "value": KV::Scalar(40.0), "keys": []}], "effects": []});
+    let loose = json!({"effectwaraqAnimationPreset": 3, "properties": [{"path": "text/animators/animator/properties/opacity", "value": KV::Scalar(40.0), "keys": []}], "effects": []});
     let fresh = new_text(&mut s, "Fresh");
     let message = s.execute("anim.applyPreset", json!({"preset": loose, "layers": [fresh]})).unwrap_err().to_string();
     assert!(message.contains("nothing in this preset fits the selected layer(s)"), "{message}");
@@ -399,7 +399,7 @@ fn a_bad_preset_changes_nothing() {
         assert_eq!(s.history.undo.len(), steps);
     };
     for list in [json!("not a list"), json!([good, 5]), json!([good, other])] {
-        let preset = json!({"effectcraftAnimationPreset": 3, "textAnimators": list});
+        let preset = json!({"effectwaraqAnimationPreset": 3, "textAnimators": list});
         let r = s.execute("anim.applyPreset", json!({"preset": preset, "layers": [early]}));
         assert!(r.unwrap_err().to_string().contains("bad text animator"));
         unchanged(&s);
@@ -407,7 +407,7 @@ fn a_bad_preset_changes_nothing() {
 
     // The parser refuses a file nested past its limit, before anything walks it.
     let path = preset_path("deep");
-    let deep = format!("{{\"effectcraftAnimationPreset\":3,\"textAnimators\":{}{}}}", "[".repeat(20_000), "]".repeat(20_000));
+    let deep = format!("{{\"effectwaraqAnimationPreset\":3,\"textAnimators\":{}{}}}", "[".repeat(20_000), "]".repeat(20_000));
     std::fs::write(&path, deep).unwrap();
     let r = s.execute("anim.applyPreset", json!({"path": path, "layers": [early]}));
     let _ = std::fs::remove_file(&path);
@@ -428,7 +428,7 @@ fn a_bad_preset_changes_nothing() {
             p.keys = vec![Keyframe::new(Tick(i64::MAX), KV::Scalar(0.0))];
         }
     });
-    let preset = json!({"effectcraftAnimationPreset": 3, "textAnimators": [last]});
+    let preset = json!({"effectwaraqAnimationPreset": 3, "textAnimators": [last]});
     assert!(s.execute("anim.applyPreset", json!({"preset": preset, "layers": [early, late]})).is_err());
     assert_eq!((animators(&s, early), animators(&s, late)), (vec![], vec![]));
     assert_eq!(s.history.undo.len(), steps);

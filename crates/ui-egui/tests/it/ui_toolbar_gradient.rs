@@ -4,10 +4,10 @@
 //! options, a Solid Color swatch the colour picker, Alt-click still steps through the kinds, and
 //! with no such gradient selected the swatch opens the options as before.
 
-use effectcraft_engine::Session;
-use effectcraft_engine::project::{LayerId, PropGroup};
-use effectcraft_ui_egui::state::Tool;
-use effectcraft_ui_egui::{Dialog, EffectcraftApp};
+use effectwaraq_engine::Session;
+use effectwaraq_engine::project::{LayerId, PropGroup};
+use effectwaraq_ui_egui::state::Tool;
+use effectwaraq_ui_egui::{Dialog, EffectwaraqApp};
 use egui::{Event, Modifiers, PointerButton, Pos2, pos2, vec2};
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
@@ -20,7 +20,7 @@ fn colors(g: &PropGroup, paint: &str) -> Option<u64> {
 
 /// A rectangle shape layer (selected unless `select` is false) with `items` added to its
 /// contents, and the toolbar set with `tool` (shape.toolOptions).
-fn setup(items: &[&str], tool: serde_json::Value, select: bool) -> (Harness<'static, EffectcraftApp>, u64) {
+fn setup(items: &[&str], tool: serde_json::Value, select: bool) -> (Harness<'static, EffectwaraqApp>, u64) {
     let mut s = Session::default();
     s.execute("comp.new", json!({"name": "Main", "width": 640, "height": 360, "duration": 4})).unwrap();
     let l = s.execute("layer.newShape", json!({"kind": "rect"})).unwrap()["layer"].as_u64().unwrap();
@@ -39,8 +39,8 @@ fn setup(items: &[&str], tool: serde_json::Value, select: bool) -> (Harness<'sta
     s.state.selected_props.clear();
     let mut h = Harness::builder()
         .with_size(vec2(1600.0, 1000.0))
-        .with_context_setup(effectcraft_ui_egui::framework::install_headless)
-        .build_eframe(|_| EffectcraftApp::new(s));
+        .with_context_setup(effectwaraq_ui_egui::framework::install_headless)
+        .build_eframe(|_| EffectwaraqApp::new(s));
     // With no shape layer selected, Fill / Stroke show while a shape tool is active.
     if !select {
         h.state_mut().ui.tool = Tool::Rectangle;
@@ -49,12 +49,12 @@ fn setup(items: &[&str], tool: serde_json::Value, select: bool) -> (Harness<'sta
     (h, l)
 }
 
-fn center(h: &Harness<'_, EffectcraftApp>, id: &str) -> Pos2 {
+fn center(h: &Harness<'_, EffectwaraqApp>, id: &str) -> Pos2 {
     let r = h.state().auto.find(id).unwrap_or_else(|| panic!("no automation id {id}")).rect;
     pos2(r[0] + r[2] / 2.0, r[1] + r[3] / 2.0)
 }
 
-fn click(h: &mut Harness<'_, EffectcraftApp>, id: &str, modifiers: Modifiers) {
+fn click(h: &mut Harness<'_, EffectwaraqApp>, id: &str, modifiers: Modifiers) {
     let p = center(h, id);
     h.input_mut().events.push(Event::ModifiersChanged(modifiers));
     h.input_mut().events.push(Event::PointerMoved(p));
@@ -67,12 +67,12 @@ fn click(h: &mut Harness<'_, EffectcraftApp>, id: &str, modifiers: Modifiers) {
     h.run_steps(3);
 }
 
-fn layer_colors(h: &Harness<'_, EffectcraftApp>, l: u64, paint: &str) -> u64 {
+fn layer_colors(h: &Harness<'_, EffectwaraqApp>, l: u64, paint: &str) -> u64 {
     colors(&h.state().session.active_comp().unwrap().layer(LayerId(l)).unwrap().props, paint).expect("the gradient")
 }
 
 /// The options popup is open (its kind buttons are in the automation tree).
-fn options_open(h: &Harness<'_, EffectcraftApp>, key: &str) -> bool {
+fn options_open(h: &Harness<'_, EffectwaraqApp>, key: &str) -> bool {
     h.state().auto.find(&format!("header.{key}Options.solid")).is_some()
 }
 

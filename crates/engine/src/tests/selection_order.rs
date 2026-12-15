@@ -104,7 +104,7 @@ fn sequence_layers_follows_the_selection_order() {
 
 fn source_name(s: &Session, layer: u64) -> String {
     let c = s.active_comp().unwrap();
-    let l = c.layer(effectcraft_project::LayerId(layer)).unwrap();
+    let l = c.layer(effectwaraq_project::LayerId(layer)).unwrap();
     // A pasted copy is named after its original (`L3` → `L3 2` or similar); the original's name is its prefix.
     ["L1", "L2", "L3", "L4", "L5", "L6"].iter().find(|n| l.name.starts_with(*n)).map(|n| n.to_string()).unwrap_or_default()
 }

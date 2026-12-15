@@ -1,10 +1,10 @@
-//! File ▸ Import ▸ EffectCraft Project: merge another `.ecproj` (or its XML copy) into the
+//! File ▸ Import ▸ EffectWaraq Project: merge another `.ecproj` (or its XML copy) into the
 //! current project, as After Effects imports an `.aep` into the open project. The imported
 //! items land in a folder named after the file; every id is shifted past the current project's
 //! so nothing collides, and the whole import is one undo step.
 
-use effectcraft_color::Label;
-use effectcraft_project::{ItemId, ItemKind, LayerSource, Project, essential};
+use effectwaraq_color::Label;
+use effectwaraq_project::{ItemId, ItemKind, LayerSource, Project, essential};
 use serde_json::{Value, json};
 
 use super::{CommandSpec, always, bad, str_p};
@@ -12,7 +12,7 @@ use crate::{EngineError, Result, Session, cmd};
 
 const C: &str = "file.importProject";
 
-/// Whether `path` names a project EffectCraft imports as a project (not as footage).
+/// Whether `path` names a project EffectWaraq imports as a project (not as footage).
 pub(crate) fn is_project_path(path: &str) -> bool {
     let lower = path.to_ascii_lowercase();
     lower.ends_with(".ecproj") || lower.ends_with(".ecprojx")
@@ -24,7 +24,7 @@ fn read_project(s: &Session, path: &str) -> Result<(Project, Option<String>)> {
     let text = String::from_utf8(bytes).map_err(|_| bad(C, format!("{path} is not a text project file")))?;
     let text = if crate::xml_project::is_xml(&text) { crate::xml_project::from_xml(&text).map_err(EngineError::Other)? } else { text };
     let project = Project::from_json(&text).map_err(|e| bad(C, format!("{path} is not a project EffectWaraq can open: {e}")))?;
-    Ok((project, effectcraft_project::saved_by(&text)))
+    Ok((project, effectwaraq_project::saved_by(&text)))
 }
 
 /// Footage paths stored in the imported project are resolved against its file
@@ -108,8 +108,8 @@ fn import_project(s: &mut Session, p: &Value) -> Result<Value> {
         log::warn!("channel selection is static: keyframes or expressions dropped on {}", lost.join("; "));
         warnings.push(format!("channel selection can't be animated: kept the first value of {}", lost.join(", ")));
     }
-    if let Some(v) = saved_by.as_deref().filter(|v| effectcraft_project::is_newer_version(v, effectcraft_project::APP_VERSION)) {
-        warnings.push(format!("saved by EffectWaraq {v}, newer than this version ({})", effectcraft_project::APP_VERSION));
+    if let Some(v) = saved_by.as_deref().filter(|v| effectwaraq_project::is_newer_version(v, effectwaraq_project::APP_VERSION)) {
+        warnings.push(format!("saved by EffectWaraq {v}, newer than this version ({})", effectwaraq_project::APP_VERSION));
     }
     if !missing.is_empty() {
         warnings.push(format!("{} footage file{} missing", missing.len(), if missing.len() == 1 { " is" } else { "s are" }));

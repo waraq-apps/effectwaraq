@@ -1,6 +1,6 @@
 use std::sync::atomic::Ordering;
 
-use effectcraft_render::{CancellableFootage, FootageSource};
+use effectwaraq_render::{CancellableFootage, FootageSource};
 
 use super::{EngineError, Image, ItemId, RenderOpts, Renderer, Result, Session, ThumbnailJob, Tick, Value, commands};
 
@@ -74,7 +74,7 @@ impl Session {
         let c = self.project.comp(comp).ok_or(EngineError::NoComp)?;
         let long = c.width.max(c.height).max(1) as f64;
         let scale = if max_side == 0 { 1.0 } else { (max_side as f64 / long).min(1.0) };
-        let img = self.render(comp, t, RenderOpts { scale, backend: effectcraft_render::Backend::Auto, ..Default::default() });
+        let img = self.render(comp, t, RenderOpts { scale, backend: effectwaraq_render::Backend::Auto, ..Default::default() });
         Ok((img.width, img.height, img.to_rgba8_over(c.background)))
     }
 
@@ -88,7 +88,7 @@ impl Session {
         let it = self.project.item(item)?;
         let (footage, closed) = (self.footage.clone(), self.project_closed.clone());
         match &it.kind {
-            effectcraft_project::ItemKind::Comp(c) => {
+            effectwaraq_project::ItemKind::Comp(c) => {
                 let (project, expr, cache) = (self.project.clone(), self.expr.clone(), self.layer_cache.clone());
                 let long = c.width.max(c.height).max(1) as f64;
                 let scale = if max_side == 0 { 1.0 } else { (max_side as f64 / long).min(1.0) };
@@ -116,7 +116,7 @@ impl Session {
                     Some((img.width, img.height, img.to_rgba8_over(bg)))
                 }))
             }
-            effectcraft_project::ItemKind::Footage(f) if f.has_video => {
+            effectwaraq_project::ItemKind::Footage(f) if f.has_video => {
                 let f = f.clone();
                 Some(Box::new(move || {
                     if closed.load(Ordering::SeqCst) {
@@ -131,7 +131,7 @@ impl Session {
                         forget_files(footage.as_ref(), &f);
                         return None;
                     }
-                    let img = effectcraft_render::cineon_frame(src?, &f);
+                    let img = effectwaraq_render::cineon_frame(src?, &f);
                     // Point-sample down to at most `max_side` on the long side (a drawn size one
                     // pixel over it, from rounding, is shrunk by that pixel, not halved).
                     let (long, max) = (u64::from(img.width.max(img.height)), u64::from(max_side.max(1)));
@@ -155,24 +155,24 @@ impl Session {
 
     /// What a Project panel thumbnail of `item` at `t` (longest side `max_side`) shows depends
     /// on, as a key (#3271): a comp's content as the disk cache keys frames
-    /// ([`effectcraft_render::disk_cache::comp_content_key`]), footage's item and settings, the
+    /// ([`effectwaraq_render::disk_cache::comp_content_key`]), footage's item and settings, the
     /// time, the size, the render switches the thumbnail uses and the footage reloads so far.
     /// An edit that doesn't change the picture (a selection, another comp, a marker) keeps it, so
     /// the thumbnail isn't rendered again. `None` for items without pixels.
     pub fn thumbnail_key(&self, item: ItemId, t: Tick, max_side: u32) -> Option<u128> {
-        use effectcraft_render::disk_cache::Hash128;
+        use effectwaraq_render::disk_cache::Hash128;
         let it = self.project.item(item)?;
         let mut h = Hash128::default();
         h.write(b"thumbnail-v1");
         match &it.kind {
-            effectcraft_project::ItemKind::Comp(_) => {
+            effectwaraq_project::ItemKind::Comp(_) => {
                 h.write_u64(1);
-                h.write(&effectcraft_render::disk_cache::comp_content_key(&self.project, item).to_le_bytes());
+                h.write(&effectwaraq_render::disk_cache::comp_content_key(&self.project, item).to_le_bytes());
                 h.write_u64(t.0 as u64);
                 h.write_u64(u64::from(self.prefs.general.switches_affect_nested_comps));
                 h.write_u64(u64::from(self.prefs.three_d.realtime_shadows));
             }
-            effectcraft_project::ItemKind::Footage(f) if f.has_video => {
+            effectwaraq_project::ItemKind::Footage(f) if f.has_video => {
                 h.write_u64(2);
                 h.write_u64(item.0);
                 h.write(format!("{f:?}").as_bytes());
@@ -193,13 +193,13 @@ impl Session {
         let c = self.project.comp(comp).ok_or(EngineError::NoComp)?;
         let long = c.width.max(c.height).max(1) as f64;
         let scale = if max_side == 0 { 1.0 } else { (max_side as f64 / long).min(1.0) };
-        let img = self.render(comp, t, RenderOpts { scale, backend: effectcraft_render::Backend::Auto, ..Default::default() });
+        let img = self.render(comp, t, RenderOpts { scale, backend: effectwaraq_render::Backend::Auto, ..Default::default() });
         Ok((img.width, img.height, img.to_rgba8()))
     }
 
     /// Make the media layer and the layer cache let go of what they decoded from `footage`'s
     /// files (it keys frames by path, so an overwritten file would keep showing its old pixels).
-    pub(crate) fn forget_decoded(&self, footage: &effectcraft_project::Footage) {
+    pub(crate) fn forget_decoded(&self, footage: &effectwaraq_project::Footage) {
         self.footage_reloads.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         forget_files(self.footage.as_ref(), footage);
         self.layer_cache.clear();
@@ -225,12 +225,12 @@ impl Session {
 }
 
 /// What the effects of [`aux_footage`]'s layers read of each file's channels (#3271), by
-/// [`effectcraft_project::Footage::path`], sorted: the union of what each enabled effect reading
-/// them declares ([`effectcraft_effects::aux_needs`]) with its parameters' values (channel
+/// [`effectwaraq_project::Footage::path`], sorted: the union of what each enabled effect reading
+/// them declares ([`effectwaraq_effects::aux_needs`]) with its parameters' values (channel
 /// selection is static, as in After Effects). Several layers of one file add up.
-pub(crate) fn aux_needs(project: &effectcraft_project::Project) -> Vec<(String, effectcraft_raster::channels3d::AuxNeed)> {
-    use effectcraft_project::{GroupKind, ItemKind, LayerSource};
-    use effectcraft_raster::channels3d::AuxNeed;
+pub(crate) fn aux_needs(project: &effectwaraq_project::Project) -> Vec<(String, effectwaraq_raster::channels3d::AuxNeed)> {
+    use effectwaraq_project::{GroupKind, ItemKind, LayerSource};
+    use effectwaraq_raster::channels3d::AuxNeed;
     let mut out: std::collections::BTreeMap<String, AuxNeed> = std::collections::BTreeMap::new();
     for l in project.comps().flat_map(|(_, c)| c.layers.iter()).filter(|l| l.switches.effects) {
         let LayerSource::Footage { item } = &l.source else { continue };
@@ -240,7 +240,7 @@ pub(crate) fn aux_needs(project: &effectcraft_project::Project) -> Vec<(String, 
         }
         for g in l.effects().into_iter().flat_map(|fx| fx.groups()).filter(|g| g.enabled) {
             let GroupKind::Effect { effect } = &g.kind else { continue };
-            if !effectcraft_effects::reads_aux(effect) {
+            if !effectwaraq_effects::reads_aux(effect) {
                 continue;
             }
             // Channel selection is static (as in After Effects): the values say what is read. A
@@ -250,8 +250,8 @@ pub(crate) fn aux_needs(project: &effectcraft_project::Project) -> Vec<(String, 
                 static SAID: std::sync::Once = std::sync::Once::new();
                 SAID.call_once(|| log::warn!("an effect reading footage channels has animated parameters; its channels are read at their static values"));
             }
-            let params = effectcraft_effects::flatten_params(g, &mut |p| p.value.clone());
-            let need = effectcraft_effects::aux_need(effect, &params);
+            let params = effectwaraq_effects::flatten_params(g, &mut |p| p.value.clone());
+            let need = effectwaraq_effects::aux_need(effect, &params);
             let merged = match out.remove(&f.path) {
                 Some(e) => e.union(need),
                 None => need,
@@ -262,19 +262,19 @@ pub(crate) fn aux_needs(project: &effectcraft_project::Project) -> Vec<(String, 
     out.into_iter().collect()
 }
 
-/// The files (each footage item's [`effectcraft_project::Footage::path`], sorted, once each) of
+/// The files (each footage item's [`effectwaraq_project::Footage::path`], sorted, once each) of
 /// the footage layers that have an enabled effect reading their channels
-/// ([`effectcraft_effects::reads_aux`]), with the layer's Effects switch on. Several items can
+/// ([`effectwaraq_effects::reads_aux`]), with the layer's Effects switch on. Several items can
 /// use one file: it stays in while any of them is read.
-pub(crate) fn aux_footage(project: &effectcraft_project::Project) -> Vec<String> {
-    use effectcraft_project::{GroupKind, ItemKind, LayerSource};
+pub(crate) fn aux_footage(project: &effectwaraq_project::Project) -> Vec<String> {
+    use effectwaraq_project::{GroupKind, ItemKind, LayerSource};
     let mut paths: Vec<String> = project
         .comps()
         .flat_map(|(_, c)| c.layers.iter())
         .filter(|l| l.switches.effects)
         .filter(|l| {
             l.effects()
-                .is_some_and(|fx| fx.groups().any(|g| g.enabled && matches!(&g.kind, GroupKind::Effect { effect } if effectcraft_effects::reads_aux(effect))))
+                .is_some_and(|fx| fx.groups().any(|g| g.enabled && matches!(&g.kind, GroupKind::Effect { effect } if effectwaraq_effects::reads_aux(effect))))
         })
         .filter_map(|l| match &l.source {
             LayerSource::Footage { item } => match &project.item(*item)?.kind {
@@ -290,17 +290,17 @@ pub(crate) fn aux_footage(project: &effectcraft_project::Project) -> Vec<String>
 }
 
 /// Make `src` let go of what it decoded from `footage`'s files (its file, or a sequence's).
-pub(crate) fn forget_files(src: &dyn FootageSource, footage: &effectcraft_project::Footage) {
+pub(crate) fn forget_files(src: &dyn FootageSource, footage: &effectwaraq_project::Footage) {
     for p in std::iter::once(&footage.path).chain(&footage.sequence) {
         src.forget(p);
     }
 }
 
 /// Every footage `project` shows: its footage items and the proxies of its items.
-pub(crate) fn project_footage(project: &effectcraft_project::Project) -> impl Iterator<Item = &effectcraft_project::Footage> {
+pub(crate) fn project_footage(project: &effectwaraq_project::Project) -> impl Iterator<Item = &effectwaraq_project::Footage> {
     project.items.values().flat_map(|it| {
         let own = match &it.kind {
-            effectcraft_project::ItemKind::Footage(f) => Some(f),
+            effectwaraq_project::ItemKind::Footage(f) => Some(f),
             _ => None,
         };
         own.into_iter().chain(it.proxy.as_deref().map(|px| &px.footage))

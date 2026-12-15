@@ -1,9 +1,9 @@
 //! The Environment light through the app's GPU compositor (egui_kittest with wgpu): adding one
 //! visibly changes the viewer's GPU frames (#2436). Skips without a GPU adapter (CI).
 
-use effectcraft_engine::Session;
-use effectcraft_engine::project::Renderer;
-use effectcraft_ui_egui::EffectcraftApp;
+use effectwaraq_engine::Session;
+use effectwaraq_engine::project::Renderer;
+use effectwaraq_ui_egui::EffectwaraqApp;
 use egui_kittest::Harness;
 use serde_json::json;
 
@@ -16,11 +16,11 @@ use crate::ui_gpu::wait_for_compositor;
 #[test]
 fn environment_light_lights_the_scene_on_the_gpu() {
     let _device = crate::gpu_test::lock();
-    let Some(probe) = effectcraft_gpu::Gpu::headless() else {
+    let Some(probe) = effectwaraq_gpu::Gpu::headless() else {
         eprintln!("no GPU adapter: skipping");
         return;
     };
-    let adapter = effectcraft_engine::render::Accelerator::name(&probe);
+    let adapter = effectwaraq_engine::render::Accelerator::name(&probe);
     eprintln!("headless compositor adapter: {adapter}");
     let gl = adapter.ends_with("(Gl)");
     drop(probe);
@@ -28,8 +28,8 @@ fn environment_light_lights_the_scene_on_the_gpu() {
         .with_size(egui::vec2(1400.0, 900.0))
         .with_pixels_per_point(1.0)
         .wgpu_setup(same_adapter(adapter))
-        .with_context_setup(effectcraft_ui_egui::framework::install_headless)
-        .build_eframe(|_| EffectcraftApp::new(Session::default()));
+        .with_context_setup(effectwaraq_ui_egui::framework::install_headless)
+        .build_eframe(|_| EffectwaraqApp::new(Session::default()));
     // The project opens once the compositor (built on a worker thread) is attached, so the
     // frames compared below are GPU frames, not ones the CPU composited meanwhile (see ui_gpu.rs).
     wait_for_compositor(&mut h);

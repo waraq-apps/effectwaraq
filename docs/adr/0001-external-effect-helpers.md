@@ -2,12 +2,12 @@
 
 - Status: proposed
 - Date: 2026-10-11
-- Context: review of storytold/effectcraft#508 (an in-process OpenFX host)
+- Context: review of waraq-apps/effectwaraq#508 (an in-process OpenFX host)
 
 ## Context
 
 People want to use effects that already exist as native plug-ins: OpenFX suites (Sapphire,
-ReelSmart Motion Blur, Twixtor, ...) and, later, other native formats. storytold/effectcraft#508
+ReelSmart Motion Blur, Twixtor, ...) and, later, other native formats. waraq-apps/effectwaraq#508
 hosted OpenFX in-process. That needs `unsafe` to call a C ABI and runs closed-source native
 code in EffectWaraq's own process, which conflicts with two non-negotiables:
 
@@ -21,7 +21,7 @@ code in EffectWaraq's own process, which conflicts with two non-negotiables:
 EffectWaraq never loads native plug-in code into its own process. Native effects are served by
 **external effect helpers**: separate programs that EffectWaraq starts as child processes and
 talks to over a small, versioned protocol. The core gains one generic, safe-Rust crate,
-`effectcraft-helper-host` (L3); format-specific hosts (OpenFX, ...) live in helper programs
+`effectwaraq-helper-host` (L3); format-specific hosts (OpenFX, ...) live in helper programs
 that are built, released and installed separately.
 
 - **Crash containment.** The process boundary contains everything a helper does. A helper
@@ -40,7 +40,7 @@ that are built, released and installed separately.
   while rendering; nested renders through the same helper are supported.
 - **Discovery.** EffectWaraq looks in `helpers/` next to the executable (and
   `Contents/Helpers` in a macOS bundle), `helpers/` in the settings folder, and
-  `EFFECTCRAFT_HELPER_PATH`. Helper programs are named `effectcraft-helper-*`.
+  `EFFECTWARAQ_HELPER_PATH`. Helper programs are named `effectwaraq-helper-*`.
 - **Security.** Helpers are local programs the user installed, just like the plug-ins they host.
   EffectWaraq runs only programs from those locations, passes them nothing beyond the protocol
   (no network, no project files), and runs no helper on the web build.

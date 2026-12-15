@@ -57,7 +57,7 @@ impl Session {
         if self.config.is_none() || cfg!(target_arch = "wasm32") {
             return None;
         }
-        let base = effectcraft_render::disk_cache::default_folder();
+        let base = effectwaraq_render::disk_cache::default_folder();
         Some(base.parent().map(|p| p.join(name)).unwrap_or_else(|| base.join(name)))
     }
 
@@ -68,7 +68,7 @@ impl Session {
 
     /// Settings ▸ Disk ▸ Localize Network Footage (#3271): the local copies' folder and size
     /// limit, `None` when off (or there is no folder for them).
-    pub fn localize_settings(&self) -> Option<effectcraft_render::LocalizeConfig> {
+    pub fn localize_settings(&self) -> Option<effectwaraq_render::LocalizeConfig> {
         let d = &self.prefs.disk;
         if !d.localize_footage || cfg!(target_arch = "wasm32") {
             return None;
@@ -82,7 +82,7 @@ impl Session {
             self.cache_folder(&d.localize_folder, "Local Footage Copies")?
         };
         let space_of = folder.clone();
-        Some(effectcraft_render::LocalizeConfig {
+        Some(effectwaraq_render::LocalizeConfig {
             folder,
             max_bytes: u64::from(d.localize_max_gb.max(1)) << 30,
             network: network_locations(&d.network_footage_locations),
@@ -98,7 +98,7 @@ impl Session {
     }
 
     /// What the footage localizer is doing, for Settings ▸ Disk (`None`: off).
-    pub fn localize_status(&self) -> Option<effectcraft_render::LocalizeReport> {
+    pub fn localize_status(&self) -> Option<effectwaraq_render::LocalizeReport> {
         self.footage.localize_status()
     }
 
@@ -119,14 +119,14 @@ impl Session {
         let caps = b.caps(cfg!(target_arch = "wasm32"));
         self.layer_cache.set_budget(caps.layer);
         self.footage.set_cache_budget(self.footage_cap.map_or(caps.footage, |cap| cap.min(caps.footage)));
-        let accountant = effectcraft_render::memory::Accountant::global();
-        let layers: std::sync::Arc<dyn effectcraft_render::memory::MemoryHolder> = self.layer_cache.clone();
+        let accountant = effectwaraq_render::memory::Accountant::global();
+        let layers: std::sync::Arc<dyn effectwaraq_render::memory::MemoryHolder> = self.layer_cache.clone();
         accountant.register(&layers);
         accountant.set_budget(b.bytes);
         // (what one file's decoded planes may take follows it once the RAM is read, at least the
         // fixed limit; until then the host's reader asks when a request is over that, #3749)
         if b.installed.is_some() {
-            effectcraft_render::memory::set_decode_limit(Some(b.bytes));
+            effectwaraq_render::memory::set_decode_limit(Some(b.bytes));
         }
         // The process's measured memory as well (#3301: memory nobody accounts for, such as GPU
         // staging, effect buffers and the allocator's fragmentation): over the purge limit the
@@ -175,7 +175,7 @@ impl Session {
         let after = self.memory_budget();
         // (the process's memory is checked with each balance; a reading now and then also
         // when the caches don't grow)
-        effectcraft_render::memory::Accountant::global().balance();
+        effectwaraq_render::memory::Accountant::global().balance();
         if after != before {
             self.apply_cache_budgets();
             // Frontends re-apply their preview cache budget.
@@ -204,7 +204,7 @@ impl Session {
     /// and attach it to the layer cache. Without a folder setting the platform cache folder is
     /// used, but only by frontends with a settings store (headless sessions stay off disk).
     pub fn configure_disk_cache(&mut self) {
-        use effectcraft_render::disk_cache::{DiskCache, default_folder};
+        use effectwaraq_render::disk_cache::{DiskCache, default_folder};
         let d = &self.prefs.disk;
         let folder = if d.disk_cache_folder.trim().is_empty() {
             (self.config.is_some() && !cfg!(target_arch = "wasm32")).then(default_folder)
@@ -261,12 +261,12 @@ impl Session {
         // Decoded footage channels (OpenEXR planes) persist there too (#3271).
         self.footage.set_disk_cache(Some(dc.clone()));
         // Its write queue counts in the common memory budget.
-        let queue: std::sync::Arc<dyn effectcraft_render::memory::MemoryHolder> = dc.clone();
-        effectcraft_render::memory::Accountant::global().register(&queue);
+        let queue: std::sync::Arc<dyn effectwaraq_render::memory::MemoryHolder> = dc.clone();
+        effectwaraq_render::memory::Accountant::global().register(&queue);
         // Roto Brush / Object Matte segmentations persist there too (held weakly: switching the
         // disk cache off drops it).
-        let store: std::sync::Arc<dyn effectcraft_effects::roto::SegStore> = dc.clone();
-        effectcraft_effects::roto::set_seg_store(Some(std::sync::Arc::downgrade(&store)));
+        let store: std::sync::Arc<dyn effectwaraq_effects::roto::SegStore> = dc.clone();
+        effectwaraq_effects::roto::set_seg_store(Some(std::sync::Arc::downgrade(&store)));
         self.disk_cache = Some(dc);
     }
 

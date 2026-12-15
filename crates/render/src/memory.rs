@@ -693,10 +693,10 @@ mod tests {
     /// asked for again after the accountant let it go counts as a refill.
     #[test]
     fn the_layer_cache_is_trimmed_and_tells_refills() {
-        use effectcraft_effects::Buf;
-        use effectcraft_raster::Image;
+        use effectwaraq_effects::Buf;
+        use effectwaraq_raster::Image;
         let cache = Arc::new(crate::cache::LayerCache::new(1 << 30));
-        let one = 8 * 8 * std::mem::size_of::<effectcraft_raster::Px>();
+        let one = 8 * 8 * std::mem::size_of::<effectwaraq_raster::Px>();
         for k in 0..4u64 {
             cache.insert(k, Arc::new(Buf { img: Image::new(8, 8), offset: [0.0; 2], scale: 1.0 }), Default::default());
         }
@@ -716,8 +716,8 @@ mod tests {
     /// layer cache keeps its buffers ordered by use instead of looking for the oldest).
     #[test]
     fn halving_a_full_budget_is_quick() {
-        use effectcraft_effects::Buf;
-        use effectcraft_raster::Image;
+        use effectwaraq_effects::Buf;
+        use effectwaraq_raster::Image;
         let cache = Arc::new(crate::cache::LayerCache::new(1 << 40));
         for k in 0..5000u64 {
             cache.insert(k, Arc::new(Buf { img: Image::new(8, 8), offset: [0.0; 2], scale: 1.0 }), Default::default());

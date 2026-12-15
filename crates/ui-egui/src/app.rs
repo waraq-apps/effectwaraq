@@ -4,7 +4,7 @@ use super::state::{FrameWindow, PlaybackPass, ShotTarget};
 use super::*;
 
 /// How long one tick runs control requests before the window paints again
-/// ([`EffectcraftApp::control_budget`]): a tenth of a second, so a script's quick requests run
+/// ([`EffectwaraqApp::control_budget`]): a tenth of a second, so a script's quick requests run
 /// in one tick and a backlog of slow ones still lets the window answer.
 const CONTROL_BUDGET: std::time::Duration = std::time::Duration::from_millis(100);
 
@@ -24,14 +24,14 @@ pub use gpu::{GPU_PREPARING, GpuBuild};
 #[cfg(test)]
 pub(crate) use screenshot::{MAX_PENDING_SHOTS, SCREENSHOT_SETTLE_PASSES, SCREENSHOT_SETTLE_S, SCREENSHOT_TIMEOUT_S};
 
-impl EffectcraftApp {
+impl EffectwaraqApp {
     /// Whether the interface is in Arabic (the licence screens follow it).
     #[must_use]
     pub fn arabic_ui(&self) -> bool {
         crate::i18n::arabic(self)
     }
 
-    /// The window title as of the last tick (`EffectCraft - <project>`, ` *` while modified). The
+    /// The window title as of the last tick (`EffectWaraq - <project>`, ` *` while modified). The
     /// app sends it as `ViewportCommand::Title`, which eframe on the web ignores: that host writes
     /// it to `document.title`.
     pub fn window_title(&self) -> &str {
@@ -47,7 +47,7 @@ impl EffectcraftApp {
         session.script_ui.answers_file_dialogs = true;
         let mut ui = UiState::default();
         let workspace_store = workspace_state::WorkspaceStore::load(session.config.as_deref(), &mut ui);
-        EffectcraftApp {
+        EffectwaraqApp {
             session,
             ui,
             workspace_store,
@@ -122,7 +122,7 @@ impl EffectcraftApp {
             project_watcher: None,
             project_reload_pending: None,
             lut_watcher: None,
-            lut_generation: effectcraft_engine::lut_reload::generation(),
+            lut_generation: effectwaraq_engine::lut_reload::generation(),
             purges: 0,
             device_lost_close: None,
             dialog_answers: std::sync::mpsc::channel(),
@@ -153,7 +153,7 @@ impl EffectcraftApp {
             template_thumbs: Default::default(),
             template_list: None,
             updates_rt: updates_ui::Runtime::default(),
-            framework_dialogs: craft_ui::dialog::DialogHost::new(),
+            framework_dialogs: waraq_ui::dialog::DialogHost::new(),
             framework_host: crate::framework::host(),
         }
         .with_ui_commands()
@@ -163,7 +163,7 @@ impl EffectcraftApp {
     fn with_ui_commands(mut self) -> Self {
         let cmds = menus::UI_COMMANDS
             .iter()
-            .map(|c| effectcraft_engine::shortcuts::UiCommand { id: c.id.into(), label: c.label.into(), shortcut: c.shortcut.map(str::to_string), scope: None })
+            .map(|c| effectwaraq_engine::shortcuts::UiCommand { id: c.id.into(), label: c.label.into(), shortcut: c.shortcut.map(str::to_string), scope: None })
             .collect();
         self.session.set_ui_commands(cmds);
         self
@@ -174,7 +174,7 @@ impl EffectcraftApp {
         self
     }
 
-    /// Lets agents into this window while the ArtCraft Launcher's switch names EffectCraft.
+    /// Lets agents into this window while the Waraq Hub's switch names EffectWaraq.
     #[cfg(not(target_arch = "wasm32"))]
     pub fn with_agents(mut self, agents: crate::agents::Agents) -> Self {
         self.agents = Some(agents);
@@ -188,7 +188,7 @@ impl EffectcraftApp {
     }
 }
 
-impl eframe::App for EffectcraftApp {
+impl eframe::App for EffectwaraqApp {
     fn on_exit(&mut self) {
         // The frame workers must be off the GPU before `main` returns (see `Frames::shutdown`).
         #[cfg(not(target_arch = "wasm32"))]

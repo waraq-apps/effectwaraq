@@ -1,4 +1,4 @@
-//! Placeholders: an effect with no EffectCraft counterpart (a third-party plug-in, a pseudo effect
+//! Placeholders: an effect with no EffectWaraq counterpart (a third-party plug-in, a pseudo effect
 //! of expression controls) arrives as an effect group that renders nothing, as a missing plug-in
 //! does. Its effect id is the After Effects match name, so Find Missing Effects lists it. It holds
 //! the effect's parameters, flat and named as in After Effects, each with its value, keys and
@@ -6,7 +6,7 @@
 //! still reported, once per match name.
 //!
 //! The values keep After Effects' units, the ones its expressions read: sliders and angles as
-//! stored, points in layer pixels, colours RGBA 0..1, checkboxes on / off, popups as EffectCraft's
+//! stored, points in layer pixels, colours RGBA 0..1, checkboxes on / off, popups as EffectWaraq's
 //! 0-based items over the file's items in order (expressions read them 1-based, as After Effects
 //! does). Layer parameters name their layer (their keys and expression are reported). Paths and
 //! arbitrary data are not kept (reported when they hold something).
@@ -16,9 +16,9 @@
 //! could otherwise ask for very many properties. Once
 //! the budget is spent, later effects without a counterpart are reported without a placeholder.
 
-use effectcraft_keyframe::Value;
-use effectcraft_project::build::Ids;
-use effectcraft_project::{GroupKind, Node, ParamUi, PropGroup, Property};
+use effectwaraq_keyframe::Value;
+use effectwaraq_project::build::Ids;
+use effectwaraq_project::{GroupKind, Node, ParamUi, PropGroup, Property};
 
 use crate::import::effects::{LayerCtx, ParamOut, PendingLayerRef, carries_nothing, convert, import_layer_ref, param_label};
 use crate::import::props::{Kind, import_expression, import_keys};

@@ -17,7 +17,7 @@ repository, attached to a GitHub release.
    shows every field; [`schema.json`](schema.json) is the exact format. To publish a new version,
    add a release to your package's `versions` rather than editing an old one.
 3. Check it locally: `scripts/validate.sh` (needs bash, jq, curl, sha256sum and Node; set
-   `EFFECTCRAFT_CLI` to an `effectwaraq-cli` build to also install it with the real loader).
+   `EFFECTWARAQ_CLI` to an `effectwaraq-cli` build to also install it with the real loader).
 4. Open a pull request. CI runs the same script; a maintainer reviews the rest.
 
 ## Review checklist (maintainers)
@@ -43,8 +43,8 @@ and loads the package. Before merging, also check:
 
 The template lives in EffectWaraq at `examples/plugin-catalog/`.
 
-1. Create the empty public repository `storytold/effectcraft-plugins` (branch `main`, so the app's
-   catalog URL `https://raw.githubusercontent.com/storytold/effectcraft-plugins/main/index.json`
+1. Create the empty public repository `waraq-apps/effectwaraq-plugins` (branch `main`, so the app's
+   catalog URL `https://raw.githubusercontent.com/waraq-apps/effectwaraq-plugins/main/index.json`
    resolves).
 2. Copy `README.md`, `index.json`, `example-entry.json`, `schema.json` and `scripts/` to its root,
    and `validate.yml` to `.github/workflows/validate.yml`.

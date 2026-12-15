@@ -4,10 +4,10 @@
 //! Original group (Amount, the colour-matching and mask-layer matte that says where the
 //! original comes back).
 
-use effectcraft_color::{luminance, rgb_to_hsl};
-use effectcraft_keyframe::Value;
-use effectcraft_project::ParamUi;
-use effectcraft_raster::Image;
+use effectwaraq_color::{luminance, rgb_to_hsl};
+use effectwaraq_keyframe::Value;
+use effectwaraq_project::ParamUi;
+use effectwaraq_raster::Image;
 use rayon::prelude::*;
 
 use crate::util::{Plane, fit_buffer, fit_layer, gauss_plane, lerp4, smoothstep, unpremul};
@@ -342,8 +342,8 @@ mod tests {
     use super::*;
     use crate::migrate::upgrade_instance;
     use crate::{EffectEnv, EffectHost, LayerPixels, Params, find, flatten_params, instantiate};
-    use effectcraft_project::build::Ids;
-    use effectcraft_project::{Node, PropGroup};
+    use effectwaraq_project::build::Ids;
+    use effectwaraq_project::{Node, PropGroup};
 
     /// Effect Controls outline of an instance: shown properties and groups (`name/`), two spaces
     /// per nesting level.
@@ -673,7 +673,7 @@ mod tests {
         let chroma = run("ec.noise.removegrain", &[nr.clone(), ("fineTuning/chromaSuppression", num(1.0))], img.clone(), 0.0, env);
         let chroma_var = |im: &Image| {
             let n = im.data.len() as f32;
-            im.data.iter().map(|p| (p[0] - effectcraft_color::luminance(p[0], p[1], p[2])).powi(2)).sum::<f32>() / n
+            im.data.iter().map(|p| (p[0] - effectwaraq_color::luminance(p[0], p[1], p[2])).powi(2)).sum::<f32>() / n
         };
         assert!(chroma_var(&chroma) < chroma_var(&base) * 0.8, "{} vs {}", chroma_var(&chroma), chroma_var(&base));
         // Noise Size Bias widens (or narrows) the filter.

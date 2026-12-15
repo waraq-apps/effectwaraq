@@ -11,14 +11,14 @@
 //! - surface items (Front, Bevel, Side, Back) colour those surfaces of the Advanced 3D
 //!   extrusion of every paint in their group and its nested groups (the innermost wins).
 
-use effectcraft_color::{BlendMode, blend_pixel};
-use effectcraft_effects::Buf;
-use effectcraft_geom::{Mat3, vec2};
-use effectcraft_keyframe::{Gradient, Value};
-use effectcraft_path::{BezPath, Cap, FillRule, Join, StrokeStyle, ops, varstroke};
-use effectcraft_project::{Layer, Node, PropGroup};
-use effectcraft_raster::{Image, Mask};
-use effectcraft_text::selectors::{self, Wiggly};
+use effectwaraq_color::{BlendMode, blend_pixel};
+use effectwaraq_effects::Buf;
+use effectwaraq_geom::{Mat3, vec2};
+use effectwaraq_keyframe::{Gradient, Value};
+use effectwaraq_path::{BezPath, Cap, FillRule, Join, StrokeStyle, ops, varstroke};
+use effectwaraq_project::{Layer, Node, PropGroup};
+use effectwaraq_raster::{Image, Mask};
+use effectwaraq_text::selectors::{self, Wiggly};
 use rayon::prelude::*;
 use std::collections::{HashMap, HashSet};
 
@@ -77,12 +77,12 @@ fn push_paint(draws: &mut Vec<Draw>, draw: Draw, above: bool) {
     }
 }
 
-/// Straight RGB colours of an extrusion's surfaces, by [`effectcraft_model::extrude::Surface`]
+/// Straight RGB colours of an extrusion's surfaces, by [`effectwaraq_model::extrude::Surface`]
 /// index (Front, Bevel, Side, Back); `None` keeps the paint's colour.
 pub type SurfaceColors = [Option<[f32; 3]>; 4];
 
 fn mat_path(path: &BezPath, m: &Mat3) -> BezPath {
-    effectcraft_path::transform(std::slice::from_ref(path), m).pop().unwrap_or_default()
+    effectwaraq_path::transform(std::slice::from_ref(path), m).pop().unwrap_or_default()
 }
 
 fn group_matrix(ctx: &EvalCtx, layer: &Layer, tr: &PropGroup) -> (Mat3, f32) {
@@ -135,7 +135,7 @@ fn stroke_style(ctx: &EvalCtx, layer: &Layer, g: &PropGroup) -> StrokeStyle {
         }
         let mut pat = vec![dash, if gap > 0.0 { gap } else { dash }];
         // Dash 2 / Gap 2, Dash 3 / Gap 3 (added with the Dashes "+" button).
-        for (dm, gm) in effectcraft_project::build::EXTRA_DASHES {
+        for (dm, gm) in effectwaraq_project::build::EXTRA_DASHES {
             if d.get(dm).is_none() {
                 break;
             }
@@ -282,7 +282,7 @@ fn collect_in(ctx: &EvalCtx, layer: &Layer, contents: &PropGroup, arena: &mut Ve
                 let size = ctx.v2(layer, g, "size", [100.0; 2]);
                 let pos = ctx.v2(layer, g, "position", [0.0; 2]);
                 let p = if ctx.b(layer, g, "perCorner") {
-                    effectcraft_path::rect_radii(
+                    effectwaraq_path::rect_radii(
                         size,
                         pos,
                         [
@@ -293,18 +293,18 @@ fn collect_in(ctx: &EvalCtx, layer: &Layer, contents: &PropGroup, arena: &mut Ve
                         ],
                     )
                 } else {
-                    effectcraft_path::rect(size, pos, ctx.f(layer, g, "roundness", 0.0))
+                    effectwaraq_path::rect(size, pos, ctx.f(layer, g, "roundness", 0.0))
                 };
                 push_shape(ctx, layer, g, p, arena, &mut live);
             }
             "ellipse" => {
                 let size = ctx.v2(layer, g, "size", [100.0; 2]);
                 let pos = ctx.v2(layer, g, "position", [0.0; 2]);
-                push_shape(ctx, layer, g, effectcraft_path::ellipse(size, pos), arena, &mut live);
+                push_shape(ctx, layer, g, effectwaraq_path::ellipse(size, pos), arena, &mut live);
             }
             "star" => {
                 let star = ctx.e(layer, g, "type") == 0;
-                let p = effectcraft_path::polystar(effectcraft_path::Polystar {
+                let p = effectwaraq_path::polystar(effectwaraq_path::Polystar {
                     star,
                     points: ctx.f(layer, g, "points", 5.0),
                     pos: ctx.v2(layer, g, "position", [0.0; 2]),
@@ -318,7 +318,7 @@ fn collect_in(ctx: &EvalCtx, layer: &Layer, contents: &PropGroup, arena: &mut Ve
             }
             "path" => {
                 if let Some(Value::Path(p)) = ctx.group_value(layer, g, "path") {
-                    push_shape(ctx, layer, g, effectcraft_path::to_kurbo(&p), arena, &mut live);
+                    push_shape(ctx, layer, g, effectwaraq_path::to_kurbo(&p), arena, &mut live);
                 }
             }
             "fill" => {
@@ -437,7 +437,7 @@ fn collect_in(ctx: &EvalCtx, layer: &Layer, contents: &PropGroup, arena: &mut Ve
                 // or in the groups above it, so none of them renders (#2175). A Merge Paths saved
                 // before that (Keep Group Paint on, or no such property) keeps the paint inside the
                 // groups above it, so saved artwork renders as it did (#1174).
-                let keep_groups = ctx.group_value(layer, g, effectcraft_project::build::MERGE_KEEP_GROUP_PAINT).is_none_or(|v| v.as_bool());
+                let keep_groups = ctx.group_value(layer, g, effectwaraq_project::build::MERGE_KEEP_GROUP_PAINT).is_none_or(|v| v.as_bool());
                 if keep_groups {
                     draws.retain(|d| !d.local);
                 } else {
@@ -524,7 +524,7 @@ fn collect_in(ctx: &EvalCtx, layer: &Layer, contents: &PropGroup, arena: &mut Ve
                 }
             }
             m => {
-                if let Some(i) = effectcraft_project::build::SHAPE_SURFACES.iter().position(|(s, _)| *s == m)
+                if let Some(i) = effectwaraq_project::build::SHAPE_SURFACES.iter().position(|(s, _)| *s == m)
                     && g.get("color").is_some()
                     && let Some(slot) = surfaces.get_mut(i)
                 {
@@ -649,19 +649,19 @@ fn draw_coverage(d: &Draw, paths: &[BezPath], m: &Mat3, r: PxRect) -> Mask {
         // Strokes scale with their group transform.
         let mut st = style.clone();
         st.width *= d.xf.mean_scale();
-        effectcraft_path::stroke_coverage(paths, &st, &sub, r.w, r.h)
+        effectwaraq_path::stroke_coverage(paths, &st, &sub, r.w, r.h)
     };
     match &d.paint {
-        Paint::Fill { rule, .. } => effectcraft_path::fill_coverage(paths, &sub, r.w, r.h, *rule),
+        Paint::Fill { rule, .. } => effectwaraq_path::fill_coverage(paths, &sub, r.w, r.h, *rule),
         Paint::Stroke { style, .. } => stroke(style),
         Paint::Gradient { stroke: Some(style), .. } => stroke(style),
-        Paint::Gradient { rule, .. } => effectcraft_path::fill_coverage(paths, &sub, r.w, r.h, *rule),
+        Paint::Gradient { rule, .. } => effectwaraq_path::fill_coverage(paths, &sub, r.w, r.h, *rule),
     }
 }
 
 /// Local-space bounds of what a draw can touch (stroke width, miters and anti-aliasing included).
 fn draw_bounds(d: &Draw, paths: &[BezPath]) -> Option<kurbo::Rect> {
-    let b = effectcraft_path::bounds(paths)?;
+    let b = effectwaraq_path::bounds(paths)?;
     let stroke = match &d.paint {
         Paint::Stroke { style, .. } => Some(style),
         Paint::Gradient { stroke: Some(style), .. } => Some(style),
@@ -690,7 +690,7 @@ fn stroke_reach(style: &StrokeStyle, paths: &[BezPath]) -> f64 {
 /// extents): the path bounds, plus half the stroke width for strokes. No anti-aliasing or miter
 /// padding, so snapping and Align put edges exactly together (#352).
 fn visual_bounds(d: &Draw, paths: &[BezPath]) -> Option<kurbo::Rect> {
-    let b = effectcraft_path::bounds(paths)?;
+    let b = effectwaraq_path::bounds(paths)?;
     let stroke = match &d.paint {
         Paint::Stroke { style, .. } => Some(style),
         Paint::Gradient { stroke: Some(style), .. } => Some(style),
@@ -801,8 +801,8 @@ pub fn extrusion_outlines(ctx: &EvalCtx, layer: &Layer, contents: &PropGroup) ->
 
 /// The filled region a stroke covers: its outline with self-overlaps resolved (non-zero).
 pub fn stroke_region(paths: &[BezPath], style: &StrokeStyle) -> Option<BezPath> {
-    let o = effectcraft_path::stroke_outline(paths, style, 1.0)?;
-    let r = effectcraft_path::boolean::normalize(&o, FillRule::NonZero);
+    let o = effectwaraq_path::stroke_outline(paths, style, 1.0)?;
+    let r = effectwaraq_path::boolean::normalize(&o, FillRule::NonZero);
     (!r.elements().is_empty()).then_some(r)
 }
 

@@ -157,7 +157,7 @@ fn profile(desc: &str, trc: Vec<u8>) -> Vec<u8> {
     icc.extend(table);
     icc.extend(body);
     // Profile ID (ICC.1:2010 7.2.18): the MD5 with flags, rendering intent and the ID zeroed.
-    if let Ok(id) = craft_cms::profile_id(&icc) {
+    if let Ok(id) = waraq_cms::profile_id(&icc) {
         icc[84..100].copy_from_slice(&id);
     }
     icc
@@ -180,7 +180,7 @@ pub(crate) fn profile_json(icc: &[u8], name: &str) -> String {
 
 /// Standard base64 with padding.
 pub(crate) fn base64(data: &[u8]) -> String {
-    craft_mime::base64::STANDARD.encode(data)
+    waraq_mime::base64::STANDARD.encode(data)
 }
 
 #[cfg(test)]
@@ -214,7 +214,7 @@ mod tests {
         // The stored ID is the MD5 of the profile with flags, intent and the ID zeroed.
         for p in [&icc, &srgb()] {
             assert_ne!(profile_id(p), [0; 16]);
-            assert_eq!(Ok(profile_id(p)), craft_cms::profile_id(p));
+            assert_eq!(Ok(profile_id(p)), waraq_cms::profile_id(p));
         }
         // D50 red primary of BT.709 (0.4361, 0.2225, 0.0139).
         let tags = u32::from_be_bytes(icc[128..132].try_into().unwrap()) as usize;

@@ -6,7 +6,7 @@
 //! project). Any other time is rounded to the nearest tick.
 
 use crate::container::TimeBase as ContainerTimeBase;
-use effectcraft_time::{FrameRate, TICKS_PER_SECOND, Tick};
+use effectwaraq_time::{FrameRate, TICKS_PER_SECOND, Tick};
 
 /// The composition's frame structure: the stored time base and the rate the project gets.
 #[derive(Clone, Copy, Debug)]

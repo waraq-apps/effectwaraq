@@ -2,7 +2,7 @@
 //! order given, each cell labelled with its comp time (`render_frame` / `render_preview` with
 //! `times`). The labels use the effects' stroke font, so no font file is involved.
 
-use effectcraft_engine::effects::glyph_strokes;
+use effectwaraq_engine::effects::glyph_strokes;
 use image::{Rgba, RgbaImage};
 
 use crate::{Error, Result};

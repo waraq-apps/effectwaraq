@@ -1,5 +1,5 @@
 [package]
-name = "effectcraft-effects"
+name = "effectwaraq-effects"
 description = "Effect registry (specs, parameters, categories) and CPU implementations of the effects library"
 version.workspace = true
 edition.workspace = true
@@ -10,14 +10,14 @@ rust-version.workspace = true
 workspace = true
 
 [dependencies]
-craft-cms = { workspace = true }
-effectcraft-geom = { workspace = true }
-effectcraft-color = { workspace = true }
-effectcraft-keyframe = { workspace = true }
-effectcraft-project = { workspace = true }
-effectcraft-raster = { workspace = true }
-effectcraft-segment = { workspace = true }
-effectcraft-track = { workspace = true }
+waraq-cms = { workspace = true }
+effectwaraq-geom = { workspace = true }
+effectwaraq-color = { workspace = true }
+effectwaraq-keyframe = { workspace = true }
+effectwaraq-project = { workspace = true }
+effectwaraq-raster = { workspace = true }
+effectwaraq-segment = { workspace = true }
+effectwaraq-track = { workspace = true }
 rayon = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }

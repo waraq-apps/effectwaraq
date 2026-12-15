@@ -1,5 +1,5 @@
 //! A running video helper and the encode jobs on it. Everything the helper does wrong ends the
-//! helper, never EffectCraft: a crash, a hang or a broken reply stops it and fails the export
+//! helper, never EffectWaraq: a crash, a hang or a broken reply stops it and fails the export
 //! with a message; a refused job ends that job only.
 
 use std::collections::{HashMap, VecDeque};
@@ -19,7 +19,7 @@ use crate::blocklist;
 use crate::frames::Exchange;
 use crate::protocol::PROTOCOL_VERSION;
 
-const BLOCK_ID: &str = "effectcraft-helper-video";
+const BLOCK_ID: &str = "effectwaraq-helper-video";
 
 /// Parsed replies waiting for us. When it is full the reader waits, then the helper's pipe fills
 /// and the helper waits: a helper can't make us hold unlimited memory.
@@ -36,7 +36,7 @@ fn deadline(timeout: Duration) -> Instant {
 
 #[derive(Clone, Copy, Debug)]
 pub struct Options {
-    /// How long the oldest unanswered frame may wait (`EFFECTCRAFT_HELPER_VIDEO_TIMEOUT`), and
+    /// How long the oldest unanswered frame may wait (`EFFECTWARAQ_HELPER_VIDEO_TIMEOUT`), and
     /// how long `cancelled` may take.
     pub frame_timeout: Duration,
     pub load_timeout: Duration,
@@ -50,8 +50,8 @@ impl Default for Options {
             Duration::from_secs(from_env.unwrap_or(default))
         };
         Options {
-            frame_timeout: secs("EFFECTCRAFT_HELPER_VIDEO_TIMEOUT", 30),
-            load_timeout: secs("EFFECTCRAFT_HELPER_LOAD_TIMEOUT", 600),
+            frame_timeout: secs("EFFECTWARAQ_HELPER_VIDEO_TIMEOUT", 30),
+            load_timeout: secs("EFFECTWARAQ_HELPER_LOAD_TIMEOUT", 600),
             stop_wait: Duration::from_secs(5),
         }
     }

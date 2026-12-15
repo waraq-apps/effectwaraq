@@ -1,15 +1,15 @@
 //! Footage at a reduced resolution: a source that resamples frames itself
-//! ([`FootageSource::frame_at_size`], movies in `effectcraft-media`) renders what resampling the
+//! ([`FootageSource::frame_at_size`], movies in `effectwaraq-media`) renders what resampling the
 //! full frame renders.
 
 use std::sync::{Arc, Mutex};
 
 use rayon::prelude::*;
 
-use effectcraft_color::Label;
-use effectcraft_project::build;
-use effectcraft_project::{AlphaMode, BitDepth, Comp, Footage, FootageKind, ItemId, ItemKind, LayerSource, Project};
-use effectcraft_time::{FrameRate, Tick};
+use effectwaraq_color::Label;
+use effectwaraq_project::build;
+use effectwaraq_project::{AlphaMode, BitDepth, Comp, Footage, FootageKind, ItemId, ItemKind, LayerSource, Project};
+use effectwaraq_time::{FrameRate, Tick};
 
 use crate::{FootageSource, Image, RenderOpts, Renderer};
 
@@ -33,7 +33,7 @@ impl FootageSource for Clip {
     fn frame_at_size(&self, item: ItemId, f: &Footage, t: Tick, w: u32, h: u32) -> Option<Arc<Image>> {
         let Some(sizes) = &self.sizes else { return self.frame(item, f, t) };
         sizes.lock().unwrap().push((w, h));
-        Some(Arc::new(effectcraft_raster::resample(&*self.frame(item, f, t)?, w, h)))
+        Some(Arc::new(effectwaraq_raster::resample(&*self.frame(item, f, t)?, w, h)))
     }
 }
 
@@ -242,7 +242,7 @@ fn rows_under_a_3d_parent_follow_the_projected_layer() {
             true
         }
     }
-    use effectcraft_keyframe::Value;
+    use effectwaraq_keyframe::Value;
     let (mut p, cid) = project(BitDepth::Bpc32, false);
     let Some(LayerSource::Footage { item }) = p.comp(cid).map(|c| c.layers[0].source.clone()) else { panic!("footage layer") };
     if let Some(ItemKind::Footage(f)) = p.item_mut(item).map(|it| &mut it.kind) {
@@ -291,16 +291,16 @@ fn channel_reads_are_called_off_with_the_render() {
             f();
             UNDER.with(|u| u.set(false));
         }
-        fn aux_for(&self, _: ItemId, f: &Footage, _: Tick, _: &effectcraft_raster::channels3d::AuxNeed) -> Option<Arc<effectcraft_raster::AuxChannels>> {
+        fn aux_for(&self, _: ItemId, f: &Footage, _: Tick, _: &effectwaraq_raster::channels3d::AuxNeed) -> Option<Arc<effectwaraq_raster::AuxChannels>> {
             self.reads.lock().unwrap().push(UNDER.with(|u| u.get()));
-            Some(Arc::new(effectcraft_raster::AuxChannels::new(f.width, f.height, 1.0)))
+            Some(Arc::new(effectwaraq_raster::AuxChannels::new(f.width, f.height, 1.0)))
         }
     }
     let inner = Channels::default();
     let cancel = Arc::new(AtomicBool::new(false));
     let src = crate::CancellableFootage { inner: &inner, cancel: cancel.clone() };
     let f = Footage { width: 4, height: 2, ..Default::default() };
-    let need = effectcraft_raster::channels3d::AuxNeed::Lookups(vec![]);
+    let need = effectwaraq_raster::channels3d::AuxNeed::Lookups(vec![]);
     assert!(src.aux_for(ItemId(1), &f, Tick::ZERO, &need).is_some());
     cancel.store(true, Ordering::Relaxed);
     assert!(src.aux_for(ItemId(1), &f, Tick::ZERO, &need).is_none(), "called off");
@@ -325,7 +325,7 @@ impl FootageSource for Clip8 {
     fn frame8(&self, item: ItemId, f: &Footage, t: Tick, _: crate::FloatCurve) -> Option<Arc<crate::disk_cache::Frame8>> {
         self.asked.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         let img = self.frame(item, f, t)?;
-        let rgba = img.data.iter().flat_map(|p| effectcraft_raster::quantize_px_u8(*p)).collect();
+        let rgba = img.data.iter().flat_map(|p| effectwaraq_raster::quantize_px_u8(*p)).collect();
         Some(Arc::new(crate::disk_cache::Frame8 { width: img.width, height: img.height, rgba }))
     }
 }

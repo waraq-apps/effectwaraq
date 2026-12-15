@@ -1,14 +1,14 @@
-//! EffectCraft's panels and built-in workspaces in craft-ui's shared docking model
-//! ([`craft_ui::docking`]): splits, tab groups, After Effects' stacked panels and floating
-//! windows. craft-ui owns the layout model, its validation and every transaction; EffectCraft
+//! EffectWaraq's panels and built-in workspaces in waraq-ui's shared docking model
+//! ([`waraq_ui::docking`]): splits, tab groups, After Effects' stacked panels and floating
+//! windows. waraq-ui owns the layout model, its validation and every transaction; EffectWaraq
 //! owns the panel ids, the built-in workspaces and the viewer locks in its group headers.
 
 use egui::{Align2, Rect, Sense, pos2, vec2};
 use serde::{Deserialize, Serialize};
 
-pub use craft_behavior::dock::SplitSize;
-pub use craft_behavior::dock::{Floating, Node, PanelState, Permissions, StackEntry};
-pub use craft_behavior::flow::Axis;
+pub use waraq_behavior::dock::SplitSize;
+pub use waraq_behavior::dock::{Floating, Node, PanelState, Permissions, StackEntry};
+pub use waraq_behavior::flow::Axis;
 
 use crate::icons::{self, Icon};
 use crate::theme::Tokens;
@@ -155,9 +155,9 @@ impl PanelKind {
 }
 
 /// The docked tree plus floating windows.
-pub type Layout = craft_behavior::dock::Layout<PanelKind>;
+pub type Layout = waraq_behavior::dock::Layout<PanelKind>;
 /// What a workspace saves: the layout, closed panels with where each goes back, and the lock.
-pub type Workspace = craft_behavior::dock::Workspace<PanelKind>;
+pub type Workspace = waraq_behavior::dock::Workspace<PanelKind>;
 
 /// What may happen to a panel. Every panel moves, floats and closes, as in After Effects
 /// (the Composition panel too: Window ▸ Composition reopens it); the last docked group staying
@@ -221,7 +221,7 @@ pub const WORKSPACES: &[&str] = &[
 ];
 
 /// The floating windows a workspace starts with (Undocked Panels), in points for a window of
-/// about 1680×1020 (craft-ui keeps them inside the window when drawn). Each window has a fixed
+/// about 1680×1020 (waraq-ui keeps them inside the window when drawn). Each window has a fixed
 /// id, so a built-in layout built again is the same set of windows.
 fn workspace_floating(name: &str) -> Vec<Floating<PanelKind>> {
     use PanelKind::*;
@@ -399,7 +399,7 @@ fn workspace_root(name: &str) -> Node<PanelKind> {
     }
 }
 
-/// Queries on a workspace that EffectCraft's menus, commands and panels ask.
+/// Queries on a workspace that EffectWaraq's menus, commands and panels ask.
 pub trait WorkspaceExt {
     /// `p` is in the docked tree.
     fn is_docked(&self, p: PanelKind) -> bool;
@@ -509,8 +509,8 @@ pub fn placeholder(ui: &mut egui::Ui, rect: Rect, t: &Tokens, text: &str) {
 mod tests {
     use super::*;
     use PanelKind::*;
-    use craft_behavior::DockSide;
-    use craft_behavior::dock::{Action, DockPlacement};
+    use waraq_behavior::DockSide;
+    use waraq_behavior::dock::{Action, DockPlacement};
 
     fn apply(w: &mut Workspace, action: Action<PanelKind>) {
         w.apply(action, false, permissions).unwrap();

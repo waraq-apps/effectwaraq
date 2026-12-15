@@ -2,8 +2,8 @@
 
 use std::io::Cursor;
 
-use craft_media::isobmff::{Brand, Mp4Writer, SampleEntry, TimecodeConfig, TrackConfig, WriteSample, WriterOptions};
-use effectcraft_project::FootageKind;
+use waraq_media::isobmff::{Brand, Mp4Writer, SampleEntry, TimecodeConfig, TrackConfig, WriteSample, WriterOptions};
+use effectwaraq_project::FootageKind;
 
 /// A two-frame 24 fps MOV, with a timecode track from `start_frame` when given.
 fn mov(entry: SampleEntry, packet: &[u8], start_frame: Option<u32>) -> Vec<u8> {
@@ -21,7 +21,7 @@ fn mov(entry: SampleEntry, packet: &[u8], start_frame: Option<u32>) -> Vec<u8> {
 
 #[test]
 fn a_movies_start_timecode_is_read() {
-    let dir = std::env::temp_dir().join(format!("effectcraft-file-timecode-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("effectwaraq-file-timecode-{}", std::process::id()));
     std::fs::create_dir_all(&dir).expect("mkdir");
     let mut jpeg = Vec::new();
     image::RgbImage::from_pixel(16, 16, image::Rgb([200, 40, 90])).write_to(&mut Cursor::new(&mut jpeg), image::ImageFormat::Jpeg).expect("jpeg");
@@ -29,7 +29,7 @@ fn a_movies_start_timecode_is_read() {
     for (name, start) in [("tc.mov", Some(10 * 3600 * 24)), ("none.mov", None)] {
         let p = dir.join(name);
         std::fs::write(&p, mov(SampleEntry::jpeg(16, 16), &jpeg, start)).expect("write");
-        let f = effectcraft_media::probe(&p).expect("probe");
+        let f = effectwaraq_media::probe(&p).expect("probe");
         assert_eq!(f.kind, FootageKind::Video, "{name}");
         assert_eq!(f.file_timecode, start.map(i64::from), "{name}");
         assert_eq!(f.start_timecode, None, "{name}: Interpret Footage still uses the source file timecode");
@@ -39,8 +39,8 @@ fn a_movies_start_timecode_is_read() {
 
 #[test]
 fn shared_mov_preserves_recorded_start_timecode() {
-    use craft_media::isobmff::FourCc;
-    use craft_video::prores::{ChromaFormat, Encoder, Frame, Profile};
+    use waraq_media::isobmff::FourCc;
+    use waraq_video::prores::{ChromaFormat, Encoder, Frame, Profile};
 
     let dir = tempfile::tempdir().expect("temp dir");
     let profile = Profile::P4444;
@@ -52,11 +52,11 @@ fn shared_mov_preserves_recorded_start_timecode() {
         let path = dir.path().join(name);
         std::fs::write(&path, &bytes).expect("write MOV");
 
-        let from_file = effectcraft_media::probe(&path).expect("probe file");
-        let from_bytes = effectcraft_media::probe_bytes(name, bytes.into()).expect("probe bytes");
+        let from_file = effectwaraq_media::probe(&path).expect("probe file");
+        let from_bytes = effectwaraq_media::probe_bytes(name, bytes.into()).expect("probe bytes");
         for footage in [from_file, from_bytes] {
             assert_eq!(footage.kind, FootageKind::Video, "{name}");
-            // FilmCraft labels the same sample entry "Apple ProRes 4444".
+            // FilmWaraq labels the same sample entry "Apple ProRes 4444".
             assert_eq!(footage.codec, "ProRes", "{name}: must use the shared reader");
             assert_eq!(footage.file_timecode, start.map(i64::from), "{name}");
             assert_eq!(footage.start_timecode, None, "{name}: no Interpret Footage override");
@@ -66,10 +66,10 @@ fn shared_mov_preserves_recorded_start_timecode() {
 
 #[test]
 fn shared_mov_timecode_rebases_edl_labels_on_its_own_presentation_clock() {
-    use craft_media::isobmff::{self, CodecConfig, Edit, FourCc, TrackKind};
-    use craft_video::prores::{ChromaFormat, Encoder, Frame, Profile};
-    use effectcraft_media::{MediaPool, probe_bytes};
-    use effectcraft_time::{FrameRate, Tick};
+    use waraq_media::isobmff::{self, CodecConfig, Edit, FourCc, TrackKind};
+    use waraq_video::prores::{ChromaFormat, Encoder, Frame, Profile};
+    use effectwaraq_media::{MediaPool, probe_bytes};
+    use effectwaraq_time::{FrameRate, Tick};
 
     const START: u32 = 10 * 3600 * 24;
     const MOVIE_CLOCK: u32 = 24;

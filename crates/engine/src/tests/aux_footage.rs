@@ -5,9 +5,9 @@
 
 use std::sync::{Arc, Mutex};
 
-use effectcraft_project::{Footage, FootageKind, ItemId, ItemKind, Project};
-use effectcraft_raster::Image;
-use effectcraft_time::{FrameRate, Tick};
+use effectwaraq_project::{Footage, FootageKind, ItemId, ItemKind, Project};
+use effectwaraq_raster::Image;
+use effectwaraq_time::{FrameRate, Tick};
 use serde_json::json;
 
 use crate::Session;
@@ -18,7 +18,7 @@ use crate::render::{FootageSource, RenderOpts};
 struct Recorder {
     sets: Mutex<Vec<Vec<String>>>,
     at_first_frame: Mutex<Option<Option<Vec<String>>>>,
-    needs: Mutex<Vec<(String, effectcraft_raster::channels3d::AuxNeed)>>,
+    needs: Mutex<Vec<(String, effectwaraq_raster::channels3d::AuxNeed)>>,
 }
 
 impl Recorder {
@@ -38,7 +38,7 @@ impl FootageSource for Recorder {
     fn set_aux_footage(&self, paths: &[String]) {
         self.sets.lock().unwrap().push(paths.to_vec());
     }
-    fn set_aux_needs(&self, needs: &[(String, effectcraft_raster::channels3d::AuxNeed)]) {
+    fn set_aux_needs(&self, needs: &[(String, effectwaraq_raster::channels3d::AuxNeed)]) {
         *self.needs.lock().unwrap() = needs.to_vec();
     }
 }
@@ -208,7 +208,7 @@ fn a_watch_folder_render_gives_the_host_set_back() {
 /// changes; what a frame reads is exactly the channels picked.
 #[test]
 fn channel_selection_is_static_and_says_what_is_read() {
-    use effectcraft_raster::channels3d::{AuxLookup, AuxNeed};
+    use effectwaraq_raster::channels3d::{AuxLookup, AuxNeed};
     let rec = Arc::new(Recorder::default());
     let mut s = session(&rec);
     let item = import(&mut s, "/renders/static.exr");
@@ -217,7 +217,7 @@ fn channel_selection_is_static_and_says_what_is_read() {
     let red = "effects/#1/red";
     let prop = |s: &Session, path: &str| {
         let c = s.active_comp().unwrap();
-        c.layer(effectcraft_project::LayerId(l)).unwrap().props.prop(path).unwrap().clone()
+        c.layer(effectwaraq_project::LayerId(l)).unwrap().props.prop(path).unwrap().clone()
     };
     assert!(prop(&s, red).static_only, "no stopwatch");
     assert!(s.execute_checked("prop.addKey", json!({"layer": l, "path": red})).is_err(), "no keyframe");
@@ -233,17 +233,17 @@ fn channel_selection_is_static_and_says_what_is_read() {
     for c in ["green", "blue", "alpha"] {
         s.execute_checked("prop.set", json!({"layer": l, "path": format!("effects/#1/{c}"), "value": ""})).unwrap();
     }
-    assert_eq!(prop(&s, red).value, effectcraft_keyframe::Value::Str("Z".into()));
+    assert_eq!(prop(&s, red).value, effectwaraq_keyframe::Value::Str("Z".into()));
     let needs = rec.needs.lock().unwrap().clone();
     assert_eq!(needs, [("/renders/static.exr".to_string(), AuxNeed::Lookups(vec![AuxLookup::Name("Z".into())]))]);
 }
 
 /// #3271: a document that animated a channel selection (it can't come from After Effects, nor
-/// from EffectCraft now) opens with the first key's value as the static one, its keys and
+/// from EffectWaraq now) opens with the first key's value as the static one, its keys and
 /// expression dropped, and says so.
 #[test]
 fn a_keyed_channel_selection_opens_static() {
-    use effectcraft_keyframe::{Keyframe, Value as K};
+    use effectwaraq_keyframe::{Keyframe, Value as K};
     let rec = Arc::new(Recorder::default());
     let mut s = session(&rec);
     let item = import(&mut s, "/renders/keyed.exr");
@@ -252,7 +252,7 @@ fn a_keyed_channel_selection_opens_static() {
     let cid = s.active_comp_id().unwrap();
     {
         let p = Arc::make_mut(&mut s.project);
-        let pr = p.comp_mut(cid).unwrap().layer_mut(effectcraft_project::LayerId(l)).unwrap().props.prop_mut("effects/#1/red").unwrap();
+        let pr = p.comp_mut(cid).unwrap().layer_mut(effectwaraq_project::LayerId(l)).unwrap().props.prop_mut("effects/#1/red").unwrap();
         // (as a document from before)
         pr.static_only = false;
         pr.keys = vec![Keyframe::new(Tick::ZERO, K::Str("Z".into())), Keyframe::new(Tick::from_seconds_f64(1.0), K::Str("N.X".into()))];
@@ -265,7 +265,7 @@ fn a_keyed_channel_selection_opens_static() {
     o.drain_events();
     o.execute_checked("file.open", json!({"path": path.to_string_lossy()})).unwrap();
     let c = o.active_comp().unwrap();
-    let pr = c.layer(effectcraft_project::LayerId(l)).unwrap().props.prop("effects/#1/red").unwrap();
+    let pr = c.layer(effectwaraq_project::LayerId(l)).unwrap().props.prop("effects/#1/red").unwrap();
     assert!(pr.static_only && pr.keys.is_empty() && pr.expr.is_none());
     assert_eq!(pr.value, K::Str("Z".into()), "the first key's value");
     let said = o.drain_events().into_iter().any(|e| matches!(e, crate::Event::Toast { message, .. } if message.contains("Channel selection")));
@@ -286,10 +286,10 @@ fn a_channel_selections_old_expression_can_be_removed() {
     let red = "effects/#1/red";
     {
         let p = Arc::make_mut(&mut s.project);
-        let pr = p.comp_mut(cid).unwrap().layer_mut(effectcraft_project::LayerId(l)).unwrap().props.prop_mut(red).unwrap();
-        pr.expr = Some(effectcraft_project::Expression { text: "'Z'".into(), enabled: true });
+        let pr = p.comp_mut(cid).unwrap().layer_mut(effectwaraq_project::LayerId(l)).unwrap().props.prop_mut(red).unwrap();
+        pr.expr = Some(effectwaraq_project::Expression { text: "'Z'".into(), enabled: true });
     }
-    let expr = |s: &Session| s.active_comp().unwrap().layer(effectcraft_project::LayerId(l)).unwrap().props.prop(red).unwrap().expr.clone();
+    let expr = |s: &Session| s.active_comp().unwrap().layer(effectwaraq_project::LayerId(l)).unwrap().props.prop(red).unwrap().expr.clone();
     s.execute_checked("prop.setExpression", json!({"layer": l, "path": red, "enabled": false})).unwrap();
     assert!(expr(&s).is_some_and(|e| !e.enabled), "switched off");
     assert!(s.execute_checked("prop.setExpression", json!({"layer": l, "path": red, "enabled": true})).is_err(), "not on again");
@@ -310,10 +310,10 @@ fn a_channel_selections_old_expression_is_not_converted_to_keys() {
     let red = "effects/#1/red";
     {
         let p = Arc::make_mut(&mut s.project);
-        let pr = p.comp_mut(cid).unwrap().layer_mut(effectcraft_project::LayerId(l)).unwrap().props.prop_mut(red).unwrap();
-        pr.expr = Some(effectcraft_project::Expression { text: "'Z'".into(), enabled: true });
+        let pr = p.comp_mut(cid).unwrap().layer_mut(effectwaraq_project::LayerId(l)).unwrap().props.prop_mut(red).unwrap();
+        pr.expr = Some(effectwaraq_project::Expression { text: "'Z'".into(), enabled: true });
     }
-    let keys = |s: &Session| s.active_comp().unwrap().layer(effectcraft_project::LayerId(l)).unwrap().props.prop(red).unwrap().keys.len();
+    let keys = |s: &Session| s.active_comp().unwrap().layer(effectwaraq_project::LayerId(l)).unwrap().props.prop(red).unwrap().keys.len();
     assert!(s.execute_checked("prop.convertExpressionToKeyframes", json!({"layer": l, "path": red})).is_err(), "named: refused");
     assert_eq!(keys(&s), 0);
     s.execute_checked("prop.select", json!({"layer": l, "path": red})).unwrap();
@@ -334,17 +334,17 @@ fn extractor_layer(rec: &Arc<Recorder>, path: &str) -> (Session, u64) {
 /// its first value, static, as a document does (an effect group, and a lone property).
 #[test]
 fn a_preset_keeps_a_channel_selection_static() {
-    use effectcraft_keyframe::{Keyframe, Value as K};
+    use effectwaraq_keyframe::{Keyframe, Value as K};
     let rec = Arc::new(Recorder::default());
     let (mut s, l) = extractor_layer(&rec, "/renders/preset.exr");
-    let lid = effectcraft_project::LayerId(l);
+    let lid = effectwaraq_project::LayerId(l);
     let mut g = s.active_comp().unwrap().layer(lid).unwrap().effects().unwrap().groups().next().unwrap().clone();
     if let Some(pr) = g.get_mut("red") {
         pr.static_only = false;
         pr.keys = vec![Keyframe::new(Tick::ZERO, K::Str("Z".into())), Keyframe::new(Tick::from_seconds_f64(1.0), K::Str("N.X".into()))];
-        pr.expr = Some(effectcraft_project::Expression { text: "'N.Y'".into(), enabled: true });
+        pr.expr = Some(effectwaraq_project::Expression { text: "'N.Y'".into(), enabled: true });
     }
-    let preset = json!({"effectcraftAnimationPreset": 2, "name": "keyed", "properties": [], "effects": [g]});
+    let preset = json!({"effectwaraqAnimationPreset": 2, "name": "keyed", "properties": [], "effects": [g]});
     let r = s.execute_checked("anim.applyPreset", json!({"preset": preset, "layers": [l]})).unwrap();
     assert_eq!(r["staticKept"].as_array().map(Vec::len), Some(1), "{r}");
     let c = s.active_comp().unwrap();
@@ -354,7 +354,7 @@ fn a_preset_keeps_a_channel_selection_static() {
     assert_eq!(red.value, K::Str("Z".into()));
     // A lone property of the preset.
     let path = "effects/#1/green";
-    let preset = json!({"effectcraftAnimationPreset": 2, "name": "lone", "properties": [{"path": path, "value": K::Str("G".into()), "keys": [Keyframe::new(Tick::ZERO, K::Str("Y".into()))]}], "effects": []});
+    let preset = json!({"effectwaraqAnimationPreset": 2, "name": "lone", "properties": [{"path": path, "value": K::Str("G".into()), "keys": [Keyframe::new(Tick::ZERO, K::Str("Y".into()))]}], "effects": []});
     s.execute_checked("anim.applyPreset", json!({"preset": preset, "layers": [l]})).unwrap();
     let green = s.active_comp().unwrap().layer(lid).unwrap().props.prop(path).unwrap().clone();
     assert!(green.keys.is_empty() && green.expr.is_none());
@@ -372,7 +372,7 @@ fn add_expression_on_a_selection_skips_a_channel_selection() {
     }
     s.execute_checked("prop.setExpression", json!({"expression": "0.25"})).unwrap();
     let c = s.active_comp().unwrap();
-    let props = &c.layer(effectcraft_project::LayerId(l)).unwrap().props;
+    let props = &c.layer(effectwaraq_project::LayerId(l)).unwrap().props;
     assert!(props.prop("effects/#1/red").unwrap().expr.is_none(), "left out");
     assert!(props.prop("effects/#1/blackPoint").unwrap().expr.is_some(), "the other one has it");
     assert!(s.execute_checked("prop.setExpression", json!({"layer": l, "path": "effects/#1/red", "expression": "'Z'"})).is_err());
@@ -382,13 +382,13 @@ fn add_expression_on_a_selection_skips_a_channel_selection() {
 /// and says so with the import's warnings.
 #[test]
 fn importing_a_keyed_channel_selection_says_so() {
-    use effectcraft_keyframe::{Keyframe, Value as K};
+    use effectwaraq_keyframe::{Keyframe, Value as K};
     let rec = Arc::new(Recorder::default());
     let (mut s, l) = extractor_layer(&rec, "/renders/imported.exr");
     let cid = s.active_comp_id().unwrap();
     {
         let p = Arc::make_mut(&mut s.project);
-        let pr = p.comp_mut(cid).unwrap().layer_mut(effectcraft_project::LayerId(l)).unwrap().props.prop_mut("effects/#1/red").unwrap();
+        let pr = p.comp_mut(cid).unwrap().layer_mut(effectwaraq_project::LayerId(l)).unwrap().props.prop_mut("effects/#1/red").unwrap();
         pr.static_only = false;
         pr.keys = vec![Keyframe::new(Tick::ZERO, K::Str("Z".into())), Keyframe::new(Tick::from_seconds_f64(1.0), K::Str("N.X".into()))];
     }

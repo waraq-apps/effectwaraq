@@ -26,10 +26,10 @@
 
 use std::sync::Arc;
 
-use effectcraft_color::ColorSpace;
-use effectcraft_color::space::{invert, mul, mul_vec, rgb_to_xyz};
-use effectcraft_keyframe::Value;
-use effectcraft_project::ParamUi;
+use effectwaraq_color::ColorSpace;
+use effectwaraq_color::space::{invert, mul, mul_vec, rgb_to_xyz};
+use effectwaraq_keyframe::Value;
+use effectwaraq_project::ParamUi;
 use rayon::prelude::*;
 
 use crate::util::unpremul;

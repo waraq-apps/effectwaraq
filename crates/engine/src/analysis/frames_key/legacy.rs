@@ -2,8 +2,8 @@
 //! keyed with them. They hash derived `Debug` text, so `tests::analysis_signature` pins keys
 //! those releases saved: if a type change alters this text, write that part out here.
 
-use effectcraft_keyframe::Value;
-use effectcraft_project::{Footage, GroupKind, ItemId, ItemKind, Layer, LayerSource, Node, ParamUi, Project, PropGroup, Property, Uid};
+use effectwaraq_keyframe::Value;
+use effectwaraq_project::{Footage, GroupKind, ItemId, ItemKind, Layer, LayerSource, Node, ParamUi, Project, PropGroup, Property, Uid};
 
 use super::fnv;
 
@@ -248,7 +248,7 @@ enum Added {
     /// The parameter's default.
     Default,
     /// The value opening an old project gives it in place of the default
-    /// ([`effectcraft_effects::migrate::legacy_default`]).
+    /// ([`effectwaraq_effects::migrate::legacy_default`]).
     Legacy,
     /// A copy of the parameter at this path (the one it was split from): its value, keyframes
     /// and expression.
@@ -278,18 +278,18 @@ pub(crate) fn effect_text(g: &PropGroup, layer_size: [f64; 2]) -> String {
             p.ui = ParamUi::Popup { options: options.iter().map(|o| o.to_string()).collect() };
         }
     }
-    let spec = effectcraft_effects::find(effect);
+    let spec = effectwaraq_effects::find(effect);
     let mut left_out = false;
     for &(_, path, was) in added {
         let as_old = match was {
             Added::Default => {
-                let Some(old) = spec.and_then(|s| s.params.iter().find(|ps| ps.id == path)).map(|ps| effectcraft_effects::default_value(ps, layer_size)) else {
+                let Some(old) = spec.and_then(|s| s.params.iter().find(|ps| ps.id == path)).map(|ps| effectwaraq_effects::default_value(ps, layer_size)) else {
                     continue;
                 };
                 g.prop(path).is_some_and(|p| unanimated(p) && same_value(&p.value, &old))
             }
             Added::Legacy => {
-                let Some(old) = effectcraft_effects::migrate::legacy_default(effect, path) else { continue };
+                let Some(old) = effectwaraq_effects::migrate::legacy_default(effect, path) else { continue };
                 g.prop(path).is_some_and(|p| unanimated(p) && same_value(&p.value, &old))
             }
             // Copied from the parameter it was split from, keyframes and expression included.
@@ -302,7 +302,7 @@ pub(crate) fn effect_text(g: &PropGroup, layer_size: [f64; 2]) -> String {
             take_at(&mut g, path);
             left_out = true;
             // A layer parameter's source choice came with it (`pathSource`, at its default).
-            let companion = effectcraft_effects::layer_source_id(path);
+            let companion = effectwaraq_effects::layer_source_id(path);
             if g.prop(&companion).is_some_and(|p| unanimated(p) && matches!(p.ui, ParamUi::Hidden) && p.value == Value::Enum(2)) {
                 take_at(&mut g, &companion);
             }
@@ -450,18 +450,18 @@ fn signature_with_source(p: &Project, comp: ItemId, layer: &Layer, src: &str) ->
 #[cfg(test)]
 mod tests {
     use super::*;
-    use effectcraft_project::build::Ids;
+    use effectwaraq_project::build::Ids;
 
     fn instance(effect: &str, size: [f64; 2]) -> PropGroup {
-        let spec = effectcraft_effects::find(effect).unwrap();
-        effectcraft_effects::instantiate(spec, &mut Ids(&mut 1), spec.name, size)
+        let spec = effectwaraq_effects::find(effect).unwrap();
+        effectwaraq_effects::instantiate(spec, &mut Ids(&mut 1), spec.name, size)
     }
 
     /// Every row names a parameter its effect has (a typo would quietly keep the parameter).
     #[test]
     fn added_since_0_24_rows_name_real_parameters() {
         for &(effect, path, was) in ADDED_SINCE_0_24 {
-            let spec = effectcraft_effects::find(effect).unwrap_or_else(|| panic!("{effect}"));
+            let spec = effectwaraq_effects::find(effect).unwrap_or_else(|| panic!("{effect}"));
             assert!(spec.params.iter().any(|ps| ps.id == path), "{effect}: {path}");
             if let Added::SameAs(from) = was {
                 assert!(spec.params.iter().any(|ps| ps.id == from), "{effect}: {from}");
@@ -473,7 +473,7 @@ mod tests {
     #[test]
     fn popups_0_24_rows_name_real_popups() {
         for &(effect, path, _) in POPUPS_0_24 {
-            let spec = effectcraft_effects::find(effect).unwrap_or_else(|| panic!("{effect}"));
+            let spec = effectwaraq_effects::find(effect).unwrap_or_else(|| panic!("{effect}"));
             assert!(spec.params.iter().any(|ps| ps.id == path && matches!(ps.ui, ParamUi::Popup { .. })), "{effect}: {path}");
         }
     }
@@ -490,7 +490,7 @@ mod tests {
                 p.value = Value::Scalar(-1.0);
             }
             let text = effect_text(&g, size);
-            let spec = effectcraft_effects::find(effect).unwrap();
+            let spec = effectwaraq_effects::find(effect).unwrap();
             let leaf = |path: &'static str| path.rsplit('/').next().unwrap_or(path);
             for &(_, path, _) in ADDED_SINCE_0_24.iter().filter(|r| r.0 == effect) {
                 // Not a leaf an older parameter shares (Remove Grain's Unsharp Mask ▸ Amount).
@@ -545,7 +545,7 @@ mod tests {
         assert!(!text.contains("yJitterSpeed") && !text.contains("zJitterSpeed\""), "{text}");
         // An animated single speed: the migration copies its keyframes, which are left out too.
         let speed = wipe.prop_mut("positionJitter/jitterSpeed").unwrap();
-        speed.keys = vec![effectcraft_project::Keyframe::new(Default::default(), Value::Scalar(5.0))];
+        speed.keys = vec![effectwaraq_project::Keyframe::new(Default::default(), Value::Scalar(5.0))];
         let speed = speed.clone();
         for path in ["positionJitter/yJitterSpeed", "positionJitter/zJitterSpeed"] {
             let p = wipe.prop_mut(path).unwrap();
@@ -571,7 +571,7 @@ mod tests {
         assert!(text.contains("redShadows") && !text.contains("greenShadows"), "{text}");
         let mut g = old("ec.noise.removegrain");
         g.prop_mut("sampling/noiseSamplePoints/point3").unwrap().value = Value::Vec2([1.0, 2.0]);
-        g.prop_mut("blendWithOriginal/amount").unwrap().keys = vec![effectcraft_project::Keyframe::new(Default::default(), Value::Scalar(0.0))];
+        g.prop_mut("blendWithOriginal/amount").unwrap().keys = vec![effectwaraq_project::Keyframe::new(Default::default(), Value::Scalar(0.0))];
         let text = effect_text(&g, size);
         assert!(text.contains("point3") && text.contains("blendWithOriginal") && !text.contains("point4"), "{text}");
     }

@@ -28,7 +28,7 @@ jobs:
       - name: Render Arabic screens
         env:
           ARABIC_SHOTS_DIR: ${{ github.workspace }}\arabic-shots
-        run: cargo test --locked -p effectcraft-ui-egui --test arabic
+        run: cargo test --locked -p effectwaraq-ui-egui --test arabic
       - uses: actions/upload-artifact@v4
         with:
           name: arabic-shots

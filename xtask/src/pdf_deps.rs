@@ -6,7 +6,7 @@ use std::process::Command;
 use serde_json::Value;
 
 const REV: &str = "8fa4db64a9bb943520259ea95331a303ba788f21";
-const PACKAGES: &[(&str, &str)] = &[("craft-pdf", "0.1.0"), ("craft-ps", "0.1.0"), ("hayro-syntax", "0.7.2"), ("hayro-jbig2", "0.3.0")];
+const PACKAGES: &[(&str, &str)] = &[("waraq-pdf", "0.1.0"), ("waraq-ps", "0.1.0"), ("hayro-syntax", "0.7.2"), ("hayro-jbig2", "0.3.0")];
 
 pub fn run(root: &Path) -> Result<(), String> {
     let output = Command::new(std::env::var_os("CARGO").unwrap_or_else(|| "cargo".into()))
@@ -26,16 +26,16 @@ pub fn run(root: &Path) -> Result<(), String> {
 fn validate(metadata: &Value) -> Result<(), String> {
     let packages = metadata.get("packages").and_then(Value::as_array).ok_or("cargo metadata has no packages")?;
     let nodes = metadata.pointer("/resolve/nodes").and_then(Value::as_array).ok_or("cargo metadata has no resolved nodes")?;
-    let source = format!("git+https://github.com/storytold/craft-libs?rev={REV}#{REV}");
+    let source = format!("git+https://github.com/storytold/waraq-libs?rev={REV}#{REV}");
     for (name, version) in PACKAGES {
         let matches: Vec<_> = packages.iter().filter(|p| p["name"] == *name).collect();
         if matches.len() != 1 || matches[0]["version"] != *version || matches[0]["source"] != source {
             return Err(format!("{name}: expected exactly {version} from {source}"));
         }
     }
-    // craft-pdf's `fonts` feature has no dependencies: it adds the single-byte encoding tables
+    // waraq-pdf's `fonts` feature has no dependencies: it adds the single-byte encoding tables
     // and the Standard-14 font metrics, no font files or CMaps.
-    for (name, allowed) in [("craft-pdf", &["fonts", "read"][..]), ("craft-ps", &["read"]), ("hayro-syntax", &["std"])] {
+    for (name, allowed) in [("waraq-pdf", &["fonts", "read"][..]), ("waraq-ps", &["read"]), ("hayro-syntax", &["std"])] {
         let package = packages.iter().find(|p| p["name"] == name).ok_or_else(|| format!("missing {name}"))?;
         let node = nodes.iter().find(|n| n["id"] == package["id"]).ok_or_else(|| format!("{name}: missing resolved node"))?;
         let features = node["features"].as_array().ok_or_else(|| format!("{name}: missing resolved features"))?;
@@ -47,7 +47,7 @@ fn validate(metadata: &Value) -> Result<(), String> {
         let name = package["name"].as_str().unwrap_or("");
         let active = nodes.iter().any(|node| node["id"] == package["id"]);
         if active && matches!(name, "hayro" | "hayro-interpret" | "hayro-cmap" | "krilla") {
-            return Err(format!("{name}: EffectCraft must use craft-pdf with only the read and fonts features"));
+            return Err(format!("{name}: EffectWaraq must use waraq-pdf with only the read and fonts features"));
         }
     }
     Ok(())
@@ -60,11 +60,11 @@ mod tests {
 
     fn metadata() -> Value {
         let packages: Vec<_> = PACKAGES.iter().map(|(name, version)| {
-            json!({"id": name, "name": name, "version": version, "source": format!("git+https://github.com/storytold/craft-libs?rev={REV}#{REV}")})
+            json!({"id": name, "name": name, "version": version, "source": format!("git+https://github.com/storytold/waraq-libs?rev={REV}#{REV}")})
         }).collect();
         json!({"packages": packages, "resolve": {"nodes": [
-            {"id": "hayro-syntax", "features": ["std"]}, {"id": "craft-pdf", "features": ["fonts", "read"]},
-            {"id": "craft-ps", "features": ["read"]}
+            {"id": "hayro-syntax", "features": ["std"]}, {"id": "waraq-pdf", "features": ["fonts", "read"]},
+            {"id": "waraq-ps", "features": ["read"]}
         ]}})
     }
 

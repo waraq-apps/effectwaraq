@@ -1,13 +1,13 @@
 //! The 3D Camera Tracker end to end through the commands, on synthetic footage rendered in-test:
 //! textured planes (a floor, a back wall and a box face) seen through a known moving camera.
 
-use effectcraft_effects::camera_tracker as ct;
-use effectcraft_geom::vec3;
-use effectcraft_project::{Comp, Layer, LayerId, PropGroup};
-use effectcraft_raster::Image;
-use effectcraft_render::EvalCtx;
-use effectcraft_render::three_d::camera::active_camera;
-use effectcraft_track::camtrack::linalg::{self, M3, V3};
+use effectwaraq_effects::camera_tracker as ct;
+use effectwaraq_geom::vec3;
+use effectwaraq_project::{Comp, Layer, LayerId, PropGroup};
+use effectwaraq_raster::Image;
+use effectwaraq_render::EvalCtx;
+use effectwaraq_render::three_d::camera::active_camera;
+use effectwaraq_track::camtrack::linalg::{self, M3, V3};
 use serde_json::{Value, json};
 
 use crate::Session;
@@ -89,7 +89,7 @@ fn assert_solved(s: &mut Session, clip: LayerId) -> PropGroup {
     assert_ne!(st["methodUsed"], "Tripod Pan");
     // Method Used / Average Error are reported in the effect.
     let g = s.active_comp().unwrap().layer(clip).unwrap().effects().unwrap().groups().next().unwrap().clone();
-    assert!(matches!(g.prop(ct::METHOD_USED).map(|p| &p.value), Some(effectcraft_keyframe::Value::Str(m)) if !m.is_empty()));
+    assert!(matches!(g.prop(ct::METHOD_USED).map(|p| &p.value), Some(effectwaraq_keyframe::Value::Str(m)) if !m.is_empty()));
     g
 }
 
@@ -231,7 +231,7 @@ fn track_camera_solves_and_creates_layers_on_the_plane() {
     assert_ground_and_target(&mut s);
 
     // Serde keeps the analysis.
-    let back = effectcraft_project::Project::from_json(&s.project.to_json()).unwrap();
+    let back = effectwaraq_project::Project::from_json(&s.project.to_json()).unwrap();
     let g2 = back.comp(cid).unwrap().layer(clip).unwrap().props.find_group(uid).unwrap();
     let sv = ct::solve(&crate::camera_track::static_params(g2)).unwrap();
     assert!(sv.ground.is_some());

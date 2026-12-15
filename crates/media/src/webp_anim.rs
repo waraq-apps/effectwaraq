@@ -9,8 +9,8 @@
 //! every delay is a whole number of frames at (1000 / the greatest common divisor of the delays),
 //! so it is kept exactly. A still WebP (no animation flag, or a single frame) stays a still.
 
-use effectcraft_project::{AlphaMode, Footage, FootageKind};
-use effectcraft_time::{FrameRate, Tick};
+use effectwaraq_project::{AlphaMode, Footage, FootageKind};
+use effectwaraq_time::{FrameRate, Tick};
 use image::DynamicImage;
 
 use crate::gif_anim::{Anim, DECODE_FRAMES, MAX_BYTES, MAX_FRAMES, gcd};
@@ -21,7 +21,7 @@ pub(crate) const CODEC: &str = "WebP";
 
 /// Whether `bytes` start like a WebP file.
 pub(crate) fn is_webp(bytes: &[u8]) -> bool {
-    craft_webp::is_webp(bytes)
+    waraq_webp::is_webp(bytes)
 }
 
 /// What the chunk headers of an animated WebP say.
@@ -36,7 +36,7 @@ struct Header {
 /// Read the `VP8X` header and the `ANMF` frame headers. `None` when the file isn't an animated
 /// WebP. A truncated tail keeps the frames before it.
 fn header(bytes: &[u8]) -> Option<Header> {
-    let info = craft_webp::scan(bytes, MAX_FRAMES).filter(|i| i.animated)?;
+    let info = waraq_webp::scan(bytes, MAX_FRAMES).filter(|i| i.animated)?;
     Some(Header { width: info.width, height: info.height, alpha: info.alpha, delays: info.frames.iter().map(|f| f.duration_ms).collect() })
 }
 
@@ -119,18 +119,18 @@ pub(crate) fn load(bytes: &[u8]) -> Result<Anim> {
     if frame_bytes.saturating_mul(h.delays.len()) > MAX_BYTES {
         return Err(MediaError::Unsupported(format!("animated WebP of {} frames of {}×{} is too large to hold in memory", h.delays.len(), h.width, h.height)));
     }
-    let mut limits = craft_webp::frames::FrameLimits::default();
+    let mut limits = waraq_webp::frames::FrameLimits::default();
     limits.max_frames = DECODE_FRAMES;
     limits.max_bytes = MAX_BYTES as u64;
     limits.max_canvas_bytes = MAX_BYTES as u64;
-    let decoded = craft_webp::frames::read_frames(bytes, &limits).map_err(|e| match e {
-        craft_webp::frames::FrameError::Malformed(m) => MediaError::Decode(format!("WebP: {m}")),
-        craft_webp::frames::FrameError::LimitExceeded(m) => MediaError::Unsupported(format!("WebP: {m}")),
+    let decoded = waraq_webp::frames::read_frames(bytes, &limits).map_err(|e| match e {
+        waraq_webp::frames::FrameError::Malformed(m) => MediaError::Decode(format!("WebP: {m}")),
+        waraq_webp::frames::FrameError::LimitExceeded(m) => MediaError::Unsupported(format!("WebP: {m}")),
     })?;
-    if matches!(&decoded.stop, craft_webp::frames::Stop::ByteLimit | craft_webp::frames::Stop::FrameLimit) {
+    if matches!(&decoded.stop, waraq_webp::frames::Stop::ByteLimit | waraq_webp::frames::Stop::FrameLimit) {
         return Err(MediaError::Unsupported("animated WebP is too large to hold in memory".into()));
     }
-    if let craft_webp::frames::Stop::Damaged(ref e) = decoded.stop {
+    if let waraq_webp::frames::Stop::Damaged(ref e) = decoded.stop {
         log::warn!("media: WebP stops after {} frames: {e}", decoded.frames.len());
     }
     if (decoded.width, decoded.height) != (h.width, h.height) {
@@ -152,8 +152,8 @@ pub(crate) fn load(bytes: &[u8]) -> Result<Anim> {
 mod tests {
     use std::io::Cursor;
 
-    use effectcraft_project::{AlphaMode, Footage, FootageKind};
-    use effectcraft_time::{FrameRate, Tick};
+    use effectwaraq_project::{AlphaMode, Footage, FootageKind};
+    use effectwaraq_time::{FrameRate, Tick};
     use image::{AnimationDecoder, ExtendedColorType, ImageEncoder, codecs::webp::WebPDecoder, codecs::webp::WebPEncoder};
 
     use super::timing;

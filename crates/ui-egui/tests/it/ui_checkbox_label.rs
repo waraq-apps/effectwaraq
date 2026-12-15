@@ -3,34 +3,34 @@
 //! ones whose label it crosses.
 
 use crate::support::pointer;
-use effectcraft_engine::Session;
-use effectcraft_engine::keyframe::Value as KV;
-use effectcraft_engine::project::LayerId;
-use effectcraft_ui_egui::EffectcraftApp;
-use effectcraft_ui_egui::dock::PanelKind;
-use effectcraft_ui_egui::theme::Tokens;
-use effectcraft_ui_egui::widgets;
+use effectwaraq_engine::Session;
+use effectwaraq_engine::keyframe::Value as KV;
+use effectwaraq_engine::project::LayerId;
+use effectwaraq_ui_egui::EffectwaraqApp;
+use effectwaraq_ui_egui::dock::PanelKind;
+use effectwaraq_ui_egui::theme::Tokens;
+use effectwaraq_ui_egui::widgets;
 use egui::{Event, Modifiers, PointerButton, Pos2, Rect, pos2, vec2};
 use egui_kittest::Harness;
 use serde_json::json;
 
-fn harness(app: EffectcraftApp) -> Harness<'static, EffectcraftApp> {
-    let mut h = Harness::builder().with_size(vec2(1400.0, 900.0)).with_context_setup(effectcraft_ui_egui::framework::install_headless).build_eframe(|_| app);
+fn harness(app: EffectwaraqApp) -> Harness<'static, EffectwaraqApp> {
+    let mut h = Harness::builder().with_size(vec2(1400.0, 900.0)).with_context_setup(effectwaraq_ui_egui::framework::install_headless).build_eframe(|_| app);
     h.run_steps(4);
     h
 }
 
-fn rect_of(h: &Harness<'_, EffectcraftApp>, id: &str) -> Rect {
+fn rect_of(h: &Harness<'_, EffectwaraqApp>, id: &str) -> Rect {
     let e = h.state().auto.find(id).unwrap_or_else(|| panic!("no {id}")).clone();
     Rect::from_min_size(pos2(e.rect[0], e.rect[1]), vec2(e.rect[2], e.rect[3]))
 }
 
-fn click(h: &mut Harness<'_, EffectcraftApp>, at: Pos2) {
+fn click(h: &mut Harness<'_, EffectwaraqApp>, at: Pos2) {
     pointer(h, at, Some(true));
     pointer(h, at, Some(false));
 }
 
-fn text_width(h: &Harness<'_, EffectcraftApp>, text: &str) -> f32 {
+fn text_width(h: &Harness<'_, EffectwaraqApp>, text: &str) -> f32 {
     h.ctx.fonts_mut(|f| f.layout_no_wrap(text.into(), Tokens::ui(12.0), egui::Color32::WHITE).size().x)
 }
 
@@ -41,11 +41,11 @@ fn panel_kit_checkbox_toggles_from_its_label_but_not_past_it() {
     let mut s = Session::default();
     s.prefs.disk.disk_cache_enabled = false;
     s.execute("comp.new", json!({"name": "Labels", "width": 32, "height": 18, "duration": 1})).unwrap();
-    let mut app = EffectcraftApp::new(s);
+    let mut app = EffectwaraqApp::new(s);
     app.show_panel(PanelKind::LumetriScopes);
     app.toggle_maximize(PanelKind::LumetriScopes);
     let mut h = harness(app);
-    let clamp = |h: &Harness<'_, EffectcraftApp>| h.state().ui.scopes.clamp;
+    let clamp = |h: &Harness<'_, EffectwaraqApp>| h.state().ui.scopes.clamp;
     assert!(clamp(&h));
     let r = rect_of(&h, "scopes.clamp");
     // The area takes in the label text.
@@ -71,7 +71,7 @@ fn a_click_just_past_the_label_changes_nothing_but_space_still_toggles() {
     let id = egui::Id::unique("labelled-checkbox");
     let mut h = Harness::builder().with_size(vec2(200.0, 80.0)).build_ui_state(
         move |ui, on: &mut bool| {
-            let t = Tokens::for_kind(effectcraft_ui_egui::theme::ThemeKind::Dark);
+            let t = Tokens::for_kind(effectwaraq_ui_egui::theme::ThemeKind::Dark);
             if widgets::checkbox_labelled(ui, rect, label, *on, &t, id).changed() {
                 *on = !*on;
             }
@@ -118,11 +118,11 @@ fn effect_controls_checkbox_toggles_from_its_label() {
     }
     s.state.selected_layers = vec![LayerId(lid)];
     s.state.selected_props.clear();
-    let mut app = EffectcraftApp::new(s);
+    let mut app = EffectwaraqApp::new(s);
     app.show_panel(PanelKind::EffectControls);
     app.toggle_maximize(PanelKind::EffectControls);
     let mut h = harness(app);
-    let value = |h: &Harness<'_, EffectcraftApp>, uid: u64| {
+    let value = |h: &Harness<'_, EffectwaraqApp>, uid: u64| {
         let s = &h.state().session;
         match s.active_comp().unwrap().layer(LayerId(lid)).unwrap().props.find(uid).unwrap().value {
             KV::Bool(b) => b,
@@ -156,17 +156,17 @@ fn clone_overlay_opacity_is_not_covered_by_a_long_translated_label() {
         s.prefs.disk.disk_cache_enabled = false;
         s.prefs.general.language = language.into();
         s.execute("comp.new", json!({"name": "Labels", "width": 32, "height": 18, "duration": 1})).unwrap();
-        let mut app = EffectcraftApp::new(s);
-        app.ui.tool = effectcraft_ui_egui::state::Tool::Clone;
+        let mut app = EffectwaraqApp::new(s);
+        app.ui.tool = effectwaraq_ui_egui::state::Tool::Clone;
         app.show_panel(PanelKind::Paint);
         app.toggle_maximize(PanelKind::Paint);
         let mut h = Harness::builder()
             .with_size(vec2(1400.0, 900.0))
             .allow_missing_glyphs()
-            .with_context_setup(effectcraft_ui_egui::framework::install_headless)
+            .with_context_setup(effectwaraq_ui_egui::framework::install_headless)
             .build_eframe(|_| app);
         h.run_steps(4);
-        let shown = |h: &Harness<'_, EffectcraftApp>| h.state().session.state.paint.show_overlay;
+        let shown = |h: &Harness<'_, EffectwaraqApp>| h.state().session.state.paint.show_overlay;
         let before = shown(&h);
         let (check, number) = (rect_of(&h, "paint.showOverlay"), rect_of(&h, "paint.overlayOpacity"));
         let on_number = pos2(number.min.x + 4.0, number.center().y);
@@ -177,7 +177,7 @@ fn clone_overlay_opacity_is_not_covered_by_a_long_translated_label() {
         assert_eq!(shown(&h), !before, "{language}: the label toggles Show Overlay");
         let (diff, overlay) = (rect_of(&h, "paint.overlayDifference"), shown(&h));
         assert!(diff.min.x > number.min.x, "{language}: the Difference box is right of the opacity field");
-        let difference = |h: &Harness<'_, EffectcraftApp>| h.state().session.state.paint.overlay_difference;
+        let difference = |h: &Harness<'_, EffectwaraqApp>| h.state().session.state.paint.overlay_difference;
         let was = difference(&h);
         click(&mut h, diff.center());
         assert_eq!(difference(&h), !was, "{language}: the Difference box toggles Difference");
@@ -192,7 +192,7 @@ fn a_long_label_is_clipped_to_its_cell() {
     let label = Rect::from_min_max(pos2(40.0, 21.0), pos2(400.0, 33.0));
     let mut h = Harness::builder().with_size(vec2(500.0, 80.0)).build_ui_state(
         move |ui, on: &mut bool| {
-            let t = Tokens::for_kind(effectcraft_ui_egui::theme::ThemeKind::Dark);
+            let t = Tokens::for_kind(effectwaraq_ui_egui::theme::ThemeKind::Dark);
             if widgets::checkbox_labelled_within(ui, rect, label, 150.0, *on, &t, egui::Id::unique("cell-checkbox")).changed() {
                 *on = !*on;
             }
@@ -225,22 +225,22 @@ fn a_narrow_paint_panel_keeps_the_difference_box_out_of_the_overlay_label() {
     for width in [140.0, 150.0, 170.0] {
         let mut s = Session::default();
         s.prefs.general.language = "fr".into();
-        let mut app = EffectcraftApp::new(s);
-        app.ui.tool = effectcraft_ui_egui::state::Tool::Clone;
+        let mut app = EffectwaraqApp::new(s);
+        app.ui.tool = effectwaraq_ui_egui::state::Tool::Clone;
         let panel = Rect::from_min_size(pos2(0.0, 0.0), vec2(width, 400.0));
         let mut h = Harness::builder()
             .with_size(vec2(width + 100.0, 400.0))
             .allow_missing_glyphs()
-            .with_context_setup(effectcraft_ui_egui::framework::install_headless)
+            .with_context_setup(effectwaraq_ui_egui::framework::install_headless)
             .build_ui_state(
-                move |ui, app: &mut EffectcraftApp| {
+                move |ui, app: &mut EffectwaraqApp| {
                     app.auto.begin_frame();
-                    effectcraft_ui_egui::panels::paint_panels::paint(app, ui, panel);
+                    effectwaraq_ui_egui::panels::paint_panels::paint(app, ui, panel);
                 },
                 app,
             );
         h.run_steps(3);
-        let rect = |h: &Harness<'_, EffectcraftApp>, id: &str| {
+        let rect = |h: &Harness<'_, EffectwaraqApp>, id: &str| {
             let e = h.state().auto.find(id).unwrap_or_else(|| panic!("{width}: no {id}")).clone();
             Rect::from_min_size(pos2(e.rect[0], e.rect[1]), vec2(e.rect[2], e.rect[3]))
         };
@@ -266,7 +266,7 @@ fn a_narrow_paint_panel_keeps_the_difference_box_out_of_the_overlay_label() {
 fn checkboxes_expose_role_name_and_state_to_assistive_technology() {
     use egui::accesskit::{Role, Toggled};
     use egui_kittest::kittest::{NodeT, Queryable};
-    let toggled = |h: &Harness<'_, EffectcraftApp>, name: &str| {
+    let toggled = |h: &Harness<'_, EffectwaraqApp>, name: &str| {
         let node = h.get_by_role_and_label(Role::CheckBox, name);
         let a = node.accesskit_node();
         assert!(!a.is_disabled(), "{name} is enabled");
@@ -276,7 +276,7 @@ fn checkboxes_expose_role_name_and_state_to_assistive_technology() {
     let mut s = Session::default();
     s.prefs.disk.disk_cache_enabled = false;
     s.execute("comp.new", json!({"name": "Labels", "width": 32, "height": 18, "duration": 1})).unwrap();
-    let mut app = EffectcraftApp::new(s);
+    let mut app = EffectwaraqApp::new(s);
     app.show_panel(PanelKind::LumetriScopes);
     app.toggle_maximize(PanelKind::LumetriScopes);
     let mut h = harness(app);
@@ -293,7 +293,7 @@ fn checkboxes_expose_role_name_and_state_to_assistive_technology() {
     s.execute("effect.apply", json!({"layers": [lid], "effect": "Checkbox Control"})).unwrap();
     s.state.selected_layers = vec![LayerId(lid)];
     s.state.selected_props.clear();
-    let mut app = EffectcraftApp::new(s);
+    let mut app = EffectwaraqApp::new(s);
     app.show_panel(PanelKind::EffectControls);
     app.toggle_maximize(PanelKind::EffectControls);
     let mut h = harness(app);
@@ -303,13 +303,13 @@ fn checkboxes_expose_role_name_and_state_to_assistive_technology() {
     assert_eq!(toggled(&h, "Checkbox"), Some(Toggled::True), "the state follows the click");
 
     // In a disabled row the check box reports that it is unavailable.
-    let mut h = Harness::builder().with_size(vec2(300.0, 80.0)).with_context_setup(effectcraft_ui_egui::framework::install_headless).build_ui_state(
-        |ui, app: &mut EffectcraftApp| {
+    let mut h = Harness::builder().with_size(vec2(300.0, 80.0)).with_context_setup(effectwaraq_ui_egui::framework::install_headless).build_ui_state(
+        |ui, app: &mut EffectwaraqApp| {
             app.auto.begin_frame();
             ui.disable();
-            effectcraft_ui_egui::panels::panel_kit::checkbox(app, ui, pos2(10.0, 10.0), "test.off", "Unavailable", true);
+            effectwaraq_ui_egui::panels::panel_kit::checkbox(app, ui, pos2(10.0, 10.0), "test.off", "Unavailable", true);
         },
-        EffectcraftApp::new(Session::default()),
+        EffectwaraqApp::new(Session::default()),
     );
     h.run_steps(2);
     let node = h.get_by_role_and_label(Role::CheckBox, "Unavailable");

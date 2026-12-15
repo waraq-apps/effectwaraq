@@ -1,6 +1,6 @@
 //! `prop.set` with the CTI on one of several selected keys moves all the selected keys by the same change.
 
-use effectcraft_project::LayerId;
+use effectwaraq_project::LayerId;
 use serde_json::json;
 
 use super::setup;

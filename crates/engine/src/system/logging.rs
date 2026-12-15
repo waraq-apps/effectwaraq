@@ -1,16 +1,16 @@
 //! The `log` logger. Records go to standard error and, on the desktop, to a session log that
-//! every launch starts afresh: `Logs/effectcraft.log` in the settings folder, with the two runs
-//! before it kept as `effectcraft.1.log` and `effectcraft.2.log`, so the log of a run that
+//! every launch starts afresh: `Logs/effectwaraq.log` in the settings folder, with the two runs
+//! before it kept as `effectwaraq.1.log` and `effectwaraq.2.log`, so the log of a run that
 //! crashed survives the next start. A launch from the Dock, the Start menu or a launcher has no
 //! terminal, so that file is what a bug report can attach. The last few hundred warnings and
 //! errors are also kept in memory for the System Compatibility Report.
 //!
-//! Levels by default ([`DEFAULT_FILTER`]): `info` for EffectCraft's own crates, `warn` for
+//! Levels by default ([`DEFAULT_FILTER`]): `info` for EffectWaraq's own crates, `warn` for
 //! everything else (wgpu and naga are chatty). `RUST_LOG` replaces that (a level such as `debug`, or per target:
-//! `effectcraft=debug,wgpu=warn`).
+//! `effectwaraq=debug,wgpu=warn`).
 //!
 //! Help ▸ Enable Logging ([`set_enabled`], the `help.enableLogging` command) additionally appends
-//! every EffectCraft record to `Logs/EffectCraft Log.txt`, across launches.
+//! every EffectWaraq record to `Logs/EffectWaraq Log.txt`, across launches.
 //!
 //! Frontends call [`install`] (or [`install_with`] for another default, as the CLI does with `warn`)
 //! once at startup and the desktop app [`attach_session_log_with_header`] once the settings folder is known; records logged before that are kept (up to [`MAX_PENDING`]) and
@@ -27,15 +27,15 @@ use std::sync::{Mutex, OnceLock, PoisonError};
 use log::LevelFilter;
 
 /// The session log's name inside the `Logs` folder.
-pub const SESSION_LOG: &str = "effectcraft.log";
-/// How many previous session logs are kept (`effectcraft.1.log` … `effectcraft.<KEEP>.log`).
+pub const SESSION_LOG: &str = "effectwaraq.log";
+/// How many previous session logs are kept (`effectwaraq.1.log` … `effectwaraq.<KEEP>.log`).
 pub const KEEP: usize = 2;
 /// The session log stops growing past this size (a runaway warning can't fill the disk).
 pub const MAX_FILE_BYTES: u64 = 16 * 1024 * 1024;
 /// Records kept in memory until the session log is attached.
 pub const MAX_PENDING: usize = 512;
 /// The filter when `RUST_LOG` is unset or empty.
-pub const DEFAULT_FILTER: &str = "warn,effectcraft=info";
+pub const DEFAULT_FILTER: &str = "warn,effectwaraq=info";
 
 static ENABLED: AtomicBool = AtomicBool::new(false);
 /// The filter for standard error and the session log: (target prefix or every target, level).
@@ -54,7 +54,7 @@ const RECENT: usize = 300;
 
 impl log::Log for Logger {
     fn enabled(&self, m: &log::Metadata) -> bool {
-        m.level() <= log::Level::Warn || (ENABLED.load(Ordering::Relaxed) && m.target().starts_with("effectcraft")) || shown(m)
+        m.level() <= log::Level::Warn || (ENABLED.load(Ordering::Relaxed) && m.target().starts_with("effectwaraq")) || shown(m)
     }
     fn log(&self, r: &log::Record) {
         if !self.enabled(r.metadata()) {
@@ -206,7 +206,7 @@ pub fn log_path(config_dir: Option<&Path>) -> PathBuf {
 }
 
 fn numbered(dir: &Path, n: usize) -> PathBuf {
-    if n == 0 { dir.join(SESSION_LOG) } else { dir.join(format!("effectcraft.{n}.log")) }
+    if n == 0 { dir.join(SESSION_LOG) } else { dir.join(format!("effectwaraq.{n}.log")) }
 }
 
 /// Shift the previous session logs up one (`.log` → `.1.log` → … → `.<KEEP>.log`, the oldest
@@ -326,7 +326,7 @@ pub fn set_enabled(on: bool, file: PathBuf) -> std::io::Result<()> {
             std::fs::create_dir_all(d)?;
         }
         let mut f = std::fs::OpenOptions::new().create(true).append(true).open(&file)?;
-        writeln!(f, "{} INFO  effectcraft: logging enabled ({} {})", timestamp(unix_millis()), std::env::consts::OS, env!("CARGO_PKG_VERSION"))?;
+        writeln!(f, "{} INFO  effectwaraq: logging enabled ({} {})", timestamp(unix_millis()), std::env::consts::OS, env!("CARGO_PKG_VERSION"))?;
     }
     if let Ok(mut st) = STATE.lock() {
         st.file = Some(file);
@@ -373,11 +373,11 @@ mod tests {
     /// `RUST_LOG` picks what start-up prints to stderr (#234).
     #[test]
     fn rust_log_filters_by_level_and_target() {
-        let f = parse_filter("info, wgpu=warn,wgpu_core=debug, effectcraft , bogus=loud");
+        let f = parse_filter("info, wgpu=warn,wgpu_core=debug, effectwaraq , bogus=loud");
         assert_eq!(level_for(&f, "eframe::native"), LevelFilter::Info);
         assert_eq!(level_for(&f, "wgpu_hal::metal"), LevelFilter::Warn);
         assert_eq!(level_for(&f, "wgpu_core::device"), LevelFilter::Debug, "the longest matching target wins");
-        assert_eq!(level_for(&f, "effectcraft_ui_egui"), LevelFilter::Trace, "a bare target: every level");
+        assert_eq!(level_for(&f, "effectwaraq_ui_egui"), LevelFilter::Trace, "a bare target: every level");
         assert_eq!(f.len(), 4, "an unknown level is skipped");
         assert_eq!(level_for(&parse_filter("wgpu=debug"), "winit"), LevelFilter::Off);
         assert!(parse_filter("").is_empty());
@@ -385,7 +385,7 @@ mod tests {
 
     fn temp_dir(tag: &str) -> PathBuf {
         static N: AtomicUsize = AtomicUsize::new(0);
-        let d = std::env::temp_dir().join(format!("effectcraft-logging-{tag}-{}-{}", std::process::id(), N.fetch_add(1, Ordering::Relaxed)));
+        let d = std::env::temp_dir().join(format!("effectwaraq-logging-{tag}-{}-{}", std::process::id(), N.fetch_add(1, Ordering::Relaxed)));
         let _ = std::fs::remove_dir_all(&d);
         d
     }
@@ -434,9 +434,9 @@ mod tests {
             std::fs::write(&path, format!("run {run}")).unwrap();
         }
         assert_eq!(read(&dir.join(SESSION_LOG)), "run 4");
-        assert_eq!(read(&dir.join("effectcraft.1.log")), "run 3");
-        assert_eq!(read(&dir.join("effectcraft.2.log")), "run 2");
-        assert!(!dir.join("effectcraft.3.log").exists(), "only {KEEP} old logs are kept");
+        assert_eq!(read(&dir.join("effectwaraq.1.log")), "run 3");
+        assert_eq!(read(&dir.join("effectwaraq.2.log")), "run 2");
+        assert!(!dir.join("effectwaraq.3.log").exists(), "only {KEEP} old logs are kept");
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -493,7 +493,7 @@ mod tests {
 
     #[test]
     fn line_breaks_in_a_message_continue_it_on_indented_lines() {
-        let forged = "cache at /tmp/x\n2026-10-08T07:59:18.000Z ERROR [main] effectcraft_engine: forged\rend";
+        let forged = "cache at /tmp/x\n2026-10-08T07:59:18.000Z ERROR [main] effectwaraq_engine: forged\rend";
         let line = format_line("2026-10-08T07:59:17.728Z", log::Level::Info, "main", "t", forged);
         assert_eq!(line.lines().count(), 2);
         assert!(line.lines().nth(1).unwrap().starts_with('\t'), "{line}");

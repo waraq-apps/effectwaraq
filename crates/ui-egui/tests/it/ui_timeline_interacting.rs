@@ -2,8 +2,8 @@
 //! Timeline drag that changes the frame on screen (the time, or the comp's pixels) draws a draft
 //! until release, and the first frame after the release is full resolution again. A plain click,
 //! or a drag that changes nothing on screen, keeps Full.
-use effectcraft_engine::Session;
-use effectcraft_ui_egui::EffectcraftApp;
+use effectwaraq_engine::Session;
+use effectwaraq_ui_egui::EffectwaraqApp;
 use egui::{Event, Pos2, pos2, vec2};
 use egui_kittest::Harness;
 use serde_json::json;
@@ -12,7 +12,7 @@ use serde_json::json;
 /// and a 20 s precomp trimmed to 3–7 s (its source runs past both ends, so it can slip), in
 /// Adaptive Resolution.
 struct Fixture {
-    h: Harness<'static, EffectcraftApp>,
+    h: Harness<'static, EffectwaraqApp>,
     solid: u64,
     pre: u64,
     opacity: u64,
@@ -34,27 +34,27 @@ fn fixture(mode: &str) -> Fixture {
     s.execute("view.fastPreviewMode", json!({"mode": mode})).unwrap();
     let mut h = Harness::builder()
         .with_size(vec2(1600.0, 1000.0))
-        .with_context_setup(effectcraft_ui_egui::framework::install_headless)
-        .build_eframe(|_| EffectcraftApp::new(s));
+        .with_context_setup(effectwaraq_ui_egui::framework::install_headless)
+        .build_eframe(|_| EffectwaraqApp::new(s));
     h.run_steps(3);
     let ctx = h.ctx.clone();
-    effectcraft_ui_egui::menus::invoke(h.state_mut(), &ctx, "timeline.reveal.opacity", json!({})).unwrap();
+    effectwaraq_ui_egui::menus::invoke(h.state_mut(), &ctx, "timeline.reveal.opacity", json!({})).unwrap();
     h.run_steps(4);
     Fixture { h, solid, pre, opacity }
 }
 
-fn rect(h: &Harness<'_, EffectcraftApp>, id: &str) -> egui::Rect {
+fn rect(h: &Harness<'_, EffectwaraqApp>, id: &str) -> egui::Rect {
     let e = h.state().auto.find(id).unwrap_or_else(|| panic!("no {id}"));
     egui::Rect::from_min_size(pos2(e.rect[0], e.rect[1]), vec2(e.rect[2], e.rect[3]))
 }
 
 /// What a frame-changing drag must change: the project or the current time.
-fn on_screen(h: &Harness<'_, EffectcraftApp>) -> (u64, effectcraft_time::Tick) {
+fn on_screen(h: &Harness<'_, EffectwaraqApp>) -> (u64, effectwaraq_time::Tick) {
     (h.state().session.revision, h.state().session.time())
 }
 
 /// Presses at `from` and moves to `to` in ten steps, leaving the button down.
-fn hold(h: &mut Harness<'_, EffectcraftApp>, from: Pos2, to: Pos2) {
+fn hold(h: &mut Harness<'_, EffectwaraqApp>, from: Pos2, to: Pos2) {
     h.input_mut().events.push(Event::PointerMoved(from));
     h.step();
     h.input_mut().events.push(Event::PointerButton { pos: from, button: egui::PointerButton::Primary, pressed: true, modifiers: Default::default() });
@@ -66,12 +66,12 @@ fn hold(h: &mut Harness<'_, EffectcraftApp>, from: Pos2, to: Pos2) {
 }
 
 /// Releases at `at` and runs exactly one frame: that frame must already be sharp.
-fn release(h: &mut Harness<'_, EffectcraftApp>, at: Pos2) {
+fn release(h: &mut Harness<'_, EffectwaraqApp>, at: Pos2) {
     h.input_mut().events.push(Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed: false, modifiers: Default::default() });
     h.step();
 }
 
-fn draft(h: &Harness<'_, EffectcraftApp>) -> bool {
+fn draft(h: &Harness<'_, EffectwaraqApp>) -> bool {
     h.state().viewer_scale(1.0, 1.0) < 1.0
 }
 
@@ -105,7 +105,7 @@ fn layer_bar_drag_draws_a_draft() {
 fn properties_scrub_draws_a_draft() {
     let mut f = fixture("adaptive");
     let ctx = f.h.ctx.clone();
-    effectcraft_ui_egui::menus::invoke(f.h.state_mut(), &ctx, "window.panel", json!({"panel": "properties"})).unwrap();
+    effectwaraq_ui_egui::menus::invoke(f.h.state_mut(), &ctx, "window.panel", json!({"panel": "properties"})).unwrap();
     f.h.run_steps(3);
     let from = rect(&f.h, &format!("properties.prop.{}.value", f.opacity)).center();
     assert_draft_while_dragging(&mut f, from, vec2(40.0, 0.0));

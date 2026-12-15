@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Build and package EffectCraft for Linux (<arch> is x86_64 or aarch64, or riscv64 when cross-compiling):
+# Build and package EffectWaraq for Linux (<arch> is x86_64 or aarch64, or riscv64 when cross-compiling):
 #
-#   $DIST/effectcraft-<version>-linux-<arch>.AppImage  any distro with glibc >= the build host's
-#   $DIST/effectcraft-<version>-linux-<arch>.AppImage.zsync  delta updates (needs zsyncmake)
-#   $DIST/effectcraft-<version>-linux-<arch>.deb       Debian, Ubuntu, Mint, Pop!_OS, ...
-#   $DIST/effectcraft-<version>-linux-<arch>.rpm       Fedora, openSUSE, RHEL, ...
-#   $DIST/effectcraft-<version>-linux-<arch>.tar.gz    plain FHS-style tree (bin/, share/)
+#   $DIST/effectwaraq-<version>-linux-<arch>.AppImage  any distro with glibc >= the build host's
+#   $DIST/effectwaraq-<version>-linux-<arch>.AppImage.zsync  delta updates (needs zsyncmake)
+#   $DIST/effectwaraq-<version>-linux-<arch>.deb       Debian, Ubuntu, Mint, Pop!_OS, ...
+#   $DIST/effectwaraq-<version>-linux-<arch>.rpm       Fedora, openSUSE, RHEL, ...
+#   $DIST/effectwaraq-<version>-linux-<arch>.tar.gz    plain FHS-style tree (bin/, share/)
 #
 # Usage: packaging/linux/package.sh [--skip-build] [--formats "appimage deb rpm tar"] [--arch-tar-dir DIRECTORY]
 #
@@ -21,7 +21,7 @@ set -euo pipefail
 # shellcheck source=../env.sh
 . "$(dirname "${BASH_SOURCE[0]}")/../env.sh"
 HERE="$ROOT/packaging/linux"
-APP_ID=ai.storyteller.effectcraft
+APP_ID=com.waraqapps.effectwaraq
 
 SKIP_BUILD=0
 FORMATS="appimage deb rpm tar"
@@ -47,31 +47,31 @@ case "$ARCH" in
   aarch64 | arm64) ARCH=aarch64; DEB_ARCH=arm64 ;;
   *) echo "unsupported architecture $ARCH" >&2; exit 2 ;;
 esac
-export EFFECTCRAFT_MAINTAINER="${EFFECTCRAFT_MAINTAINER:-EffectCraft maintainers <effectcraft@storyteller.ai>}"
+export EFFECTWARAQ_MAINTAINER="${EFFECTWARAQ_MAINTAINER:-EffectWaraq maintainers <effectwaraq@storyteller.ai>}"
 IS_NIGHTLY=0
-if [[ "${EFFECTCRAFT_BUILD_CHANNEL:-}" == nightly-v1 || "$VERSION" == *-nightly* ]]; then
+if [[ "${EFFECTWARAQ_BUILD_CHANNEL:-}" == nightly-v1 || "$VERSION" == *-nightly* ]]; then
   IS_NIGHTLY=1
-  export EFFECTCRAFT_BUILD_CHANNEL=nightly-v1
-  export EFFECTCRAFT_OVERRIDE_VERSION="$VERSION"
+  export EFFECTWARAQ_BUILD_CHANNEL=nightly-v1
+  export EFFECTWARAQ_OVERRIDE_VERSION="$VERSION"
 fi
 ARTIFACT_VERSION="$VERSION"
 if [[ "$IS_NIGHTLY" = 1 && "$ARTIFACT_VERSION" != *-nightly* ]]; then
   ARTIFACT_VERSION="$ARTIFACT_VERSION-nightly"
 fi
-BASENAME="effectcraft-$ARTIFACT_VERSION-linux-$ARCH"
+BASENAME="effectwaraq-$ARTIFACT_VERSION-linux-$ARCH"
 
 if [[ -n "$ARCH_TAR_DIR" && "$IS_NIGHTLY" != 1 ]]; then
   echo "error: --arch-tar-dir is only for Nightly builds" >&2
   exit 2
 fi
 
-echo "==> EffectCraft $VERSION for Linux $ARCH ($FORMATS, channel=${EFFECTCRAFT_BUILD_CHANNEL:-stable})"
+echo "==> EffectWaraq $VERSION for Linux $ARCH ($FORMATS, channel=${EFFECTWARAQ_BUILD_CHANNEL:-stable})"
 
 if [[ "$SKIP_BUILD" = 0 ]]; then
   if [[ -n "${CROSS_TARGET:-}" ]]; then
-    (cd "$ROOT" && cargo build --release --locked -p effectcraft -p effectcraft-cli --target "$CROSS_TARGET")
+    (cd "$ROOT" && cargo build --release --locked -p effectwaraq -p effectwaraq-cli --target "$CROSS_TARGET")
   else
-    (cd "$ROOT" && cargo build --release --locked -p effectcraft -p effectcraft-cli)
+    (cd "$ROOT" && cargo build --release --locked -p effectwaraq -p effectwaraq-cli)
   fi
 fi
 BIN="$CARGO_TARGET_DIR/${CROSS_TARGET:+$CROSS_TARGET/}release"
@@ -80,23 +80,23 @@ STAGE="$WORK/root"
 rm -rf "$WORK"
 
 # ---- stage an FHS tree (shared by every format) -------------------------------------------------
-install -Dm755 "$BIN/effectcraft" "$STAGE/usr/bin/effectcraft"
-install -Dm755 "$BIN/effectcraft-cli" "$STAGE/usr/bin/effectcraft-cli"
-"${CROSS_COMPILE:-}strip" "$STAGE/usr/bin/effectcraft" "$STAGE/usr/bin/effectcraft-cli" 2>/dev/null || true
+install -Dm755 "$BIN/effectwaraq" "$STAGE/usr/bin/effectwaraq"
+install -Dm755 "$BIN/effectwaraq-cli" "$STAGE/usr/bin/effectwaraq-cli"
+"${CROSS_COMPILE:-}strip" "$STAGE/usr/bin/effectwaraq" "$STAGE/usr/bin/effectwaraq-cli" 2>/dev/null || true
 install -Dm644 "$HERE/$APP_ID.desktop" "$STAGE/usr/share/applications/$APP_ID.desktop"
 if [[ "$IS_NIGHTLY" = 1 ]]; then
-  sed -e 's|^StartupWMClass=.*|StartupWMClass=ai.storyteller.effectcraft.nightly-v1|' \
+  sed -e 's|^StartupWMClass=.*|StartupWMClass=com.waraqapps.effectwaraq.nightly-v1|' \
       "$STAGE/usr/share/applications/$APP_ID.desktop" >"$STAGE/usr/share/applications/$APP_ID.desktop.tmp"
   mv "$STAGE/usr/share/applications/$APP_ID.desktop.tmp" "$STAGE/usr/share/applications/$APP_ID.desktop"
 fi
 install -Dm644 "$HERE/$APP_ID.mime.xml" "$STAGE/usr/share/mime/packages/$APP_ID.xml"
 mkdir -p "$STAGE/usr/share/metainfo"
-sed -e "s/@VERSION@/$VERSION/g" -e "s/@DATE@/$EFFECTCRAFT_BUILD_DATE/g" \
+sed -e "s/@VERSION@/$VERSION/g" -e "s/@DATE@/$EFFECTWARAQ_BUILD_DATE/g" \
   "$HERE/$APP_ID.metainfo.xml.in" >"$STAGE/usr/share/metainfo/$APP_ID.metainfo.xml"
 mkdir -p "$STAGE/usr/share/icons"
 cp -R "$ROOT/assets/app-icon/hicolor" "$STAGE/usr/share/icons/"
-mkdir -p "$STAGE/usr/share/doc/effectcraft"
-copy_docs "$STAGE/usr/share/doc/effectcraft"
+mkdir -p "$STAGE/usr/share/doc/effectwaraq"
+copy_docs "$STAGE/usr/share/doc/effectwaraq"
 
 if command -v desktop-file-validate >/dev/null; then
   desktop-file-validate "$STAGE/usr/share/applications/$APP_ID.desktop"
@@ -140,64 +140,64 @@ if has deb || has rpm; then
   export VERSION
   export NFPM_ARCH="$DEB_ARCH"
   NFPM_STAGE="$STAGE"
-  export NFPM_NAME="effectcraft"
-  export NFPM_BIN="effectcraft"
-  export NFPM_CLI="effectcraft-cli"
+  export NFPM_NAME="effectwaraq"
+  export NFPM_BIN="effectwaraq"
+  export NFPM_CLI="effectwaraq-cli"
   if [[ "$IS_NIGHTLY" = 1 ]]; then
     NIGHTLY_DESK_ID="$APP_ID.nightly-v1"
-    export NFPM_NAME="effectcraft-nightly"
-    export NFPM_BIN="effectcraft-nightly"
-    export NFPM_CLI="effectcraft-nightly-cli"
+    export NFPM_NAME="effectwaraq-nightly"
+    export NFPM_BIN="effectwaraq-nightly"
+    export NFPM_CLI="effectwaraq-nightly-cli"
     NFPM_STAGE="$WORK/nfpm-root"
     rm -rf "$NFPM_STAGE"
     cp -R "$STAGE" "$NFPM_STAGE"
-    install -Dm755 "$NFPM_STAGE/usr/bin/effectcraft" "$NFPM_STAGE/usr/lib/effectcraft-nightly/effectcraft"
-    # The Nightly build refuses EFFECTCRAFT_CONFIG_DIR: every launcher passes the Launcher's own
+    install -Dm755 "$NFPM_STAGE/usr/bin/effectwaraq" "$NFPM_STAGE/usr/lib/effectwaraq-nightly/effectwaraq"
+    # The Nightly build refuses EFFECTWARAQ_CONFIG_DIR: every launcher passes the Launcher's own
     # profile protocol instead, so settings, logs, plug-ins and caches are the Nightly's own.
     # A version query and an already-selected profile pass through, because after `--` they are
     # file names (the shared smoke test asks the Launcher form of the unpacked binary).
     cat >"$NFPM_STAGE/usr/bin/$NFPM_BIN" <<'WRAPPER'
 #!/bin/sh
 set -eu
-real_bin=/usr/lib/effectcraft-nightly/effectcraft
+real_bin=/usr/lib/effectwaraq-nightly/effectwaraq
 case "${1:-}" in
   --version|-V|--launch-profile) exec "$real_bin" "$@" ;;
 esac
 profile_base="${XDG_DATA_HOME:-${HOME:?HOME is required}/.local/share}"
-exec "$real_bin" --launch-profile nightly-v1 --profile-root "$profile_base/effectcraft-nightly" -- "$@"
+exec "$real_bin" --launch-profile nightly-v1 --profile-root "$profile_base/effectwaraq-nightly" -- "$@"
 WRAPPER
     chmod 755 "$NFPM_STAGE/usr/bin/$NFPM_BIN"
-    rm -f "$NFPM_STAGE/usr/bin/effectcraft"
+    rm -f "$NFPM_STAGE/usr/bin/effectwaraq"
     # The headless CLI has no launch profile; it keeps the settings-folder variable it honours.
-    install -Dm755 "$NFPM_STAGE/usr/bin/effectcraft-cli" "$NFPM_STAGE/usr/lib/effectcraft-nightly/effectcraft-cli"
-    rm -f "$NFPM_STAGE/usr/bin/effectcraft-cli"
+    install -Dm755 "$NFPM_STAGE/usr/bin/effectwaraq-cli" "$NFPM_STAGE/usr/lib/effectwaraq-nightly/effectwaraq-cli"
+    rm -f "$NFPM_STAGE/usr/bin/effectwaraq-cli"
     cat >"$NFPM_STAGE/usr/bin/$NFPM_CLI" <<'CLI_WRAPPER'
 #!/bin/sh
 set -eu
-if [ -z "${EFFECTCRAFT_CONFIG_DIR:-}" ]; then
+if [ -z "${EFFECTWARAQ_CONFIG_DIR:-}" ]; then
   profile_base="${XDG_DATA_HOME:-${HOME:?HOME is required}/.local/share}"
-  export EFFECTCRAFT_CONFIG_DIR="$profile_base/effectcraft-nightly"
+  export EFFECTWARAQ_CONFIG_DIR="$profile_base/effectwaraq-nightly"
 fi
-exec /usr/lib/effectcraft-nightly/effectcraft-cli "$@"
+exec /usr/lib/effectwaraq-nightly/effectwaraq-cli "$@"
 CLI_WRAPPER
     chmod 755 "$NFPM_STAGE/usr/bin/$NFPM_CLI"
-    mv "$NFPM_STAGE/usr/share/doc/effectcraft" "$NFPM_STAGE/usr/share/doc/$NFPM_NAME"
-    sed -e "s#^Exec=effectcraft\([[:space:]]\|$\)#Exec=$NFPM_BIN\1#" \
-        -e "s|^TryExec=effectcraft$|TryExec=$NFPM_BIN|" \
+    mv "$NFPM_STAGE/usr/share/doc/effectwaraq" "$NFPM_STAGE/usr/share/doc/$NFPM_NAME"
+    sed -e "s#^Exec=effectwaraq\([[:space:]]\|$\)#Exec=$NFPM_BIN\1#" \
+        -e "s|^TryExec=effectwaraq$|TryExec=$NFPM_BIN|" \
         -e "s|^Icon=$APP_ID$|Icon=$NIGHTLY_DESK_ID|" \
-        -e "s|^Name=EffectCraft$|Name=EffectCraft Nightly|" \
+        -e "s|^Name=EffectWaraq$|Name=EffectWaraq Nightly|" \
         -e '/^MimeType=/d' \
         "$NFPM_STAGE/usr/share/applications/$APP_ID.desktop" >"$NFPM_STAGE/usr/share/applications/$NIGHTLY_DESK_ID.desktop"
     rm -f "$NFPM_STAGE/usr/share/applications/$APP_ID.desktop"
     sed -e "s|<id>$APP_ID</id>|<id>$NIGHTLY_DESK_ID</id>|g" \
-        -e "s|<name>EffectCraft</name>|<name>EffectCraft Nightly</name>|g" \
+        -e "s|<name>EffectWaraq</name>|<name>EffectWaraq Nightly</name>|g" \
         -e "s|<launchable type=\"desktop-id\">$APP_ID.desktop</launchable>|<launchable type=\"desktop-id\">$NIGHTLY_DESK_ID.desktop</launchable>|g" \
         -e "s|<icon type=\"stock\">$APP_ID</icon>|<icon type=\"stock\">$NIGHTLY_DESK_ID</icon>|g" \
-        -e "s|<binary>effectcraft</binary>|<binary>$NFPM_BIN</binary>|g" \
+        -e "s|<binary>effectwaraq</binary>|<binary>$NFPM_BIN</binary>|g" \
         "$NFPM_STAGE/usr/share/metainfo/$APP_ID.metainfo.xml" >"$NFPM_STAGE/usr/share/metainfo/$NIGHTLY_DESK_ID.metainfo.xml"
     rm -f "$NFPM_STAGE/usr/share/metainfo/$APP_ID.metainfo.xml"
     rm -rf "$NFPM_STAGE/usr/share/mime"
-    NIGHTLY_ICON="$ROOT/assets/app-icon/effectcraft-nightly.png"
+    NIGHTLY_ICON="$ROOT/assets/app-icon/effectwaraq-nightly.png"
     [[ -f "$NIGHTLY_ICON" ]] || NIGHTLY_ICON="$ROOT/assets/app-icon/hicolor/256x256/apps/$APP_ID.png"
     rm -rf "$NFPM_STAGE/usr/share/icons/hicolor"
     install -Dm644 "$NIGHTLY_ICON" \
@@ -233,44 +233,44 @@ if has appimage; then
     echo "no pinned AppImage runtime for $ARCH; build the AppImage on x86_64 or aarch64" >&2
     exit 2
   fi
-  APPDIR="$WORK/EffectCraft.AppDir"
+  APPDIR="$WORK/EffectWaraq.AppDir"
   cp -R "$STAGE" "$APPDIR"
   # Keep sctk-adwaita's MIT notice in the AppImage.
-  install -Dm644 "$ROOT/NOTICE" "$APPDIR/usr/share/doc/effectcraft/NOTICE"
+  install -Dm644 "$ROOT/NOTICE" "$APPDIR/usr/share/doc/effectwaraq/NOTICE"
   if [[ "$IS_NIGHTLY" = 1 ]]; then
     # A script, not the stable symlink: the AppImage starts the GUI through the Nightly profile.
     cat >"$APPDIR/AppRun" <<'APPRUN'
 #!/bin/sh
 set -eu
 here="$(dirname "$0")"
-real_bin="$here/usr/bin/effectcraft"
+real_bin="$here/usr/bin/effectwaraq"
 case "${1:-}" in
   --version|-V|--launch-profile) exec "$real_bin" "$@" ;;
 esac
 profile_base="${XDG_DATA_HOME:-${HOME:?HOME is required}/.local/share}"
-exec "$real_bin" --launch-profile nightly-v1 --profile-root "$profile_base/effectcraft-nightly" -- "$@"
+exec "$real_bin" --launch-profile nightly-v1 --profile-root "$profile_base/effectwaraq-nightly" -- "$@"
 APPRUN
     chmod 755 "$APPDIR/AppRun"
     # The headless CLI keeps the settings-folder variable, which is the only profile it honours.
-    install -Dm755 "$APPDIR/usr/bin/effectcraft-cli" "$APPDIR/usr/lib/effectcraft-nightly/effectcraft-cli"
-    cat >"$APPDIR/usr/bin/effectcraft-cli" <<'APPRUN_CLI'
+    install -Dm755 "$APPDIR/usr/bin/effectwaraq-cli" "$APPDIR/usr/lib/effectwaraq-nightly/effectwaraq-cli"
+    cat >"$APPDIR/usr/bin/effectwaraq-cli" <<'APPRUN_CLI'
 #!/bin/sh
 set -eu
-if [ -z "${EFFECTCRAFT_CONFIG_DIR:-}" ]; then
+if [ -z "${EFFECTWARAQ_CONFIG_DIR:-}" ]; then
   profile_base="${XDG_DATA_HOME:-${HOME:?HOME is required}/.local/share}"
-  export EFFECTCRAFT_CONFIG_DIR="$profile_base/effectcraft-nightly"
+  export EFFECTWARAQ_CONFIG_DIR="$profile_base/effectwaraq-nightly"
 fi
-exec "$(dirname "$0")/../lib/effectcraft-nightly/effectcraft-cli" "$@"
+exec "$(dirname "$0")/../lib/effectwaraq-nightly/effectwaraq-cli" "$@"
 APPRUN_CLI
-    chmod 755 "$APPDIR/usr/bin/effectcraft-cli"
+    chmod 755 "$APPDIR/usr/bin/effectwaraq-cli"
     APPIMAGE_ID="$APP_ID.nightly-v1"
     sed -e "s|^Icon=$APP_ID$|Icon=$APPIMAGE_ID|" \
-        -e "s|^Name=EffectCraft$|Name=EffectCraft Nightly|" \
+        -e "s|^Name=EffectWaraq$|Name=EffectWaraq Nightly|" \
         -e '/^MimeType=/d' \
         "$APPDIR/usr/share/applications/$APP_ID.desktop" >"$APPDIR/usr/share/applications/$APPIMAGE_ID.desktop"
     rm -f "$APPDIR/usr/share/applications/$APP_ID.desktop"
     cp "$APPDIR/usr/share/applications/$APPIMAGE_ID.desktop" "$APPDIR/$APPIMAGE_ID.desktop"
-    NIGHTLY_ICON="$ROOT/assets/app-icon/effectcraft-nightly.png"
+    NIGHTLY_ICON="$ROOT/assets/app-icon/effectwaraq-nightly.png"
     [[ -f "$NIGHTLY_ICON" ]] || NIGHTLY_ICON="$ROOT/assets/app-icon/hicolor/256x256/apps/$APP_ID.png"
     rm -rf "$APPDIR/usr/share/icons/hicolor"
     install -Dm644 "$NIGHTLY_ICON" \
@@ -278,7 +278,7 @@ APPRUN_CLI
     cp "$NIGHTLY_ICON" "$APPDIR/$APPIMAGE_ID.png"
     ln -s "$APPIMAGE_ID.png" "$APPDIR/.DirIcon"
   else
-    ln -s usr/bin/effectcraft "$APPDIR/AppRun"
+    ln -s usr/bin/effectwaraq "$APPDIR/AppRun"
     cp "$HERE/$APP_ID.desktop" "$APPDIR/$APP_ID.desktop"
     cp "$ROOT/assets/app-icon/hicolor/256x256/apps/$APP_ID.png" "$APPDIR/$APP_ID.png"
     ln -s "$APP_ID.png" "$APPDIR/.DirIcon"
@@ -322,15 +322,15 @@ APPRUN_CLI
   # fetch only the blocks that changed in a newer release, through the .zsync published next to
   # each AppImage on GitHub Releases. `latest` is the newest published release that is not a
   # pre-release. A fork's builds point at its own releases through GITHUB_REPOSITORY.
-  REPO="${GITHUB_REPOSITORY:-storytold/effectcraft}"
+  REPO="${GITHUB_REPOSITORY:-waraq-apps/effectwaraq}"
   UPDATE_ARGS=()
   if [[ "$IS_NIGHTLY" = 0 ]]; then
-    UPDATE_INFO="gh-releases-zsync|${REPO%%/*}|${REPO#*/}|latest|effectcraft-*-linux-$ARCH.AppImage.zsync"
+    UPDATE_INFO="gh-releases-zsync|${REPO%%/*}|${REPO#*/}|latest|effectwaraq-*-linux-$ARCH.AppImage.zsync"
     UPDATE_ARGS=(-u "$UPDATE_INFO")
   else
     # Nightly releases are GitHub pre-releases (`latest` only selects stable releases), so point
     # zsync update metadata at pre-release tags matching `-nightly` rather than stable `latest`.
-    UPDATE_INFO="gh-releases-zsync|${REPO%%/*}|${REPO#*/}|latest-pre|effectcraft-*-nightly*-linux-$ARCH.AppImage.zsync"
+    UPDATE_INFO="gh-releases-zsync|${REPO%%/*}|${REPO#*/}|latest-pre|effectwaraq-*-nightly*-linux-$ARCH.AppImage.zsync"
     UPDATE_ARGS=(-u "$UPDATE_INFO")
   fi
   # Extract-and-run: works without FUSE (containers, CI). The output embeds the static runtime,
@@ -346,9 +346,9 @@ APPRUN_CLI
 fi
 
 if [[ -z "${CROSS_TARGET:-}" ]]; then
-  "$STAGE/usr/bin/effectcraft-cli" --version
+  "$STAGE/usr/bin/effectwaraq-cli" --version
 elif [[ -n "${EMULATOR:-}" ]]; then
-  "$EMULATOR" "$STAGE/usr/bin/effectcraft-cli" --version
+  "$EMULATOR" "$STAGE/usr/bin/effectwaraq-cli" --version
 fi
 echo "==> done"
 ls -lh "$DIST"

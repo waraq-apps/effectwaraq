@@ -3,32 +3,32 @@
 //! label shows, with its value; Escape still cancels.
 
 use crate::support::key;
-use effectcraft_engine::Session;
-use effectcraft_ui_egui::EffectcraftApp;
+use effectwaraq_engine::Session;
+use effectwaraq_ui_egui::EffectwaraqApp;
 use egui::accesskit::{Role, Toggled};
 use egui::{Key, Modifiers};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::json;
 
-fn harness(page: &str) -> Harness<'static, EffectcraftApp> {
+fn harness(page: &str) -> Harness<'static, EffectwaraqApp> {
     let mut h = Harness::builder()
         .with_size(egui::vec2(1600.0, 1000.0))
-        .with_context_setup(effectcraft_ui_egui::framework::install_headless)
-        .build_eframe(|_| EffectcraftApp::new(Session::default()));
+        .with_context_setup(effectwaraq_ui_egui::framework::install_headless)
+        .build_eframe(|_| EffectwaraqApp::new(Session::default()));
     h.run_steps(3);
     let ctx = h.ctx.clone();
-    effectcraft_ui_egui::menus::invoke(h.state_mut(), &ctx, "app.settings", json!({"page": page})).unwrap();
+    effectwaraq_ui_egui::menus::invoke(h.state_mut(), &ctx, "app.settings", json!({"page": page})).unwrap();
     h.run_steps(4);
     h
 }
 
-fn focused(h: &Harness<'_, EffectcraftApp>) -> Option<(Role, String)> {
+fn focused(h: &Harness<'_, EffectwaraqApp>) -> Option<(Role, String)> {
     h.root().children_recursive().find(|n| n.is_focused()).map(|n| (n.accesskit_node().role(), n.accesskit_node().label().unwrap_or_default()))
 }
 
 fn titles() -> Vec<&'static str> {
-    effectcraft_engine::prefs::pages().iter().map(|p| p.title).collect()
+    effectwaraq_engine::prefs::pages().iter().map(|p| p.title).collect()
 }
 
 #[test]

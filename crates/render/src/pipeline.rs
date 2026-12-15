@@ -9,8 +9,8 @@ use super::{
     ItemId, ItemKind, Layer, LayerCache, LayerSource, Params, Project, Quality, Region, Renderer, Tick, cache, color, masks, shapes, styles, text, three_d,
     vec2,
 };
-use effectcraft_keyframe::{Keyframe, Value};
-use effectcraft_project::LayerId;
+use effectwaraq_keyframe::{Keyframe, Value};
+use effectwaraq_project::LayerId;
 
 /// Coordinate space and stack range shared by CPU and accelerated effect evaluation.
 #[derive(Clone, Copy)]
@@ -105,7 +105,7 @@ fn blended_frame_key(f: &Footage, seed: impl std::hash::Hash) -> u64 {
     // and a first frame (on disk, no project-wide salt does, #3184).
     f.sequence.hash(&mut h);
     (f.alpha as u8).hash(&mut h);
-    if f.alpha == effectcraft_project::AlphaMode::Premultiplied {
+    if f.alpha == effectwaraq_project::AlphaMode::Premultiplied {
         f.premul_color.map(f32::to_bits).hash(&mut h);
     }
     if f.cineon_applies() {
@@ -119,7 +119,7 @@ fn blended_frame_key(f: &Footage, seed: impl std::hash::Hash) -> u64 {
 /// Properties group or the source comp's definitions are missing (the flattened path then
 /// preserves the old behaviour).
 fn collapsed_instance(ctx: &EvalCtx, layer: &Layer, item: ItemId) -> Option<(Vec<PropertyOverride>, Vec<MediaOverride>)> {
-    use effectcraft_project::essential::{self, ControlType, EgKind};
+    use effectwaraq_project::essential::{self, ControlType, EgKind};
     let over = essential::overridden(layer);
     if over.is_empty() {
         return Some((vec![], vec![]));
@@ -160,9 +160,9 @@ fn collapsed_instance(ctx: &EvalCtx, layer: &Layer, item: ItemId) -> Option<(Vec
     for f in fonts {
         match property.iter_mut().rev().find(|o| o.layer == f.layer && o.prop == f.prop) {
             Some(o) => {
-                effectcraft_project::essential::merge_font(&mut o.value, &f.value);
+                effectwaraq_project::essential::merge_font(&mut o.value, &f.value);
                 for key in &mut o.keys {
-                    effectcraft_project::essential::merge_font(&mut key.value, &f.value);
+                    effectwaraq_project::essential::merge_font(&mut key.value, &f.value);
                 }
             }
             None => property.push(f),
@@ -695,7 +695,7 @@ impl<'a> Renderer<'a> {
         if self.depth == 0
             && let Some(r) = self.opts.roi
             && comp.has_3d()
-            && (roi_inside(r, comp.width, comp.height) || comp.renderer == effectcraft_project::Renderer::Advanced3D)
+            && (roi_inside(r, comp.width, comp.height) || comp.renderer == effectwaraq_project::Renderer::Advanced3D)
         {
             let full = Renderer { opts: RenderOpts { roi: None, ..self.opts }, ..*self }.comp_frame(comp_id, t);
             let (x0, y0) = ((r[0] * s).round() as i64, (r[1] * s).round() as i64);
@@ -778,9 +778,9 @@ impl<'a> Renderer<'a> {
     }
 
     /// Evaluate an effect instance's parameters.
-    fn effect_params(&self, ctx: &EvalCtx, layer: &Layer, g: &effectcraft_project::PropGroup) -> Params {
+    fn effect_params(&self, ctx: &EvalCtx, layer: &Layer, g: &effectwaraq_project::PropGroup) -> Params {
         // Nested groups (Paint strokes, Puppet meshes and pins) are flattened too.
-        effectcraft_effects::flatten_params(g, &mut |pr| ctx.value(layer, pr))
+        effectwaraq_effects::flatten_params(g, &mut |pr| ctx.value(layer, pr))
     }
 
     pub(crate) fn apply_effects(&self, ctx: &EvalCtx, layer: &Layer, buf: Buf, adjustment: bool) -> Buf {
@@ -845,7 +845,7 @@ impl<'a> Renderer<'a> {
         let video = || {
             fx.groups().filter(|g| g.enabled).filter_map(|g| match &g.kind {
                 GroupKind::Effect { effect } => {
-                    effectcraft_effects::find(effect).filter(|s| !effectcraft_effects::audio_fx::is_audio_effect(s.id)).map(|s| (s, g))
+                    effectwaraq_effects::find(effect).filter(|s| !effectwaraq_effects::audio_fx::is_audio_effect(s.id)).map(|s| (s, g))
                 }
                 _ => None,
             })
@@ -888,16 +888,16 @@ impl<'a> Renderer<'a> {
             layer_span: crate::eval::layer_span(self.project, layer),
         };
         // Video effects in stack order (index, group, spec); disabled and audio effects skipped.
-        let stack: Vec<(usize, &effectcraft_project::PropGroup, &'static effectcraft_effects::EffectSpec)> = fx
+        let stack: Vec<(usize, &effectwaraq_project::PropGroup, &'static effectwaraq_effects::EffectSpec)> = fx
             .groups()
             .enumerate()
             .take_while(|(i, _)| *i < limit)
             .filter(|(_, g)| g.enabled)
             .filter_map(|(i, g)| match &g.kind {
-                GroupKind::Effect { effect } => effectcraft_effects::find(effect).map(|s| (i, g, s)),
+                GroupKind::Effect { effect } => effectwaraq_effects::find(effect).map(|s| (i, g, s)),
                 _ => None,
             })
-            .filter(|(_, _, s)| !effectcraft_effects::audio_fx::is_audio_effect(s.id))
+            .filter(|(_, _, s)| !effectwaraq_effects::audio_fx::is_audio_effect(s.id))
             .collect();
         let accel = self.active_accel();
         let mut k = 0;
@@ -944,7 +944,7 @@ impl<'a> Renderer<'a> {
             let ectx = EffectCtx { params: &params, time: lt.seconds(), layer_size, seed: g.uid as u32, adjustment, env };
             let t0 = web_time::Instant::now();
             target.cpu(&mut |buf| {
-                let mut buf = effectcraft_effects::apply(spec, &ectx, buf);
+                let mut buf = effectwaraq_effects::apply(spec, &ectx, buf);
                 // 8/16 bpc effects write integer pixels.
                 self.pipe.quantize(&mut buf.img);
                 buf
@@ -1001,7 +1001,7 @@ impl<'a> Renderer<'a> {
                 // Essential Properties overrides render the nested comp with this instance's
                 // values.
                 let ov = essential_overrides(ctx, layer);
-                let tmp = if ov.is_empty() { None } else { effectcraft_project::essential::with_overrides(self.project, *item, &ov) };
+                let tmp = if ov.is_empty() { None } else { effectwaraq_project::essential::with_overrides(self.project, *item, &ov) };
                 // Preserve resolution when nested: drawn at full size even when this comp renders
                 // smaller (the buffer's scale places it).
                 let full = s < 1.0 && self.project.comp(*item).is_some_and(|nc| nc.preserve_resolution);
@@ -1101,7 +1101,7 @@ impl<'a> Renderer<'a> {
                 Buf { img, offset: [0.0; 2], scale }
             }
             FootageLayout::Resample { width, height, scale } => {
-                let mut img = effectcraft_raster::resample(img, width, height);
+                let mut img = effectwaraq_raster::resample(img, width, height);
                 if let Some(c) = &c {
                     color::convert(&mut img, c);
                 }
@@ -1127,7 +1127,7 @@ impl<'a> Renderer<'a> {
             && Self::prequantized_footage(layer)
             && self.reduced_size(f.width, f.height).is_none()
             && self.pipe.media_in(pf).is_none()
-            && pf.fields == effectcraft_project::FieldOrder::Off
+            && pf.fields == effectwaraq_project::FieldOrder::Off
             && !(pf.invert_alpha || pf.linear_light_applies() || pf.cineon_applies())
             && frame_blend_mode(ctx, layer) == FrameBlend::Off;
         if !plain {
@@ -1140,7 +1140,7 @@ impl<'a> Renderer<'a> {
             return None;
         }
         use rayon::prelude::*;
-        let data = px.par_iter().map(|&p| effectcraft_raster::expand_u8(p)).collect();
+        let data = px.par_iter().map(|&p| effectwaraq_raster::expand_u8(p)).collect();
         let k = if fr.width > 0 { f.width.max(1) as f64 / fr.width as f64 } else { 1.0 };
         Some(Buf { img: Image { width: fr.width, height: fr.height, data }, offset: [0.0; 2], scale: 1.0 / k })
     }
@@ -1204,7 +1204,7 @@ impl<'a> Renderer<'a> {
         }
         let pf = self.proxy_for(item).unwrap_or(f);
         if self.pipe.media_in(pf).is_some()
-            || pf.fields != effectcraft_project::FieldOrder::Off
+            || pf.fields != effectwaraq_project::FieldOrder::Off
             || pf.invert_alpha
             || pf.linear_light_applies()
             || pf.cineon_applies()
@@ -1271,7 +1271,7 @@ impl<'a> Renderer<'a> {
             return None;
         }
         if layer.switches.three_d
-            || f.fields != effectcraft_project::FieldOrder::Off
+            || f.fields != effectwaraq_project::FieldOrder::Off
             || !matches!(f.kind, FootageKind::Still | FootageKind::Sequence)
             || self.mb_on(ctx, layer)
             || frame_blend_mode(ctx, layer) != FrameBlend::Off
@@ -1289,7 +1289,7 @@ impl<'a> Renderer<'a> {
         let inv = ctx.layer_to_comp(layer).0.inverse()?;
         let ys: Vec<f64> = [[roi[0], roi[1]], [roi[0] + roi[2], roi[1]], [roi[0], roi[1] + roi[3]], [roi[0] + roi[2], roi[1] + roi[3]]]
             .iter()
-            .map(|p| inv.apply(effectcraft_geom::vec2(p[0], p[1])).y)
+            .map(|p| inv.apply(effectwaraq_geom::vec2(p[0], p[1])).y)
             .collect();
         let (lo, hi) = ys.iter().fold((f64::INFINITY, f64::NEG_INFINITY), |(lo, hi), y| (lo.min(*y), hi.max(*y)));
         if !lo.is_finite() || !hi.is_finite() {
@@ -1300,7 +1300,7 @@ impl<'a> Renderer<'a> {
         // pixels are 1/scale footage rows), plus the region's rounding to output pixels: one
         // output pixel is `k / scale` footage rows, `k` the footage rows per comp pixel.
         let s = self.opts.scale.max(1e-3);
-        let k = [effectcraft_geom::vec2(1.0, 0.0), effectcraft_geom::vec2(0.0, 1.0)].iter().map(|v| inv.apply_vec(*v).length()).fold(1.0f64, f64::max);
+        let k = [effectwaraq_geom::vec2(1.0, 0.0), effectwaraq_geom::vec2(0.0, 1.0)].iter().map(|v| inv.apply_vec(*v).length()).fold(1.0f64, f64::max);
         if !k.is_finite() {
             return None;
         }
@@ -1323,11 +1323,11 @@ impl<'a> Renderer<'a> {
         rows: Option<(i64, i64)>,
     ) -> Option<Arc<Image>> {
         // Interpret Footage ▸ Separate Fields: each field is a frame at twice the rate.
-        if f.fields != effectcraft_project::FieldOrder::Off && matches!(f.kind, FootageKind::Video | FootageKind::Sequence) {
+        if f.fields != effectwaraq_project::FieldOrder::Off && matches!(f.kind, FootageKind::Video | FootageKind::Sequence) {
             let field_rate = FrameRate::new(f.frame_rate.num * 2, f.frame_rate.den);
             let i = field_rate.frame_at(t).max(0);
             let img = cineon_frame(self.read(|| self.footage.frame_with(item, f, f.frame_rate.tick_of(i / 2), None, self.pipe.float_curve(f)))?, f);
-            let dominant_upper = f.fields == effectcraft_project::FieldOrder::UpperFirst;
+            let dominant_upper = f.fields == effectwaraq_project::FieldOrder::UpperFirst;
             // Upper field = even lines (0, 2, …).
             let parity = if (i % 2 == 0) == dominant_upper { 0 } else { 1 };
             return Some(Arc::new(interpret_pixels(&field_frame(&img, parity), f, self.pipe.linear_footage_space(f))));
@@ -1525,7 +1525,7 @@ impl<'a> Renderer<'a> {
         }
         let mut solo = layer.clone();
         solo.track_matte = None;
-        solo.blend_mode = effectcraft_color::BlendMode::Normal;
+        solo.blend_mode = effectwaraq_color::BlendMode::Normal;
         solo.preserve_transparency = false;
         solo.switches.video = true;
         three_d::compose::draw_run(self, ctx, &[&solo], &mut canvas);
@@ -1620,16 +1620,16 @@ impl<'a> Renderer<'a> {
 }
 
 /// How far the enabled effects of `layer` reach around a pixel (layer pixels), `None` when one
-/// doesn't declare it (`effectcraft_effects::pixel_margin`).
+/// doesn't declare it (`effectwaraq_effects::pixel_margin`).
 fn effects_margin(ctx: &EvalCtx, layer: &Layer) -> Option<f64> {
     if !layer.switches.effects {
         return Some(0.0);
     }
     let mut most: f64 = 0.0;
     for g in layer.effects().into_iter().flat_map(|fx| fx.groups()).filter(|g| g.enabled) {
-        let effectcraft_project::GroupKind::Effect { effect } = &g.kind else { return None };
-        let params = effectcraft_effects::flatten_params(g, &mut |p| ctx.value(layer, p));
-        most = most.max(effectcraft_effects::pixel_margin(effect, &params)?);
+        let effectwaraq_project::GroupKind::Effect { effect } = &g.kind else { return None };
+        let params = effectwaraq_effects::flatten_params(g, &mut |p| ctx.value(layer, p));
+        most = most.max(effectwaraq_effects::pixel_margin(effect, &params)?);
     }
     Some(most)
 }
@@ -1637,10 +1637,10 @@ fn effects_margin(ctx: &EvalCtx, layer: &Layer) -> Option<f64> {
 /// Does anything in the comp read layers' pixels where it likes: an enabled effect with a layer
 /// parameter set, or an expression (`sampleImage`).
 fn comp_reads_pixels(ctx: &EvalCtx) -> bool {
-    fn group(g: &effectcraft_project::PropGroup, effects: bool) -> bool {
+    fn group(g: &effectwaraq_project::PropGroup, effects: bool) -> bool {
         g.children.iter().any(|c| match c {
-            effectcraft_project::Node::Prop(p) => p.has_expression() || (effects && matches!(p.value, effectcraft_keyframe::Value::Layer(Some(_)))),
-            effectcraft_project::Node::Group(sub) => group(sub, effects || matches!(sub.kind, effectcraft_project::GroupKind::Effect { .. })),
+            effectwaraq_project::Node::Prop(p) => p.has_expression() || (effects && matches!(p.value, effectwaraq_keyframe::Value::Layer(Some(_)))),
+            effectwaraq_project::Node::Group(sub) => group(sub, effects || matches!(sub.kind, effectwaraq_project::GroupKind::Effect { .. })),
         })
     }
     ctx.comp.layers.iter().any(|l| group(&l.props, false))

@@ -11,7 +11,7 @@
 //! stereo is untouched.
 //!
 //! A decoded channel's gains come from where it plays. WAVE / SMPTE order by channel count is what
-//! FilmCraft's AC-3, PCM, FLAC and Opus readers deliver: 3 = L R C, 4 = quad L R Ls Rs,
+//! FilmWaraq's AC-3, PCM, FLAC and Opus readers deliver: 3 = L R C, 4 = quad L R Ls Rs,
 //! 5 = L R C Ls Rs, 6 = L R C LFE Ls Rs, 7 = L R C LFE Cs Ls Rs, 8 = L R C LFE Lb Rb Ls Rs. AAC
 //! arrives in an order its configuration decides ([`aac_order`]). More than 8 channels in WAVE
 //! order carry no known layout: only the first two (front L/R) are used.
@@ -19,7 +19,7 @@
 use std::f32::consts::FRAC_1_SQRT_2;
 use std::sync::Arc;
 
-use craft_audio::aac::{AudioSpecificConfig, ProgramConfig};
+use waraq_audio::aac::{AudioSpecificConfig, ProgramConfig};
 
 /// A source channel's contribution to the left and right outputs, before normalisation.
 pub type Pair = [f32; 2];
@@ -32,9 +32,9 @@ const SL: Pair = [FRAC_1_SQRT_2, 0.0];
 const SR: Pair = [0.0, FRAC_1_SQRT_2];
 const CS: Pair = [0.5, 0.5];
 
-/// AAC channel configuration 7 as FilmCraft decodes it (element order, not reordered).
+/// AAC channel configuration 7 as FilmWaraq decodes it (element order, not reordered).
 const CONFIG_7: [Pair; 8] = [FC, FL, FR, SL, SR, SL, SR, LFE];
-/// AAC channel configuration 4 (C L R Cs), which FilmCraft reorders to L R C Cs.
+/// AAC channel configuration 4 (C L R Cs), which FilmWaraq reorders to L R C Cs.
 const CONFIG_4: [Pair; 4] = [FL, FR, FC, CS];
 
 /// `raw` scaled by the reciprocal of its larger row sum when that exceeds 1 (more than two
@@ -80,14 +80,14 @@ pub enum Order {
     #[default]
     Wav,
     /// AAC whose configuration wasn't read: by channel count as the configurations 1 to 7 decode
-    /// (exact for ADTS, which can signal no other configuration FilmCraft decodes), 7 channels as
+    /// (exact for ADTS, which can signal no other configuration FilmWaraq decodes), 7 channels as
     /// configuration 11.
     Aac,
     /// Each decoded channel's gains, before normalisation.
     Speakers(Arc<[Pair]>),
 }
 
-/// How FilmCraft's decoder hands over AAC with the configuration `asc`: it reorders channel
+/// How FilmWaraq's decoder hands over AAC with the configuration `asc`: it reorders channel
 /// configurations 3 to 6, 11 and 12 to WAVE / SMPTE and leaves 7 and PCE layouts in element order.
 pub fn aac_order(asc: &AudioSpecificConfig) -> Order {
     match (asc.channel_config, &asc.pce) {
@@ -138,7 +138,7 @@ fn pce_speakers(pce: &ProgramConfig) -> Vec<Pair> {
     out
 }
 
-/// The gains for `count` channels arriving in `order`. FilmCraft decodes as many channels as the
+/// The gains for `count` channels arriving in `order`. FilmWaraq decodes as many channels as the
 /// container names, the first ones of the layout where that is fewer (MPEG-TS LATM names 7 of
 /// configuration 7's 8, ffmpeg 4.2 MP4s 2 of a PCE's); more go by count.
 pub fn decoded_gains(count: usize, order: &Order) -> Vec<Pair> {
@@ -185,9 +185,9 @@ mod tests {
         }
     }
 
-    /// AudioSpecificConfigs as ffmpeg 8.1 and craft-audio's encoder write them (48 kHz AAC-LC).
+    /// AudioSpecificConfigs as ffmpeg 8.1 and waraq-audio's encoder write them (48 kHz AAC-LC).
     const PCE_FFMPEG_61: &str = "118004c848002000c4400d4c61766336322e32382e31303256e500";
-    const PCE_FILMCRAFT_61: &str = "118004c845000108840000";
+    const PCE_FILMWARAQ_61: &str = "118004c845000108840000";
 
     fn order(hex: &str) -> Order {
         let asc: Vec<u8> = (0..hex.len() / 2).filter_map(|i| hex.get(2 * i..2 * i + 2).and_then(|b| u8::from_str_radix(b, 16).ok())).collect();
@@ -209,7 +209,7 @@ mod tests {
         assert_eq!(speakers(&aac_order(&AudioSpecificConfig::lc(3, 4))), [FL, FR, FC, CS]);
         assert_eq!(speakers(&aac_order(&AudioSpecificConfig::lc(3, 7))), [FC, FL, FR, SL, SR, SL, SR, LFE]);
         assert_eq!(speakers(&order(PCE_FFMPEG_61)), [FL, FR, FC, LFE, CS, SL, SR], "ffmpeg's 6.1 carries the LFE in a side SCE");
-        assert_eq!(speakers(&order(PCE_FILMCRAFT_61)), [FC, FL, FR, SL, SR, CS, LFE], "a centre-first PCE by position");
+        assert_eq!(speakers(&order(PCE_FILMWARAQ_61)), [FC, FL, FR, SL, SR, CS, LFE], "a centre-first PCE by position");
     }
 
     #[test]
@@ -234,7 +234,7 @@ mod tests {
 
     #[test]
     fn a_decode_of_fewer_channels_takes_the_first_of_the_layout_and_more_go_by_count() {
-        assert_eq!(decoded_gains(2, &order(PCE_FILMCRAFT_61)), [FC, FL]);
+        assert_eq!(decoded_gains(2, &order(PCE_FILMWARAQ_61)), [FC, FL]);
         assert_eq!(decoded_gains(7, &Order::Speakers(CONFIG_7.into())), normalised(&CONFIG_7[..7]));
         assert_eq!(decoded_gains(9, &Order::Speakers(CONFIG_7.into())), stereo_gains(9));
         assert_eq!(decoded_gains(4, &Order::Aac), normalised(&[FL, FR, FC, CS]));

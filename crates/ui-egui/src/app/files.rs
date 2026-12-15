@@ -1,6 +1,6 @@
-use super::{Dialog, EffectcraftApp};
+use super::{Dialog, EffectwaraqApp};
 
-impl EffectcraftApp {
+impl EffectwaraqApp {
     pub(crate) fn push_error_toast(&mut self, toast: crate::ErrorToast) {
         if self.error_toasts.len() >= crate::ErrorToast::MAX_PENDING {
             // Preserve the visible notification and summarize the pending backlog.
@@ -28,7 +28,7 @@ impl EffectcraftApp {
     }
 
     /// Show the crash-recovery dialog for a previous run that didn't exit cleanly.
-    pub fn offer_recovery(&mut self, r: effectcraft_engine::autosave::Recovery) {
+    pub fn offer_recovery(&mut self, r: effectwaraq_engine::autosave::Recovery) {
         if r.autosave.is_some() {
             self.recovery = Some(r);
             self.dialog = Some(Dialog::Recovery);

@@ -2,9 +2,9 @@
 //! guides, the shape Pen, vertex add / delete / convert, motion-path key and tangent edits and
 //! the Graph Editor transform box. Every edit undoes.
 
-use effectcraft_keyframe::Value as KV;
-use effectcraft_project::LayerId;
-use effectcraft_time::Tick;
+use effectwaraq_keyframe::Value as KV;
+use effectwaraq_project::LayerId;
+use effectwaraq_time::Tick;
 use serde_json::json;
 
 use super::comp_640x360;
@@ -13,7 +13,7 @@ use crate::viewer::{
     Channel, DisplayPass, FrameEncoding, PRI_COMP, PRI_GRID, PRI_GUIDE, PRI_LAYER, PRI_VERTEX, PassCurve, SnapKind, SnapSource, SnapTarget, snap,
 };
 
-fn layer(s: &Session, id: u64) -> effectcraft_project::Layer {
+fn layer(s: &Session, id: u64) -> effectwaraq_project::Layer {
     s.active_comp().unwrap().layer(LayerId(id)).unwrap().clone()
 }
 
@@ -133,7 +133,7 @@ fn layer_centre_lines_follow_the_edges() {
     let cid = s.active_comp_id().unwrap();
     let at = |s: &Session, f: SnapFeatures| {
         let comp = s.project.comp(cid).unwrap().clone();
-        let ctx = effectcraft_render::EvalCtx::new(&s.project, cid, &comp, Tick::ZERO);
+        let ctx = effectwaraq_render::EvalCtx::new(&s.project, cid, &comp, Tick::ZERO);
         targets(&ctx, &[], SnapOptions { layers: true, features: f, guides: false, grid: false, grid_spacing: 0.0 })
     };
     let lines = |t: &[SnapTarget], l: LayerId| {
@@ -190,7 +190,7 @@ fn circles_snap_point_to_point(bezier: bool) {
     if bezier {
         for l in [a, b] {
             /// Returns the uid of the first ellipse group in the tree, searching depth first.
-            fn ellipse(g: &effectcraft_project::PropGroup) -> Option<u64> {
+            fn ellipse(g: &effectwaraq_project::PropGroup) -> Option<u64> {
                 if g.match_id == "ellipse" {
                     return Some(g.uid);
                 }
@@ -206,7 +206,7 @@ fn circles_snap_point_to_point(bezier: bool) {
     // corners, edge midpoints top, right, bottom, left, centre, anchor point), or a path point.
     let point = |s: &Session, id: u64, right: bool| {
         let comp = s.project.comp(cid).unwrap().clone();
-        let ctx = effectcraft_render::EvalCtx::new(&s.project, cid, &comp, Tick::ZERO);
+        let ctx = effectwaraq_render::EvalCtx::new(&s.project, cid, &comp, Tick::ZERO);
         let l = comp.layer(LayerId(id)).unwrap();
         if !bezier {
             return layer_features(&ctx, l)[if right { 5 } else { 7 }];
@@ -239,7 +239,7 @@ fn circles_snap_point_to_point(bezier: bool) {
                     let src = point(&s, b, false);
                     assert!(near(src, want, 1e-9), "{case}: {src:?} {want:?}");
                     let comp = s.project.comp(cid).unwrap().clone();
-                    let ctx = effectcraft_render::EvalCtx::new(&s.project, cid, &comp, Tick::ZERO);
+                    let ctx = effectwaraq_render::EvalCtx::new(&s.project, cid, &comp, Tick::ZERO);
                     let t = targets(&ctx, &[LayerId(b)], SnapOptions { layers: true, guides, ..Default::default() });
                     let hit = snap(&[src], &t, tol).unwrap_or_else(|| panic!("{case}: nothing snapped"));
                     assert!(near(hit.at, right_of_a, 1e-9), "{case}: B's left point lands at {:?}, not on A's right point {right_of_a:?}", hit.at);
@@ -260,7 +260,7 @@ fn snap_targets_cover_layers_comp_guides_and_grid() {
     s.execute("view.addGuide", json!({"orientation": "vertical", "position": 77})).unwrap();
     let cid = s.active_comp_id().unwrap();
     let comp = s.project.comp(cid).unwrap().clone();
-    let ctx = effectcraft_render::EvalCtx::new(&s.project, cid, &comp, Tick::ZERO);
+    let ctx = effectwaraq_render::EvalCtx::new(&s.project, cid, &comp, Tick::ZERO);
     let opts = crate::viewer::SnapOptions { layers: true, features: Default::default(), guides: true, grid: true, grid_spacing: 100.0 };
     let t = crate::viewer::targets(&ctx, &[LayerId(b)], opts);
     assert!(!t.iter().any(|x| x.source == SnapSource::Layer(LayerId(b))));
@@ -287,7 +287,7 @@ fn snapping_options_pick_the_targets() {
     s.execute("view.addGuide", json!({"orientation": "vertical", "position": 77})).unwrap();
     let cid = s.active_comp_id().unwrap();
     let comp = s.project.comp(cid).unwrap().clone();
-    let ctx = effectcraft_render::EvalCtx::new(&s.project, cid, &comp, Tick::ZERO);
+    let ctx = effectwaraq_render::EvalCtx::new(&s.project, cid, &comp, Tick::ZERO);
     let opts = |features: SnapFeatures| SnapOptions { layers: true, features, guides: false, grid: false, grid_spacing: 0.0 };
     let all = targets(&ctx, &[], opts(SnapFeatures::default()));
     assert!(!all.iter().any(|t| t.source == SnapSource::Layer(LayerId(hidden))), "hidden layers are no targets");
@@ -328,7 +328,7 @@ fn collapsed_precomp_features_snap() {
     let cid = s.active_comp_id().unwrap();
     let at = |s: &Session, f: SnapFeatures| {
         let comp = s.project.comp(cid).unwrap().clone();
-        let ctx = effectcraft_render::EvalCtx::new(&s.project, cid, &comp, Tick::ZERO);
+        let ctx = effectwaraq_render::EvalCtx::new(&s.project, cid, &comp, Tick::ZERO);
         targets(&ctx, &[], SnapOptions { layers: true, features: f, guides: false, grid: false, grid_spacing: 0.0 })
     };
     let corner = |t: &[crate::viewer::SnapTarget]| t.iter().any(|t| t.kind == SnapKind::Point && t.pos == [90.0, 60.0] && t.source == SnapSource::Layer(pre));
@@ -356,7 +356,7 @@ fn snapping_options_command_sets_and_toggles() {
 
 /// The display pass on 8-bit frames (sRGB, no HDR step): Show Channel and exposure.
 fn display_rgba8(px: [u8; 4], channel: Channel, colorized: bool, stops: f32) -> [u8; 4] {
-    let encoding = FrameEncoding { curve: PassCurve::Srgb, hdr: effectcraft_project::HdrMode::Clip };
+    let encoding = FrameEncoding { curve: PassCurve::Srgb, hdr: effectwaraq_project::HdrMode::Clip };
     let mut v = [px];
     DisplayPass::new(channel, colorized, stops, encoding, None).apply_rgba8(&mut v);
     v[0]
@@ -413,7 +413,7 @@ fn snapshot_store_and_restore() {
     s.execute("layer.newSolid", json!({"color": "#0000ff", "width": 640, "height": 360})).unwrap();
     let snap = s.snapshot.clone().unwrap();
     assert_eq!(snap.image.get(10, 10), [1.0, 0.0, 0.0, 1.0]);
-    let now = s.render(s.active_comp_id().unwrap(), Tick::ZERO, effectcraft_render::RenderOpts { scale: 0.25, ..Default::default() });
+    let now = s.render(s.active_comp_id().unwrap(), Tick::ZERO, effectwaraq_render::RenderOpts { scale: 0.25, ..Default::default() });
     assert_eq!(now.get(10, 10), [0.0, 0.0, 1.0, 1.0]);
     s.execute("view.showSnapshot", json!({"value": true})).unwrap();
     assert!(s.state.viewer.show_snapshot);
@@ -447,7 +447,7 @@ fn region_of_interest_renders_and_crops() {
     s.execute("view.setRegionOfInterest", json!({"rect": [200, 100, 240, 160]})).unwrap();
     let cid = s.active_comp_id().unwrap();
     let full = s.render(cid, Tick::ZERO, Default::default());
-    let roi = s.render(cid, Tick::ZERO, effectcraft_render::RenderOpts { roi: s.state.region_of_interest, ..Default::default() });
+    let roi = s.render(cid, Tick::ZERO, effectwaraq_render::RenderOpts { roi: s.state.region_of_interest, ..Default::default() });
     assert_eq!((roi.width, roi.height), (240, 160));
     for (x, y) in [(0, 0), (30, 50), (239, 159), (119, 79)] {
         assert_eq!(roi.get(x, y), full.get(x + 200, y + 100));
@@ -462,7 +462,7 @@ fn region_of_interest_renders_and_crops() {
 
 // ---------------------------------------------------------------- shape pen and vertices
 
-fn shape_path(s: &Session, lid: u64, uid: u64) -> effectcraft_keyframe::ShapePath {
+fn shape_path(s: &Session, lid: u64, uid: u64) -> effectwaraq_keyframe::ShapePath {
     let l = layer(s, lid);
     l.props.find_group(uid).unwrap().get("path").unwrap().value.as_path().unwrap().clone()
 }
@@ -619,7 +619,7 @@ fn toggle_closed_handles_masks_and_preserves_explicit_set_closed() {
     assert_eq!(path(&s), original);
     let cid = s.active_comp_id().unwrap();
     let g = std::sync::Arc::make_mut(&mut s.project).comp_mut(cid).unwrap().layer_mut(LayerId(lid)).unwrap().props.find_group_mut(uid).unwrap();
-    if let effectcraft_project::GroupKind::Mask { locked, .. } = &mut g.kind {
+    if let effectwaraq_project::GroupKind::Mask { locked, .. } = &mut g.kind {
         *locked = true;
     }
     assert!(!s.is_enabled("path.toggleClosed"));
@@ -669,7 +669,7 @@ fn toggle_closed_fits_short_tangent_lists() {
 
 #[test]
 fn toggle_closed_edits_layer_time_and_roundtrips() {
-    use effectcraft_keyframe::Keyframe;
+    use effectwaraq_keyframe::Keyframe;
     let mut s = comp_640x360();
     let r = s.execute("shape.newPath", json!({"vertices": [[0, 0], [100, 0], [100, 100]], "closed": true})).unwrap();
     let (lid, uid) = (r["layer"].as_u64().unwrap(), r["path"].as_u64().unwrap());
@@ -692,7 +692,7 @@ fn toggle_closed_edits_layer_time_and_roundtrips() {
     assert_eq!(prop.value_at(second), KV::Path(opened.clone()));
     assert!(prop.value_at(Tick::from_seconds_f64(0.5)).as_path().unwrap().closed, "the earlier segment keeps its closedness");
     let bytes = serde_json::to_vec(&*s.project).unwrap();
-    let restored: effectcraft_project::Project = serde_json::from_slice(&bytes).unwrap();
+    let restored: effectwaraq_project::Project = serde_json::from_slice(&bytes).unwrap();
     let prop = restored.comp(cid).unwrap().layer(LayerId(lid)).unwrap().props.find_group(uid).unwrap().get("path").unwrap();
     assert_eq!(prop.value_at(second), KV::Path(opened));
     s.execute("time.set", json!({"time": 2.0})).unwrap();
@@ -703,7 +703,7 @@ fn toggle_closed_edits_layer_time_and_roundtrips() {
 
 #[test]
 fn toggle_closed_rejects_excessive_group_nesting_without_an_edit() {
-    use effectcraft_project::build::{self, Ids};
+    use effectwaraq_project::build::{self, Ids};
     let mut s = comp_640x360();
     let r = s.execute("shape.newPath", json!({"vertices": [[0, 0], [100, 0], [100, 100]], "closed": true})).unwrap();
     let lid = LayerId(r["layer"].as_u64().unwrap());
@@ -716,7 +716,7 @@ fn toggle_closed_rejects_excessive_group_nesting_without_an_edit() {
     for _ in 0..130 {
         nested = build::shape_group(&mut Ids(&mut next), "Nested", vec![nested]);
     }
-    *node = effectcraft_project::Node::Group(nested);
+    *node = effectwaraq_project::Node::Group(nested);
     project.next_id = next;
     let before = s.project.clone();
     assert!(!s.is_enabled("path.toggleClosed"));
@@ -732,7 +732,7 @@ fn shape_pen_builds_shape_group_and_renders() {
         .unwrap();
     let (lid, group, path) = (r["layer"].as_u64().unwrap(), r["group"].as_u64().unwrap(), r["path"].as_u64().unwrap());
     let l = layer(&s, lid);
-    assert!(matches!(l.source, effectcraft_project::LayerSource::Shape));
+    assert!(matches!(l.source, effectwaraq_project::LayerSource::Shape));
     let g = l.props.find_group(group).unwrap();
     let items: Vec<&str> = g.sub("contents").unwrap().groups().map(|x| x.match_id.as_str()).collect();
     assert_eq!(items, vec!["path", "fill"]);
@@ -806,8 +806,8 @@ fn shape_tool_options_paint_new_shapes() {
     let items = |s: &Session, g: u64| layer(s, lid).props.find_group(g).unwrap().sub("contents").unwrap().clone();
     let g = items(&s, r["group"].as_u64().unwrap());
     assert_eq!(g.groups().map(|x| x.match_id.as_str()).collect::<Vec<_>>(), ["ellipse", "stroke", "gfill"]);
-    let at = |g: &effectcraft_project::PropGroup, item: &str, prop: &str| g.groups().find(|x| x.match_id == item).unwrap().get(prop).unwrap().value.clone();
-    let multiply = effectcraft_color::BlendMode::ALL.iter().position(|m| *m == effectcraft_color::BlendMode::Multiply).unwrap() as u32;
+    let at = |g: &effectwaraq_project::PropGroup, item: &str, prop: &str| g.groups().find(|x| x.match_id == item).unwrap().get(prop).unwrap().value.clone();
+    let multiply = effectwaraq_color::BlendMode::ALL.iter().position(|m| *m == effectwaraq_color::BlendMode::Multiply).unwrap() as u32;
     assert_eq!(at(&g, "gfill", "type"), KV::Enum(1));
     assert_eq!(at(&g, "gfill", "blend"), KV::Enum(multiply));
     assert_eq!(at(&g, "gfill", "opacity").as_f64(), 50.0);
@@ -895,7 +895,7 @@ fn vertex_add_delete_convert_on_shape_paths_and_masks_undo() {
 
 #[test]
 fn split_segment_keeps_curve_shape() {
-    use effectcraft_keyframe::ShapePath;
+    use effectwaraq_keyframe::ShapePath;
     let mut sp = ShapePath {
         vertices: vec![[0.0, 0.0], [100.0, 0.0]],
         in_tangents: vec![[0.0; 2], [0.0, -50.0]],
@@ -1010,7 +1010,7 @@ fn a_graph_value_drag_moves_only_its_dimension() {
 
 #[test]
 fn each_comp_keeps_its_resolution_outside_the_undo_history_and_in_the_file() {
-    use effectcraft_project::Resolution;
+    use effectwaraq_project::Resolution;
     let mut s = comp_640x360();
     let a = s.active_comp_id().unwrap();
     s.execute("layer.newSolid", json!({"name": "S", "color": "#ff0000", "width": 10, "height": 10})).unwrap();

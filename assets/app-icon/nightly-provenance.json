@@ -1,21 +1,21 @@
 {
-  "title": "EffectCraft nightly deep-background icons",
+  "title": "EffectWaraq nightly deep-background icons",
   "author": "@skylartaylor",
   "license": "MIT OR Apache-2.0",
   "source_commit": "a12c11ee0245f46807ce3ddb62e0fee294760c8a",
   "inputs": [
     {
-      "path": "assets/app-icon/hicolor/256x256/apps/ai.storyteller.effectcraft.png",
+      "path": "assets/app-icon/hicolor/256x256/apps/com.waraqapps.effectwaraq.png",
       "sha256": "186a1d869a4602ec86cd03f6e5e288ebbd328e0c3d8a17c205329829392f9add",
       "purpose": "Windows/Linux native 256 master"
     },
     {
-      "path": "assets/app-icon/effectcraft-1024.png",
+      "path": "assets/app-icon/effectwaraq-1024.png",
       "sha256": "2f1eec28b8b2ae8397a5c3517a74d1771fdd521fdc9d673918be35834fd935ae",
       "purpose": "native padded Mac 1024 master; not upscaled from 256"
     },
     {
-      "path": "assets/app-icon/effectcraft-macos-512.png",
+      "path": "assets/app-icon/effectwaraq-macos-512.png",
       "sha256": "e121c1c2d9a811a95f20d1f6a296c9df77c67fd8f3ff9263415bb890b0795fcd",
       "purpose": "native padded Mac 512 master (runtime Dock icon)"
     }
@@ -32,11 +32,11 @@
     "generator": "inline Python (zlib PNG decode/encode, ffmpeg lanczos scaling, struct-packed ICO/ICNS)"
   },
   "outputs": {
-    "assets/app-icon/effectcraft-nightly.png": "0e904f9fa925ea32ab7dd7d65e9614007a145af8c3aba8e6c3dd3fc2975d4c79",
-    "assets/app-icon/effectcraft-nightly-1024.png": "29a6733d058b646f9e41057bd943ffe6f88bf134a4b62b91f49fda3013762707",
-    "assets/app-icon/effectcraft-nightly-macos-512.png": "c6539a3b0ad1c1e9b3da12af6e8d0fc80aadfd179531af3aa534e4113902e99d",
-    "assets/app-icon/effectcraft-nightly.ico": "bea4d2fc82774e1e4d1d56450a87bc86a0970dced2f326644f479b534e11cf09",
-    "assets/app-icon/effectcraft-nightly.icns": "80ddae503db8ffefaf8041494e04fdfdd7bd271e2e1e30b00d2dcd93c263af60"
+    "assets/app-icon/effectwaraq-nightly.png": "0e904f9fa925ea32ab7dd7d65e9614007a145af8c3aba8e6c3dd3fc2975d4c79",
+    "assets/app-icon/effectwaraq-nightly-1024.png": "29a6733d058b646f9e41057bd943ffe6f88bf134a4b62b91f49fda3013762707",
+    "assets/app-icon/effectwaraq-nightly-macos-512.png": "c6539a3b0ad1c1e9b3da12af6e8d0fc80aadfd179531af3aa534e4113902e99d",
+    "assets/app-icon/effectwaraq-nightly.ico": "bea4d2fc82774e1e4d1d56450a87bc86a0970dced2f326644f479b534e11cf09",
+    "assets/app-icon/effectwaraq-nightly.icns": "80ddae503db8ffefaf8041494e04fdfdd7bd271e2e1e30b00d2dcd93c263af60"
   },
   "ico_frame_sizes": [
     16,

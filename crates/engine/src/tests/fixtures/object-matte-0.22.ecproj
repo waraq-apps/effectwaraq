@@ -49,7 +49,7 @@
         "layers": [
           {
             "id": 3,
-            "name": "effectcraft-3430-subject.mp4",
+            "name": "effectwaraq-3430-subject.mp4",
             "source": {
               "type": "Footage",
               "item": 2
@@ -85,7 +85,7 @@
             "props": {
               "uid": 4,
               "match": "layer",
-              "name": "effectcraft-3430-subject.mp4",
+              "name": "effectwaraq-3430-subject.mp4",
               "kind": {
                 "kind": "Plain"
               },
@@ -911,13 +911,13 @@
     },
     "2": {
       "id": 2,
-      "name": "effectcraft-3430-subject.mp4",
+      "name": "effectwaraq-3430-subject.mp4",
       "label": "Aqua",
       "comment": "",
       "parent": null,
       "kind": {
         "type": "Footage",
-        "path": "/tmp/effectcraft-3430-subject.mp4",
+        "path": "/tmp/effectwaraq-3430-subject.mp4",
         "kind": "Video",
         "width": 64,
         "height": 48,

@@ -2,11 +2,11 @@
 //! Controls draw the catalog's name, while the effect ids, the property tree's group name, the
 //! automation labels and `effect.list` stay English.
 
-use effectcraft_engine::Session;
-use effectcraft_engine::project::LayerId;
-use effectcraft_ui_egui::EffectcraftApp;
-use effectcraft_ui_egui::dock::PanelKind;
-use effectcraft_ui_egui::native_menu::{NativeNode, build as native_menu};
+use effectwaraq_engine::Session;
+use effectwaraq_engine::project::LayerId;
+use effectwaraq_ui_egui::EffectwaraqApp;
+use effectwaraq_ui_egui::dock::PanelKind;
+use effectwaraq_ui_egui::native_menu::{NativeNode, build as native_menu};
 use egui::vec2;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
@@ -17,7 +17,7 @@ const BLUR: &str = "ec.blur.gaussian";
 const BLUR_EN: &str = "Gaussian Blur";
 const BLUR_ZH: &str = "高斯模糊";
 
-fn harness(language: &str) -> (Harness<'static, EffectcraftApp>, u64) {
+fn harness(language: &str) -> (Harness<'static, EffectwaraqApp>, u64) {
     let mut s = Session::default();
     s.execute("comp.new", json!({"name": "Main", "width": 640, "height": 360, "frameRate": 30, "duration": 10})).unwrap();
     s.execute("layer.newSolid", json!({"name": "Back", "color": "#20c040"})).unwrap();
@@ -28,7 +28,7 @@ fn harness(language: &str) -> (Harness<'static, EffectcraftApp>, u64) {
     s.state.selected_layers = vec![LayerId(layer)];
     s.state.selected_props.clear();
     s.prefs.general.language = language.to_string();
-    let mut app = EffectcraftApp::new(s);
+    let mut app = EffectwaraqApp::new(s);
     app.show_panel(PanelKind::EffectControls);
     app.show_panel(PanelKind::EffectsPresets);
     app.show_panel(PanelKind::Timeline);
@@ -37,7 +37,7 @@ fn harness(language: &str) -> (Harness<'static, EffectcraftApp>, u64) {
     let mut h = Harness::builder()
         .with_size(vec2(1400.0, 900.0))
         .allow_missing_glyphs()
-        .with_context_setup(effectcraft_ui_egui::framework::install_headless)
+        .with_context_setup(effectwaraq_ui_egui::framework::install_headless)
         .build_eframe(|_| app);
     h.run_steps(4);
     (h, fx)
@@ -45,14 +45,14 @@ fn harness(language: &str) -> (Harness<'static, EffectcraftApp>, u64) {
 
 /// How many widgets draw a label containing `needle` (the Effect Controls header registers its
 /// drawn name with the accessibility tree, so a translated name shows up here).
-fn drawn(h: &Harness<'_, EffectcraftApp>, needle: &str) -> usize {
+fn drawn(h: &Harness<'_, EffectwaraqApp>, needle: &str) -> usize {
     h.query_all_by_label_contains(needle).count()
 }
 
 /// The label the native menu gives the `effect.apply` entry for effect `id`, under top-level menu
 /// `top` and category `category`. The in-window menu bar builds its labels through the same
 /// `entry_label`, so this covers both menu bars.
-fn menu_label(h: &Harness<'_, EffectcraftApp>, top: &str, category: &str, id: &str) -> Option<String> {
+fn menu_label(h: &Harness<'_, EffectwaraqApp>, top: &str, category: &str, id: &str) -> Option<String> {
     let menu = native_menu(h.state());
     let effect = menu.menus.iter().find_map(|n| match n {
         NativeNode::Submenu { label, children } if label == top => Some(children),
@@ -92,7 +92,7 @@ fn the_generated_effect_menu_is_translated() {
 }
 
 /// Right-click the Effect Controls header of effect `fx`.
-fn open_effect_menu(h: &mut Harness<'_, EffectcraftApp>, fx: u64) {
+fn open_effect_menu(h: &mut Harness<'_, EffectwaraqApp>, fx: u64) {
     let e = h.state().auto.find(&format!("effectControls.effect.{fx}")).expect("the effect's header").rect;
     let pos = egui::pos2(e[0] + e[2] / 2.0, e[1] + e[3] / 2.0);
     h.event(egui::Event::PointerMoved(pos));
@@ -126,13 +126,13 @@ fn the_effect_context_menu_follows_the_interface_language() {
 #[test]
 fn renaming_a_translated_effect_without_typing_keeps_its_name() {
     let (mut h, fx) = harness("zh-hans");
-    let name = |h: &Harness<'_, EffectcraftApp>| {
+    let name = |h: &Harness<'_, EffectwaraqApp>| {
         let s = &h.state().session;
         let layer = s.state.selected_layers.first().copied().expect("the selected layer");
         s.active_comp().and_then(|c| c.layer(layer)).and_then(|l| l.props.find_group(fx)).map(|g| g.name.clone())
     };
     let edit = format!("effectControls.effect.{fx}.nameEdit");
-    let editing = |h: &Harness<'_, EffectcraftApp>| h.state().auto.elements.iter().any(|e| e.id == edit);
+    let editing = |h: &Harness<'_, EffectwaraqApp>| h.state().auto.elements.iter().any(|e| e.id == edit);
     let layer = h.state().session.state.selected_layers.first().map(|l| l.0).expect("the selected layer");
     h.state_mut().session.execute("prop.select", json!({"layer": layer, "prop": fx, "selectKeys": false})).unwrap();
     h.run_steps(3);

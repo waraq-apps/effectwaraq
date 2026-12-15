@@ -1,5 +1,5 @@
 //! Native constructor containment. Tiny original shaders; no frames or large allocations.
-//! Set EFFECTCRAFT_REQUIRE_GPU=1 for acceptance: an unavailable adapter or device then fails
+//! Set EFFECTWARAQ_REQUIRE_GPU=1 for acceptance: an unavailable adapter or device then fails
 //! instead of taking the explicitly logged headless-CI skip path. `cargo xtask ci` sets it on CI
 //! (the Linux and macOS gates); jobs that run nextest or cargo test directly, such as the FreeBSD
 //! job, do not. The OpenGL test ignores it on macOS only, which has no OpenGL backend.
@@ -51,9 +51,9 @@ fn native_device(desc: wgpu::InstanceDescriptor, required: bool) -> Option<(wgpu
     }
 }
 
-/// Whether a missing default adapter or device fails the test (`EFFECTCRAFT_REQUIRE_GPU=1`).
+/// Whether a missing default adapter or device fails the test (`EFFECTWARAQ_REQUIRE_GPU=1`).
 fn required_by_env() -> bool {
-    std::env::var("EFFECTCRAFT_REQUIRE_GPU").is_ok_and(|value| value == "1")
+    std::env::var("EFFECTWARAQ_REQUIRE_GPU").is_ok_and(|value| value == "1")
 }
 
 fn count_host_errors(device: &wgpu::Device) -> Arc<AtomicUsize> {
@@ -143,7 +143,7 @@ fn initialization_unwind_drains_all_scopes_before_the_next_operation() {
 /// legitimately make FXC succeed; this diagnostic is deliberately outside portable CI.
 /// On OpenGL the compositor declines at once instead of translating its kernels for tens of
 /// seconds and then failing (#243). Skips where there is no OpenGL adapter, unless
-/// EFFECTCRAFT_REQUIRE_GPU=1; on macOS, which has no OpenGL backend, it always skips.
+/// EFFECTWARAQ_REQUIRE_GPU=1; on macOS, which has no OpenGL backend, it always skips.
 #[test]
 fn opengl_adapters_get_cpu_compositing_at_once() {
     let mut desc = wgpu::InstanceDescriptor::new_without_display_handle();
@@ -158,7 +158,7 @@ fn opengl_adapters_get_cpu_compositing_at_once() {
 /// #613: FXC (DirectX 12's default shader compiler) builds Classic 3D, so the compositor starts
 /// on DirectX 12 with its 3D kernel, and initialization leaves the caller's error scope and the
 /// host's error handler untouched. Ignored by default: FXC compiles every kernel, which takes
-/// minutes. Skips where there is no DirectX 12 adapter, unless EFFECTCRAFT_REQUIRE_GPU=1.
+/// minutes. Skips where there is no DirectX 12 adapter, unless EFFECTWARAQ_REQUIRE_GPU=1.
 #[test]
 #[cfg(target_os = "windows")]
 #[ignore = "slow: FXC compiles every kernel"]

@@ -22,8 +22,8 @@ pub trait FootageSource: Send + Sync {
     fn frame(&self, item: ItemId, footage: &Footage, t: Tick) -> Option<Arc<Image>>;
     /// [`FootageSource::frame`] for a render that shows it at `width` × `height`, at most half its
     /// size: either that frame or, when the source can make it more cheaply than the whole frame
-    /// (movies, see `effectcraft-media`), the frame already resampled to that size as
-    /// [`effectcraft_raster::resample`] would.
+    /// (movies, see `effectwaraq-media`), the frame already resampled to that size as
+    /// [`effectwaraq_raster::resample`] would.
     fn frame_at_size(&self, item: ItemId, footage: &Footage, t: Tick, _width: u32, _height: u32) -> Option<Arc<Image>> {
         self.frame(item, footage, t)
     }
@@ -53,8 +53,8 @@ pub trait FootageSource: Send + Sync {
         false
     }
     /// [`FootageSource::frame_with`]'s full-size frame as 8-bit levels: each pixel is
-    /// [`effectcraft_raster::quantize_px_u8`] of the float pixel `frame_with` would give, so
-    /// [`effectcraft_raster::expand_u8`] makes that frame quantised to 8 bpc, bit for bit, from a
+    /// [`effectwaraq_raster::quantize_px_u8`] of the float pixel `frame_with` would give, so
+    /// [`effectwaraq_raster::expand_u8`] makes that frame quantised to 8 bpc, bit for bit, from a
     /// quarter of the memory (an 8 bpc render of 8-bit footage). `None` when the source has no
     /// cheaper way than the float frame; the renderer then takes that.
     fn frame8(&self, _item: ItemId, _footage: &Footage, _t: Tick, _float: FloatCurve) -> Option<Arc<crate::disk_cache::Frame8>> {
@@ -69,25 +69,25 @@ pub trait FootageSource: Send + Sync {
     /// Auxiliary 3D channels of `item` at source time `t` (multi-layer OpenEXR: depth, IDs,
     /// Cryptomatte, any named channel), with `scale` relative to the file's pixels. `None` when
     /// the footage has none.
-    fn aux(&self, _item: ItemId, _footage: &Footage, _t: Tick) -> Option<Arc<effectcraft_raster::AuxChannels>> {
+    fn aux(&self, _item: ItemId, _footage: &Footage, _t: Tick) -> Option<Arc<effectwaraq_raster::AuxChannels>> {
         None
     }
     /// [`FootageSource::aux`] of only what `need` reads (#3271): the channels its lookups find,
-    /// or more (sources may hand over a set that holds them; [`effectcraft_raster::AuxChannels::listed`]
+    /// or more (sources may hand over a set that holds them; [`effectwaraq_raster::AuxChannels::listed`]
     /// then names every channel). Sources that read every channel anyway can leave the default.
     fn aux_for(
         &self,
         item: ItemId,
         footage: &Footage,
         t: Tick,
-        need: &effectcraft_raster::channels3d::AuxNeed,
-    ) -> Option<Arc<effectcraft_raster::AuxChannels>> {
+        need: &effectwaraq_raster::channels3d::AuxNeed,
+    ) -> Option<Arc<effectwaraq_raster::AuxChannels>> {
         let _ = need;
         self.aux(item, footage, t)
     }
     /// The channel names of [`FootageSource::aux`] (planes may be empty: read from the file's
     /// headers alone), for channel lists and popups. Never handed to an effect.
-    fn aux_names(&self, item: ItemId, footage: &Footage, t: Tick) -> Option<Arc<effectcraft_raster::AuxChannels>> {
+    fn aux_names(&self, item: ItemId, footage: &Footage, t: Tick) -> Option<Arc<effectwaraq_raster::AuxChannels>> {
         self.aux(item, footage, t)
     }
     /// The footage files (by [`Footage::path`]) whose channels effects of the project read
@@ -100,7 +100,7 @@ pub trait FootageSource: Send + Sync {
     /// [`FootageSource::set_aux_footage`] names them) read of them (#3271), replacing what was
     /// given before: the picture of such footage is then decoded together with those channels
     /// only. A file not named here reads every channel. Sources that don't care ignore it.
-    fn set_aux_needs(&self, _needs: &[(String, effectcraft_raster::channels3d::AuxNeed)]) {}
+    fn set_aux_needs(&self, _needs: &[(String, effectwaraq_raster::channels3d::AuxNeed)]) {}
     /// The disk cache (Settings ▸ Media & Disk Cache), `None` when it is off: sources that
     /// decode costly footage keep what they decoded there too (#3271: OpenEXR channels).
     /// Sources without such a tier ignore it.
@@ -113,8 +113,8 @@ pub trait FootageSource: Send + Sync {
     fn localize_status(&self) -> Option<LocalizeReport> {
         None
     }
-    /// The parsed 3D model of a [`effectcraft_project::FootageKind::Model`] item (Advanced 3D).
-    fn model(&self, _item: ItemId, _footage: &Footage) -> Option<Arc<effectcraft_model::Model>> {
+    /// The parsed 3D model of a [`effectwaraq_project::FootageKind::Model`] item (Advanced 3D).
+    fn model(&self, _item: ItemId, _footage: &Footage) -> Option<Arc<effectwaraq_model::Model>> {
         None
     }
     /// Set the decoded-frame cache budget in bytes (Settings ▸ Memory & CPU); sources without
@@ -171,7 +171,7 @@ pub trait FootageSource: Send + Sync {
     /// Missing files and [`Self::problem`] of what `item` shows: its proxy's while Use Proxy shows the proxy
     /// instead (the reason then says it is the proxy's), else the footage item's own. A
     /// composition has one only through its proxy.
-    fn item_problem(&self, item: &effectcraft_project::Item) -> Option<String> {
+    fn item_problem(&self, item: &effectwaraq_project::Item) -> Option<String> {
         match item.proxy.as_deref().filter(|px| px.enabled && px.footage.has_video) {
             Some(px) => {
                 missing_problem(&px.footage, "Use Set Proxy to locate the proxy file.").or_else(|| self.problem(&px.footage)).map(|why| format!("Proxy: {why}"))
@@ -186,12 +186,12 @@ pub trait FootageSource: Send + Sync {
 
 /// A known offline source, without filesystem access while painting or querying.
 fn missing_problem(f: &Footage, remedy: &str) -> Option<String> {
-    (f.missing && !f.path.is_empty() && f.kind != effectcraft_project::FootageKind::Data).then(|| format!("Missing footage: {}. {remedy}", f.path))
+    (f.missing && !f.path.is_empty() && f.kind != effectwaraq_project::FootageKind::Data).then(|| format!("Missing footage: {}. {remedy}", f.path))
 }
 
 /// Inventory warning, including an unused proxy or an original currently replaced by a proxy.
 /// Viewer warnings instead use `item_problem`, which follows the active render source.
-pub fn missing_item_problem(item: &effectcraft_project::Item) -> Option<String> {
+pub fn missing_item_problem(item: &effectwaraq_project::Item) -> Option<String> {
     if let ItemKind::Footage(f) = &item.kind
         && let Some(why) = missing_problem(f, "Use File ▸ Dependencies ▸ Relink Missing Footage or Replace Footage.")
     {
@@ -231,7 +231,7 @@ impl FootageSource for CancellableFootage<'_> {
         self.inner.audio(item, footage, t, frames, rate)
     }
     // (decoding channels is a read like a frame's: called off with the render, between batches)
-    fn aux(&self, item: ItemId, footage: &Footage, t: Tick) -> Option<Arc<effectcraft_raster::AuxChannels>> {
+    fn aux(&self, item: ItemId, footage: &Footage, t: Tick) -> Option<Arc<effectwaraq_raster::AuxChannels>> {
         self.read(|| self.inner.aux(item, footage, t))
     }
     fn aux_for(
@@ -239,17 +239,17 @@ impl FootageSource for CancellableFootage<'_> {
         item: ItemId,
         footage: &Footage,
         t: Tick,
-        need: &effectcraft_raster::channels3d::AuxNeed,
-    ) -> Option<Arc<effectcraft_raster::AuxChannels>> {
+        need: &effectwaraq_raster::channels3d::AuxNeed,
+    ) -> Option<Arc<effectwaraq_raster::AuxChannels>> {
         self.read(|| self.inner.aux_for(item, footage, t, need))
     }
-    fn aux_names(&self, item: ItemId, footage: &Footage, t: Tick) -> Option<Arc<effectcraft_raster::AuxChannels>> {
+    fn aux_names(&self, item: ItemId, footage: &Footage, t: Tick) -> Option<Arc<effectwaraq_raster::AuxChannels>> {
         self.inner.aux_names(item, footage, t)
     }
     fn set_aux_footage(&self, paths: &[String]) {
         self.inner.set_aux_footage(paths)
     }
-    fn set_aux_needs(&self, needs: &[(String, effectcraft_raster::channels3d::AuxNeed)]) {
+    fn set_aux_needs(&self, needs: &[(String, effectwaraq_raster::channels3d::AuxNeed)]) {
         self.inner.set_aux_needs(needs)
     }
     fn set_disk_cache(&self, cache: Option<Arc<crate::disk_cache::DiskCache>>) {
@@ -261,7 +261,7 @@ impl FootageSource for CancellableFootage<'_> {
     fn localize_status(&self) -> Option<LocalizeReport> {
         self.inner.localize_status()
     }
-    fn model(&self, item: ItemId, footage: &Footage) -> Option<Arc<effectcraft_model::Model>> {
+    fn model(&self, item: ItemId, footage: &Footage) -> Option<Arc<effectwaraq_model::Model>> {
         self.inner.model(item, footage)
     }
     fn set_cache_budget(&self, bytes: usize) {

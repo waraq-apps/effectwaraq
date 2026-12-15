@@ -47,9 +47,9 @@ pub enum RefItem {
     /// Index with the legacy unnamed `null` class.
     Index(i32),
     /// Identifier retaining the original class and its encoding.
-    IdentifierWithClass(craft_psd::descriptor::Class, i32),
+    IdentifierWithClass(waraq_psd::descriptor::Class, i32),
     /// Index retaining the original class and its encoding.
-    IndexWithClass(craft_psd::descriptor::Class, i32),
+    IndexWithClass(waraq_psd::descriptor::Class, i32),
     Name(String, String),
 }
 
@@ -115,27 +115,27 @@ impl Descriptor {
 }
 
 /// Preserve the application parser's per-container limits in the shared parser.
-pub(crate) const PARSE_LIMITS: craft_psd::descriptor::ParseLimits =
-    craft_psd::descriptor::ParseLimits { max_descriptor_items: 100_000, max_list_items: 1_000_000 };
+pub(crate) const PARSE_LIMITS: waraq_psd::descriptor::ParseLimits =
+    waraq_psd::descriptor::ParseLimits { max_descriptor_items: 100_000, max_list_items: 1_000_000 };
 
-/// Read a descriptor (after its version field) with [`craft_psd::descriptor::Descriptor::parse_prefix`].
+/// Read a descriptor (after its version field) with [`waraq_psd::descriptor::Descriptor::parse_prefix`].
 /// The public [`Descriptor`] / [`DValue`] types stay this crate's (engine interchange uses them).
 pub fn read_descriptor(r: &mut Reader) -> Result<Descriptor> {
     let rest = r.data.get(r.pos..).unwrap_or(&[]);
-    let (d, used) = craft_psd::descriptor::Descriptor::parse_prefix_with_limits(rest, PARSE_LIMITS).map_err(desc_err)?;
+    let (d, used) = waraq_psd::descriptor::Descriptor::parse_prefix_with_limits(rest, PARSE_LIMITS).map_err(desc_err)?;
     r.skip(used)?;
-    Ok(from_craft_descriptor(d))
+    Ok(from_waraq_descriptor(d))
 }
 
-pub(crate) fn desc_err(e: craft_psd::PsdError) -> Error {
+pub(crate) fn desc_err(e: waraq_psd::PsdError) -> Error {
     match e {
-        craft_psd::PsdError::UnexpectedEof { .. } => Error::Truncated,
-        craft_psd::PsdError::Unsupported(s) => Error::Unsupported(s),
+        waraq_psd::PsdError::UnexpectedEof { .. } => Error::Truncated,
+        waraq_psd::PsdError::Unsupported(s) => Error::Unsupported(s),
         other => Error::Invalid(other.to_string()),
     }
 }
 
-fn id_str(id: &craft_psd::descriptor::Id) -> String {
+fn id_str(id: &waraq_psd::descriptor::Id) -> String {
     String::from_utf8_lossy(id.as_bytes()).into_owned()
 }
 
@@ -143,19 +143,19 @@ fn unit_str(u: &[u8; 4]) -> String {
     String::from_utf8_lossy(u).into_owned()
 }
 
-pub(crate) fn from_craft_descriptor(d: craft_psd::descriptor::Descriptor) -> Descriptor {
+pub(crate) fn from_waraq_descriptor(d: waraq_psd::descriptor::Descriptor) -> Descriptor {
     Descriptor {
         class_name: d.name.to_string_lossy(),
         class_id: id_str(&d.class_id),
-        items: d.items.into_iter().map(|(k, v)| (id_str(&k), from_craft_value(v))).collect(),
+        items: d.items.into_iter().map(|(k, v)| (id_str(&k), from_waraq_value(v))).collect(),
     }
 }
 
-fn from_craft_value(v: craft_psd::descriptor::Value) -> DValue {
-    use craft_psd::descriptor::Value;
+fn from_waraq_value(v: waraq_psd::descriptor::Value) -> DValue {
+    use waraq_psd::descriptor::Value;
     match v {
-        Value::Descriptor(d) | Value::GlobalObject(d) => DValue::Descriptor(from_craft_descriptor(d)),
-        Value::List(l) => DValue::List(l.into_iter().map(from_craft_value).collect()),
+        Value::Descriptor(d) | Value::GlobalObject(d) => DValue::Descriptor(from_waraq_descriptor(d)),
+        Value::List(l) => DValue::List(l.into_iter().map(from_waraq_value).collect()),
         Value::Double(x) => DValue::Double(if x.is_finite() { x } else { 0.0 }),
         Value::UnitFloat { unit, value } => DValue::UnitFloat(unit_str(&unit), if value.is_finite() { value } else { 0.0 }),
         Value::UnitFloats { unit, values } => DValue::UnitFloats(unit_str(&unit), values.into_iter().map(|x| if x.is_finite() { x } else { 0.0 }).collect()),
@@ -166,17 +166,17 @@ fn from_craft_value(v: craft_psd::descriptor::Value) -> DValue {
         Value::Boolean(b) => DValue::Bool(b),
         Value::Class(c) | Value::GlobalClass(c) => DValue::Class(c.name.to_string_lossy(), id_str(&c.class_id)),
         Value::Alias(b) | Value::Path(b) | Value::RawData(b) => DValue::Raw(b),
-        Value::ObjectArray(o) => DValue::ObjectArray(o.prefix, from_craft_descriptor(o.body)),
-        Value::Reference(items) => DValue::Reference(items.into_iter().map(from_craft_ref).collect()),
+        Value::ObjectArray(o) => DValue::ObjectArray(o.prefix, from_waraq_descriptor(o.body)),
+        Value::Reference(items) => DValue::Reference(items.into_iter().map(from_waraq_ref).collect()),
     }
 }
 
-fn legacy_reference_class(class: &craft_psd::descriptor::Class) -> bool {
-    class.name.0 == [0] && class.class_id == craft_psd::descriptor::Id::Code(*b"null")
+fn legacy_reference_class(class: &waraq_psd::descriptor::Class) -> bool {
+    class.name.0 == [0] && class.class_id == waraq_psd::descriptor::Id::Code(*b"null")
 }
 
-fn from_craft_ref(it: craft_psd::descriptor::ReferenceItem) -> RefItem {
-    use craft_psd::descriptor::ReferenceItem;
+fn from_waraq_ref(it: waraq_psd::descriptor::ReferenceItem) -> RefItem {
+    use waraq_psd::descriptor::ReferenceItem;
     match it {
         ReferenceItem::Property { class, key } => RefItem::Property(id_str(&class.class_id), id_str(&key)),
         ReferenceItem::Class(c) => RefItem::Class(id_str(&c.class_id)),
@@ -220,7 +220,7 @@ pub(crate) fn put_utf16(out: &mut Vec<u8>, s: &str, terminated: bool) {
     }
 }
 
-use craft_psd::descriptor::borrowed::{ClassRef, DescriptorView, IdRef, ReferenceRef, ReferencesView, UnicodeRef, ValueRef, ValuesView};
+use waraq_psd::descriptor::borrowed::{ClassRef, DescriptorView, IdRef, ReferenceRef, ReferencesView, UnicodeRef, ValueRef, ValuesView};
 
 fn borrowed_id(id: &str) -> IdRef<'_> {
     match id.as_bytes() {
@@ -231,12 +231,12 @@ fn borrowed_id(id: &str) -> IdRef<'_> {
 fn borrowed_class<'a>(name: &'a str, id: &'a str) -> ClassRef<'a> {
     ClassRef { name: UnicodeRef::Text(name, true), id: borrowed_id(id) }
 }
-fn preserved_class(class: &craft_psd::descriptor::Class) -> ClassRef<'_> {
+fn preserved_class(class: &waraq_psd::descriptor::Class) -> ClassRef<'_> {
     ClassRef {
         name: UnicodeRef::Units(&class.name.0),
         id: match &class.class_id {
-            craft_psd::descriptor::Id::Code(code) => IdRef::Code(*code),
-            craft_psd::descriptor::Id::Str(bytes) => IdRef::String(bytes),
+            waraq_psd::descriptor::Id::Code(code) => IdRef::Code(*code),
+            waraq_psd::descriptor::Id::Str(bytes) => IdRef::String(bytes),
         },
     }
 }
@@ -293,7 +293,7 @@ fn borrowed_value(value: &DValue) -> ValueRef<'_> {
 
 /// Serialise a descriptor (without the version field), appending to out.
 pub fn write_descriptor(out: &mut Vec<u8>, d: &Descriptor) {
-    craft_psd::descriptor::borrowed::append_descriptor(out, d);
+    waraq_psd::descriptor::borrowed::append_descriptor(out, d);
 }
 
 fn tag4(s: &str) -> [u8; 4] {

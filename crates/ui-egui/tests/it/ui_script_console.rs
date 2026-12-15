@@ -1,11 +1,11 @@
 //! Window ▸ Script Console: the panel shows, runs JavaScript through `script.run` (persistent
 //! context) and logs output, results and errors (egui_kittest, UI logic only).
 
-use effectcraft_ui_egui::EffectcraftApp;
-use effectcraft_ui_egui::dock::PanelKind;
+use effectwaraq_ui_egui::EffectwaraqApp;
+use effectwaraq_ui_egui::dock::PanelKind;
 use egui_kittest::Harness;
 
-fn click(h: &mut Harness<'_, EffectcraftApp>, id: &str) {
+fn click(h: &mut Harness<'_, EffectwaraqApp>, id: &str) {
     let e = h.state().auto.find(id).unwrap_or_else(|| panic!("no {id}")).clone();
     let c = egui::pos2(e.rect[0] + e.rect[2] / 2.0, e.rect[1] + e.rect[3] / 2.0);
     h.input_mut().events.push(egui::Event::PointerMoved(c));
@@ -17,11 +17,11 @@ fn click(h: &mut Harness<'_, EffectcraftApp>, id: &str) {
 
 #[test]
 fn script_console_runs_scripts() {
-    let s = effectcraft_host::session();
+    let s = effectwaraq_host::session();
     let mut h = Harness::builder()
         .with_size(egui::vec2(1400.0, 900.0))
-        .with_context_setup(effectcraft_ui_egui::framework::install_headless)
-        .build_eframe(|_| EffectcraftApp::new(s));
+        .with_context_setup(effectwaraq_ui_egui::framework::install_headless)
+        .build_eframe(|_| EffectwaraqApp::new(s));
     h.state_mut().show_panel(PanelKind::ScriptConsole);
     h.run_steps(3);
     for id in ["scriptConsole.input", "scriptConsole.output", "scriptConsole.run", "scriptConsole.clear"] {

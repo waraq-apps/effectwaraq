@@ -1,9 +1,9 @@
 //! Effect Controls operations: copy/paste, duplicate, reorder, remove (Delete), reset, and the
 //! Edit menu routing to them when effects are selected, all with undo.
 
-use effectcraft_keyframe::{Ease, Interp, Value as KV};
-use effectcraft_project::{Layer, LayerId, PropGroup};
-use effectcraft_time::Tick;
+use effectwaraq_keyframe::{Ease, Interp, Value as KV};
+use effectwaraq_project::{Layer, LayerId, PropGroup};
+use effectwaraq_time::Tick;
 use serde_json::json;
 
 use crate::Session;
@@ -229,9 +229,9 @@ fn effect_clipboard_is_a_snapshot_and_repeated_paste_uses_the_target_comps_cti()
     s.execute("time.set", json!({"time": 4.0})).unwrap();
     s.open_comp(original_comp);
     for (cti, expected) in [(4.0, vec![4.0, 6.0]), (2.0, vec![2.0, 4.0])] {
-        s.state.times.insert(effectcraft_project::ItemId(destination), Tick::from_seconds_f64(cti));
+        s.state.times.insert(effectwaraq_project::ItemId(destination), Tick::from_seconds_f64(cti));
         let uid = s.execute("effect.paste", json!({"comp": destination, "layers": [b]})).unwrap()["effects"][0].as_u64().unwrap();
-        let l = s.project.comp(effectcraft_project::ItemId(destination)).unwrap().layer(LayerId(b)).unwrap();
+        let l = s.project.comp(effectwaraq_project::ItemId(destination)).unwrap().layer(LayerId(b)).unwrap();
         let pr = l.effects().unwrap().groups().find(|g| g.uid == uid).unwrap().get("blurriness").unwrap();
         assert_eq!(pr.keys.iter().map(|k| l.comp_time(k.time).seconds()).collect::<Vec<_>>(), expected);
         assert_eq!(pr.keys.iter().map(|k| k.value.as_f64()).collect::<Vec<_>>(), vec![10.0, 30.0]);
@@ -275,13 +275,13 @@ fn invalid_effect_copy_keeps_the_previous_clipboard() {
 fn effect_paste_keeps_exact_ntsc_frame_offsets() {
     let (mut s, a, b) = comp_with_two_solids();
     let cid = s.active_comp_id().unwrap();
-    let frame = effectcraft_time::FrameRate::new(30000, 1001).frame_duration();
+    let frame = effectwaraq_time::FrameRate::new(30000, 1001).frame_duration();
     let blur = apply(&mut s, a, "Gaussian Blur");
     let uid = effect_group(&s, a, blur).get("blurriness").unwrap().uid;
     let pr = std::sync::Arc::make_mut(&mut s.project).comp_mut(cid).unwrap().layer_mut(LayerId(a)).unwrap().props.find_mut(uid).unwrap();
     pr.keys = vec![
-        effectcraft_keyframe::Keyframe::new(frame.mul_ratio(11, 1), KV::Scalar(10.0)),
-        effectcraft_keyframe::Keyframe::new(frame.mul_ratio(43, 1), KV::Scalar(30.0)),
+        effectwaraq_keyframe::Keyframe::new(frame.mul_ratio(11, 1), KV::Scalar(10.0)),
+        effectwaraq_keyframe::Keyframe::new(frame.mul_ratio(43, 1), KV::Scalar(30.0)),
     ];
     s.execute("effect.copy", json!({"layer": a, "effect": blur})).unwrap();
     let cti = frame.mul_ratio(71, 1);
@@ -507,21 +507,21 @@ fn layer_params_get_a_source_companion() {
     let (mut s, a, _) = comp_with_two_solids();
     apply(&mut s, a, "ec.channel.blend");
     let g = layer(&s, a).effects().unwrap().groups().next().unwrap().clone();
-    let layer_params: Vec<_> = g.props().filter(|p| matches!(p.ui, effectcraft_project::ParamUi::Layer)).map(|p| p.match_id.clone()).collect();
+    let layer_params: Vec<_> = g.props().filter(|p| matches!(p.ui, effectwaraq_project::ParamUi::Layer)).map(|p| p.match_id.clone()).collect();
     assert!(!layer_params.is_empty());
     for id in layer_params {
-        let src = g.get(&effectcraft_effects::layer_source_id(&id)).expect("companion");
+        let src = g.get(&effectwaraq_effects::layer_source_id(&id)).expect("companion");
         assert_eq!(src.value, KV::Enum(2), "Effects & Masks by default");
-        assert!(matches!(src.ui, effectcraft_project::ParamUi::Hidden));
+        assert!(matches!(src.ui, effectwaraq_project::ParamUi::Hidden));
     }
 }
 
 /// Projects saved before parameters were renamed, regrouped, added or had their popups
-/// reordered open with their instances brought up to date (`effectcraft_effects::migrate`).
+/// reordered open with their instances brought up to date (`effectwaraq_effects::migrate`).
 #[test]
 fn opening_an_old_project_upgrades_effect_instances() {
-    use effectcraft_effects::migrate::PARAM_ID_ALIASES;
-    use effectcraft_project::{Node, ParamUi, PropGroup};
+    use effectwaraq_effects::migrate::PARAM_ID_ALIASES;
+    use effectwaraq_project::{Node, ParamUi, PropGroup};
     let (mut s, a, _) = comp_with_two_solids();
     apply(&mut s, a, "ec.blur.gaussian");
     // One instance of every effect with renamed parameter ids.
@@ -531,7 +531,7 @@ fn opening_an_old_project_upgrades_effect_instances() {
         apply(&mut s, a, e);
     }
     // Rewrite the saved instances the way an older version wrote them.
-    fn take(g: &mut PropGroup, path: &str) -> Option<effectcraft_project::Property> {
+    fn take(g: &mut PropGroup, path: &str) -> Option<effectwaraq_project::Property> {
         match path.split_once('/') {
             None => {
                 let i = g.children.iter().position(|c| matches!(c, Node::Prop(p) if p.match_id == path))?;
@@ -547,7 +547,7 @@ fn opening_an_old_project_upgrades_effect_instances() {
     let cid = s.active_comp_id().unwrap();
     {
         let comp = std::sync::Arc::make_mut(match &mut old.items.get_mut(&cid).unwrap().kind {
-            effectcraft_project::ItemKind::Comp(c) => c,
+            effectwaraq_project::ItemKind::Comp(c) => c,
             _ => panic!("not a composition"),
         });
         let l = comp.layers.find_mut(|l| l.id == LayerId(a)).unwrap();
@@ -590,7 +590,7 @@ fn opening_an_old_project_upgrades_effect_instances() {
     let _ = std::fs::remove_dir_all(dir);
     let l = s2.project.comp(cid).unwrap().layer(LayerId(a)).unwrap().clone();
     let fx = l.effects().unwrap();
-    let spec = effectcraft_effects::find("ec.blur.gaussian").unwrap();
+    let spec = effectwaraq_effects::find("ec.blur.gaussian").unwrap();
     let sp = |id: &str| spec.params.iter().find(|p| p.id == id).unwrap();
     let blur = fx.groups().find(|g| g.match_id == "ec.blur.gaussian").unwrap();
     assert_eq!(blur.get("blurriness").unwrap().name, sp("blurriness").name);
@@ -635,12 +635,12 @@ fn opening_a_schema_1_project_moves_shape_layer_effect_points_into_effect_space(
     let point = |s: &Session, lid: u64, fx: u64, id: &str| -> KV {
         let l = layer(s, lid);
         let g = l.effects().unwrap().groups().find(|g| g.uid == fx).unwrap();
-        g.props().find(|p| p.match_id == id || (id.is_empty() && p.ui == effectcraft_project::ParamUi::Point)).unwrap().value.clone()
+        g.props().find(|p| p.match_id == id || (id.is_empty() && p.ui == effectwaraq_project::ParamUi::Point)).unwrap().value.clone()
     };
     let set = |s: &mut Session, lid: u64, fx: u64, id: &str, v: [f64; 2]| {
         let l = layer(s, lid);
         let g = l.effects().unwrap().groups().find(|g| g.uid == fx).unwrap();
-        let uid = g.props().find(|p| p.match_id == id || (id.is_empty() && p.ui == effectcraft_project::ParamUi::Point)).unwrap().uid;
+        let uid = g.props().find(|p| p.match_id == id || (id.is_empty() && p.ui == effectwaraq_project::ParamUi::Point)).unwrap().uid;
         s.execute("prop.set", json!({"layer": lid, "prop": uid, "value": v})).unwrap();
     };
     let twirl = apply(&mut s, shape, "Twirl");
@@ -664,7 +664,7 @@ fn opening_a_schema_1_project_moves_shape_layer_effect_points_into_effect_space(
     std::fs::write(&path, old).unwrap();
     let mut s2 = Session::default();
     s2.execute("file.open", json!({"path": path})).unwrap();
-    assert_eq!(s2.project.schema, effectcraft_project::SCHEMA_VERSION);
+    assert_eq!(s2.project.schema, effectwaraq_project::SCHEMA_VERSION);
     let check = |s2: &Session| {
         assert_eq!(point(s2, shape, twirl, "center"), KV::Vec2([70.0, 40.0]), "a set point keeps its place in the comp");
         assert_eq!(point(s2, shape, bulge, "center"), KV::Vec2([100.0, 50.0]), "a default point becomes the layer centre");
@@ -875,20 +875,20 @@ fn a_project_saved_now_opens_in_an_older_build_as_documented() {
     }
     let mut saved_groups = vec![];
     groups(&saved, &mut saved_groups);
-    let spec = effectcraft_effects::find("ec.utility.cineon").unwrap();
-    let older = effectcraft_effects::EffectSpec {
+    let spec = effectwaraq_effects::find("ec.utility.cineon").unwrap();
+    let older = effectwaraq_effects::EffectSpec {
         params: spec
             .params
             .iter()
             .filter(|p| p.id != "version")
-            .map(|p| effectcraft_effects::ParamSpec { id: p.id, name: p.name, default: p.default.clone(), ui: p.ui.clone() })
+            .map(|p| effectwaraq_effects::ParamSpec { id: p.id, name: p.name, default: p.default.clone(), ui: p.ui.clone() })
             .collect(),
         ..*spec
     };
     let opened_in_older = |uid: u64| {
         let mut g = saved_groups.iter().find(|g| g.uid == uid).unwrap().clone();
         let mut next = 1_000_000;
-        effectcraft_effects::migrate::upgrade_instance(&older, &mut g, &mut effectcraft_project::build::Ids(&mut next), [8.0, 8.0]);
+        effectwaraq_effects::migrate::upgrade_instance(&older, &mut g, &mut effectwaraq_project::build::Ids(&mut next), [8.0, 8.0]);
         (g.get("version").map(|p| p.value.clone()), g.get("gamma").unwrap().value.clone())
     };
     assert_eq!(opened_in_older(old_fx), (Some(KV::Scalar(1.0)), KV::Scalar(2.2)));
@@ -942,7 +942,7 @@ fn resetting_an_old_cineon_converter_keeps_its_version() {
 /// preset: format 1, and no `cineonVersion` on its properties.
 fn preset_before_cineon_version_2(preset: &serde_json::Value) -> serde_json::Value {
     let mut old = preset.clone();
-    old["effectcraftAnimationPreset"] = json!(1);
+    old["effectwaraqAnimationPreset"] = json!(1);
     for p in old["properties"].as_array_mut().unwrap() {
         p.as_object_mut().unwrap().remove("cineonVersion");
     }
@@ -963,7 +963,7 @@ fn cineon_gamma_presets_carry_the_version() {
     assert_eq!(saved["properties"], json!(1));
     let preset: serde_json::Value = serde_json::from_slice(&std::fs::read(&file).unwrap()).unwrap();
     std::fs::remove_file(file).unwrap();
-    assert_eq!(preset["effectcraftAnimationPreset"], json!(4));
+    assert_eq!(preset["effectwaraqAnimationPreset"], json!(4));
     assert_eq!(preset["properties"][0]["path"], json!("effects/ec.utility.cineon/gamma"));
     assert_eq!(preset["properties"][0]["cineonVersion"], json!(2.0));
     let get = |s: &Session, id: &str| layer(s, a).effects().unwrap().groups().next().unwrap().get(id).unwrap().value.clone();
@@ -983,7 +983,7 @@ fn cineon_gamma_presets_carry_the_version() {
         s.execute("anim.applyPreset", json!({"preset": preset.clone(), "layers": [a]})).unwrap();
         assert_eq!(get(&s, "version"), KV::Scalar(2.0), "format {format}");
         let mut untagged = preset.clone();
-        untagged["effectcraftAnimationPreset"] = json!(format);
+        untagged["effectwaraqAnimationPreset"] = json!(format);
         untagged["properties"][0].as_object_mut().unwrap().remove("cineonVersion");
         s.execute("anim.applyPreset", json!({"preset": untagged, "layers": [a]})).unwrap();
         assert_eq!((get(&s, "gamma"), get(&s, "version")), (KV::Scalar(1.3), KV::Scalar(1.0)), "format {format}");
@@ -1053,7 +1053,7 @@ fn cineon_gamma_presets_follow_a_keyframed_version() {
     // with no other key that plays.
     let cid = s.active_comp_id().unwrap();
     let fx = layer(&s, a).effects().unwrap().groups().next().unwrap().uid;
-    let edit_keys = |s: &mut Session, f: &dyn Fn(&mut [effectcraft_keyframe::Keyframe])| {
+    let edit_keys = |s: &mut Session, f: &dyn Fn(&mut [effectwaraq_keyframe::Keyframe])| {
         s.edit("keys", None, |project, _| {
             let pr = project.comp_mut(cid).unwrap().layer_mut(LayerId(a)).unwrap().props.find_group_mut(fx).unwrap().get_mut("version").unwrap();
             f(&mut pr.keys);
@@ -1128,7 +1128,7 @@ fn cineon_gamma_presets_follow_a_keyframed_version() {
         let control = s.execute("essential.addProperty", json!({"layer": solid, "path": "effects/#1/gamma"})).unwrap()["controls"][0].as_u64().unwrap();
         s.execute("comp.new", json!({"name": "Main", "width": 8, "height": 8, "frameRate": 30, "duration": 2})).unwrap();
         let instance = s.execute("layer.addItem", json!({"item": inner.0})).unwrap()["layer"].as_u64().unwrap();
-        let path = format!("essential/{}", effectcraft_project::essential::match_id(control));
+        let path = format!("essential/{}", effectwaraq_project::essential::match_id(control));
         s.execute("prop.select", json!({"layer": instance, "path": path})).unwrap();
         let file = std::env::temp_dir().join(format!("ec-cineon-keyed-nested-{}-{second}.ecpreset", std::process::id()));
         s.execute("anim.savePreset", json!({"path": file})).unwrap();
@@ -1159,13 +1159,13 @@ fn presets_convert_exposed_cineon_gamma_to_the_driven_version() {
                 s.execute("comp.new", json!({"name": "Middle", "width": 8, "height": 8, "frameRate": 30, "duration": 2})).unwrap();
                 let middle = s.active_comp_id().unwrap();
                 let instance = s.execute("layer.addItem", json!({"item": source.0})).unwrap()["layer"].as_u64().unwrap();
-                let path = format!("essential/{}", effectcraft_project::essential::match_id(control));
+                let path = format!("essential/{}", effectwaraq_project::essential::match_id(control));
                 control = s.execute("essential.addProperty", json!({"layer": instance, "path": path})).unwrap()["controls"][0].as_u64().unwrap();
                 source = middle;
             }
             s.execute("comp.new", json!({"name": "Main", "width": 8, "height": 8, "frameRate": 30, "duration": 2})).unwrap();
             let instance = s.execute("layer.addItem", json!({"item": source.0})).unwrap()["layer"].as_u64().unwrap();
-            let path = format!("essential/{}", effectcraft_project::essential::match_id(control));
+            let path = format!("essential/{}", effectwaraq_project::essential::match_id(control));
             s.execute("essential.set", json!({"layer": instance, "control": control, "value": 2.2})).unwrap();
             s.execute("prop.select", json!({"layer": instance, "path": path})).unwrap();
             let file = std::env::temp_dir().join(format!("ec-cineon-exposed-preset-{}-{nested}-{mixed}.ecpreset", std::process::id()));
@@ -1246,27 +1246,27 @@ fn effect_colour_labels_set_clear_undo_and_round_trip() {
     let label = |s: &Session| layer(s, a).effects().unwrap().groups().next().unwrap().label;
     assert_eq!(label(&s), None);
     s.execute("effect.setLabel", json!({"layer": a, "effect": blur, "label": "Blue"})).unwrap();
-    assert_eq!(label(&s), Some(effectcraft_color::Label::Blue));
+    assert_eq!(label(&s), Some(effectwaraq_color::Label::Blue));
     // Duplicates keep the label.
     s.execute("effect.duplicate", json!({"layer": a, "effect": blur})).unwrap();
     assert_eq!(layer(&s, a).effects().unwrap().groups().filter(|g| g.label.is_some()).count(), 2);
     s.undo();
     // It saves with the project and survives a reload.
     let json = s.project.to_file_json().unwrap();
-    let back = effectcraft_project::Project::from_json(&json).unwrap();
+    let back = effectwaraq_project::Project::from_json(&json).unwrap();
     let l = back.comp(s.active_comp_id().unwrap()).unwrap().layer(LayerId(a)).unwrap().clone();
-    assert_eq!(l.effects().unwrap().groups().next().unwrap().label, Some(effectcraft_color::Label::Blue));
+    assert_eq!(l.effects().unwrap().groups().next().unwrap().label, Some(effectwaraq_color::Label::Blue));
     // None (or index 0) clears it; the change undoes.
     s.execute("effect.setLabel", json!({"layer": a, "effect": blur, "label": 0})).unwrap();
     assert_eq!(label(&s), None);
     s.undo();
-    assert_eq!(label(&s), Some(effectcraft_color::Label::Blue));
+    assert_eq!(label(&s), Some(effectwaraq_color::Label::Blue));
     assert!(s.execute("effect.setLabel", json!({"layer": a, "effect": blur, "label": "Chartreuse"})).is_err());
     assert!(s.execute("effect.setLabel", json!({"layer": a, "effect": blur, "label": 99})).is_err());
     // A project saved before labels existed has none.
     let old = json.replace("\"label\":\"Blue\"", "\"x\":0").replace("\"label\": \"Blue\"", "\"x\": 0");
     assert_ne!(old, json, "the replace removed the effect's label");
-    let old = effectcraft_project::Project::from_json(&old).unwrap();
+    let old = effectwaraq_project::Project::from_json(&old).unwrap();
     let l = old.comp(s.active_comp_id().unwrap()).unwrap().layer(LayerId(a)).unwrap().clone();
     assert_eq!(l.effects().unwrap().groups().next().unwrap().label, None);
 }
@@ -1311,8 +1311,8 @@ fn applying_an_old_preset_upgrades_its_effects_and_property_paths() {
     apply(&mut s, a, "Change to Color");
     let mut old = layer(&s, a).effects().unwrap().groups().next().unwrap().clone();
     old.children.retain(|c| c.match_id() != "toleranceGroup");
-    old.children.push(effectcraft_project::Property::new(0, "tolerance", "Tolerance", KV::Scalar(12.0)).into());
-    let preset = json!({"effectcraftAnimationPreset": 1, "name": "old", "properties": [], "effects": [old]});
+    old.children.push(effectwaraq_project::Property::new(0, "tolerance", "Tolerance", KV::Scalar(12.0)).into());
+    let preset = json!({"effectwaraqAnimationPreset": 1, "name": "old", "properties": [], "effects": [old]});
     let r = s.execute("anim.applyPreset", json!({"preset": preset, "layers": [b]})).unwrap();
     assert_eq!(r["applied"], 1, "{r}");
     let l = layer(&s, b);
@@ -1323,7 +1323,7 @@ fn applying_an_old_preset_upgrades_its_effects_and_property_paths() {
     assert_eq!(tol.get("lightness").unwrap().value, KV::Scalar(100.0));
     assert_eq!(tol.get("saturation").unwrap().value, KV::Scalar(100.0));
     let path = "effects/ec.color.changetocolor/tolerance";
-    let preset = json!({"effectcraftAnimationPreset": 1, "name": "old", "properties": [{"path": path, "value": KV::Scalar(30.0), "keys": []}], "effects": []});
+    let preset = json!({"effectwaraqAnimationPreset": 1, "name": "old", "properties": [{"path": path, "value": KV::Scalar(30.0), "keys": []}], "effects": []});
     let r = s.execute("anim.applyPreset", json!({"preset": preset, "layers": [a]})).unwrap();
     assert_eq!(r["applied"], 1, "{r}");
     assert_eq!(r["skipped"], json!([]), "{r}");
@@ -1417,7 +1417,7 @@ fn old_preset_effect_keys_start_at_the_playhead() {
     let blur = apply(&mut s, a, "Gaussian Blur");
     animate_effect(&mut s, a, blur, "blurriness", &[(5.0, 10.0), (6.0, 30.0)]);
     let old = json!({
-        "effectcraftAnimationPreset": 1,
+        "effectwaraqAnimationPreset": 1,
         "name": "shake",
         "properties": [],
         "effects": [serde_json::to_value(effect_group(&s, a, blur)).unwrap()],

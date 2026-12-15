@@ -11,7 +11,7 @@
 //!
 //! wasm32 has no threads: jobs wait in the same priority queue and [`Frames::pump`] hands them
 //! to a [`RemoteFrames`] (the browser's frame worker, a second engine instance fed with project
-//! diffs, `effectcraft_engine::remote`) or, without one, renders them on the UI thread between
+//! diffs, `effectwaraq_engine::remote`) or, without one, renders them on the UI thread between
 //! egui frames, within a time budget.
 //!
 //! With the disk cache on (Settings ▸ Media & Disk Cache), every CPU-rendered frame is also
@@ -35,12 +35,12 @@ use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Condvar, Mutex, PoisonError};
 
-use effectcraft_engine::project::{Comp, Heard, ItemId, ItemKind, Node, Project, PropGroup};
-use effectcraft_engine::render::disk_cache::{self, DiskCache};
-use effectcraft_engine::render::reads::{ReadFiles, ReadLog};
-use effectcraft_engine::render::{AutoTicket, CancellableFootage, ExprHost, FootageSource, LayerCache, RenderOpts, Renderer};
-use effectcraft_engine::time::Tick;
-use effectcraft_gpu::{DisplayFrame, FrameError, Gpu};
+use effectwaraq_engine::project::{Comp, Heard, ItemId, ItemKind, Node, Project, PropGroup};
+use effectwaraq_engine::render::disk_cache::{self, DiskCache};
+use effectwaraq_engine::render::reads::{ReadFiles, ReadLog};
+use effectwaraq_engine::render::{AutoTicket, CancellableFootage, ExprHost, FootageSource, LayerCache, RenderOpts, Renderer};
+use effectwaraq_engine::time::Tick;
+use effectwaraq_gpu::{DisplayFrame, FrameError, Gpu};
 use rayon::prelude::*;
 
 /// Comp identities (and the project snapshots behind them) the RAM preview keeps frames of.
@@ -330,10 +330,10 @@ impl Cache {
     fn insert_took(&mut self, k: FrameKey, img: FrameImage, files: Option<Arc<ReadFiles>>, since: Option<DiskSince>, took: Option<std::time::Duration>) {
         let (sz, gpu) = (img.bytes(), img.is_gpu());
         let cost_us = took.map_or_else(
-            || effectcraft_engine::render::memory::default_cost(sz, effectcraft_engine::render::memory::DEFAULT_PREVIEW_US_PER_MB),
+            || effectwaraq_engine::render::memory::default_cost(sz, effectwaraq_engine::render::memory::DEFAULT_PREVIEW_US_PER_MB),
             |t| u64::try_from(t.as_micros()).unwrap_or(u64::MAX).max(1),
         );
-        let used = effectcraft_engine::render::memory::tick();
+        let used = effectwaraq_engine::render::memory::tick();
         if let Some(old) = self.map.insert(k, Cached { img, files, since, used, cost_us }) {
             self.forget(&old.img);
         } else {
@@ -427,7 +427,7 @@ impl Cache {
     /// Shown again: last in line for eviction.
     fn touch(&mut self, k: &FrameKey) {
         if let Some(c) = self.map.get_mut(k) {
-            c.used = effectcraft_engine::render::memory::tick();
+            c.used = effectwaraq_engine::render::memory::tick();
         }
         if let Some(i) = self.order.iter().rposition(|o| o == k)
             && let Some(k) = self.order.remove(i)
@@ -470,7 +470,7 @@ impl Cache {
 /// preview shows next).
 struct PreviewMemory(Arc<Mutex<Cache>>);
 
-impl effectcraft_engine::render::memory::MemoryHolder for PreviewMemory {
+impl effectwaraq_engine::render::memory::MemoryHolder for PreviewMemory {
     fn name(&self) -> &'static str {
         "preview frames"
     }
@@ -482,10 +482,10 @@ impl effectcraft_engine::render::memory::MemoryHolder for PreviewMemory {
     /// over the budget by a bounded amount while other items can go instead (#3301: one rendered
     /// from cached layers costs little, and older footage outlived it, so the preview played into
     /// live renders). A frame costs at least a typical render
-    /// ([`effectcraft_engine::render::memory::DEFAULT_PREVIEW_US_PER_MB`]): a quick one still
+    /// ([`effectwaraq_engine::render::memory::DEFAULT_PREVIEW_US_PER_MB`]): a quick one still
     /// stands for a whole comp.
-    fn oldest(&self) -> Option<effectcraft_engine::render::memory::Candidate> {
-        use effectcraft_engine::render::memory::{Candidate, DEFAULT_PREVIEW_US_PER_MB, default_cost};
+    fn oldest(&self) -> Option<effectwaraq_engine::render::memory::Candidate> {
+        use effectwaraq_engine::render::memory::{Candidate, DEFAULT_PREVIEW_US_PER_MB, default_cost};
         let c = self.0.lock().ok()?;
         let k = c.order.get(c.free_victim()?)?;
         let f = c.map.get(k)?;
@@ -516,7 +516,7 @@ pub struct RenderSource {
     /// desktop: Show Channel / exposure / region-of-interest drawing read the CPU frame texture,
     /// so GPU frames are read back (the compositing still runs on the GPU). On in the browser
     /// while the viewer draws plainly, because there frames can't be read back synchronously
-    /// (`EffectcraftApp::gpu_display`).
+    /// (`EffectwaraqApp::gpu_display`).
     pub gpu_display: bool,
     /// The persistent disk cache, when enabled.
     pub disk: Option<Arc<DiskCache>>,
@@ -721,7 +721,7 @@ pub fn comp_has_effects(project: &Project, comp: ItemId) -> bool {
                 if l.switches.effects && l.effects().is_some_and(|fx| fx.groups().any(|g| g.enabled)) {
                     return true;
                 }
-                if let effectcraft_engine::project::LayerSource::Comp { item } = l.source
+                if let effectwaraq_engine::project::LayerSource::Comp { item } = l.source
                     && seen.insert(item)
                 {
                     next.push(item);
@@ -736,7 +736,7 @@ pub fn comp_has_effects(project: &Project, comp: ItemId) -> bool {
 pub struct Frames {
     cache: Arc<Mutex<Cache>>,
     /// The preview frames in the common memory budget (#3271), held here (registered weakly).
-    _memory: Arc<dyn effectcraft_engine::render::memory::MemoryHolder>,
+    _memory: Arc<dyn effectwaraq_engine::render::memory::MemoryHolder>,
     /// Keys queued or rendering.
     inflight: Arc<Mutex<HashSet<FrameKey>>>,
     /// Pending jobs, picked by priority when a pool thread frees up (the viewer's frame first).
@@ -862,8 +862,8 @@ impl Frames {
             playhead: None,
             scale: None,
         }));
-        let memory: Arc<dyn effectcraft_engine::render::memory::MemoryHolder> = Arc::new(PreviewMemory(cache.clone()));
-        effectcraft_engine::render::memory::Accountant::global().register(&memory);
+        let memory: Arc<dyn effectwaraq_engine::render::memory::MemoryHolder> = Arc::new(PreviewMemory(cache.clone()));
+        effectwaraq_engine::render::memory::Accountant::global().register(&memory);
         Frames {
             cache,
             _memory: memory,
@@ -922,20 +922,20 @@ impl Frames {
 /// Whether viewer frames of a project with `settings` are half floats ([`F16Frame`], rendered
 /// with `RenderOpts::skip_hdr_step`): 32 bpc on the desktop. The browser's frames (its frame
 /// worker's RGBA8, the GPU compositor's display textures) stay 8-bit for now.
-pub fn f16_frames(settings: &effectcraft_engine::project::ProjectSettings) -> bool {
+pub fn f16_frames(settings: &effectwaraq_engine::project::ProjectSettings) -> bool {
     cfg!(not(target_arch = "wasm32")) && settings.bit_depth.levels().is_none()
 }
 
 /// Bytes per pixel of the viewer frames of a project with `settings` (see [`f16_frames`]).
-pub fn frame_pixel_bytes(settings: &effectcraft_engine::project::ProjectSettings) -> usize {
+pub fn frame_pixel_bytes(settings: &effectwaraq_engine::project::ProjectSettings) -> usize {
     if f16_frames(settings) { F16_PIXEL_BYTES } else { 4 }
 }
 
 /// A rendered frame as a cached viewer frame: half floats for `skip_hdr_step` renders (see
 /// [`f16_frames`]), else 8-bit.
-pub fn cpu_frame(img: &effectcraft_engine::render::Image, project: &Project, opts: &RenderOpts) -> FrameImage {
+pub fn cpu_frame(img: &effectwaraq_engine::render::Image, project: &Project, opts: &RenderOpts) -> FrameImage {
     if opts.skip_hdr_step {
-        let encoding = effectcraft_engine::viewer::FrameEncoding::of(&project.settings, true);
+        let encoding = effectwaraq_engine::viewer::FrameEncoding::of(&project.settings, true);
         FrameImage::CpuF16(Arc::new(F16Frame::from_image(img, encoding)))
     } else {
         FrameImage::Cpu(Arc::new(to_color_image(img)))
@@ -944,7 +944,7 @@ pub fn cpu_frame(img: &effectcraft_engine::render::Image, project: &Project, opt
 
 /// Premultiplied f32 → egui premultiplied Color32 (alpha kept, so the viewer can show the
 /// transparency grid or the comp background colour underneath).
-pub fn to_color_image(img: &effectcraft_engine::render::Image) -> egui::ColorImage {
+pub fn to_color_image(img: &effectwaraq_engine::render::Image) -> egui::ColorImage {
     let px: Vec<egui::Color32> = img.data.par_iter().map(|p| display_pixel(*p)).collect();
     egui::ColorImage::new([img.width as usize, img.height as usize], px)
 }
@@ -2043,7 +2043,7 @@ impl Worker {
         // Half-float frames (32 bpc) have entries of their own (their key has the options).
         if job.opts.skip_hdr_step {
             let (f, files) = dc.get_frame_f16(k, virtual_id)?;
-            let encoding = effectcraft_engine::viewer::FrameEncoding::of(&job.src.project.settings, true);
+            let encoding = effectwaraq_engine::viewer::FrameEncoding::of(&job.src.project.settings, true);
             Some((FrameImage::CpuF16(Arc::new(F16Frame::from_bits(f.width, f.height, f.rgba, encoding))), files))
         } else {
             let (f, files) = dc.get_frame(k, virtual_id)?;
@@ -2069,7 +2069,7 @@ impl Worker {
             c.insert_took(key, img, files, since, Some(t0.elapsed()));
         }
         // (with the lock released: the accountant asks every cache for its bytes)
-        effectcraft_engine::render::memory::Accountant::global().note_growth(ram);
+        effectwaraq_engine::render::memory::Accountant::global().note_growth(ram);
         self.release(key, urgent);
     }
 
@@ -2106,7 +2106,7 @@ impl Worker {
         });
         // A preview frame is done: the GPU pool ages the sizes it did not ask for.
         if let Some(g) = &job.src.gpu {
-            effectcraft_engine::render::Accelerator::frame_end(g);
+            effectwaraq_engine::render::Accelerator::frame_end(g);
         }
         img
     }
@@ -2154,13 +2154,13 @@ impl Worker {
         r.expr = job.src.expr.as_deref();
         r.cache = Some(&job.src.layer_cache);
         r.reads = Some(&files);
-        r.accel = Some(g as &dyn effectcraft_engine::render::Accelerator);
+        r.accel = Some(g as &dyn effectwaraq_engine::render::Accelerator);
         r.active_accel()?;
         let f = {
             let _slot = GPU_RENDER_SLOTS.try_acquire(MAX_GPU_RENDERS)?;
             g.within_memory(|| g.render_display(&r, job.comp, job.t))
         };
-        effectcraft_engine::render::Accelerator::frame_end(g);
+        effectwaraq_engine::render::Accelerator::frame_end(g);
         match f {
             Ok(f) => {
                 if f.is_some() {
@@ -2187,7 +2187,7 @@ impl Worker {
         // reported failure. The CPU retry must compute its own pixels from the snapshot.
         r.cache = gpu_allowed.then_some(job.src.layer_cache.as_ref());
         let gpu = job.src.gpu.as_ref().filter(|_| gpu_allowed);
-        r.accel = gpu.map(|g| g as &dyn effectcraft_engine::render::Accelerator);
+        r.accel = gpu.map(|g| g as &dyn effectwaraq_engine::render::Accelerator);
         // The GPU leaves the frame in a texture for the viewer; otherwise (Software Only, no
         // adapter, or a frame the GPU cannot finish here) the CPU renders it.
         // Auto (Mercury GPU Acceleration) shows each comp on whichever compositor measured
@@ -2409,9 +2409,9 @@ impl Queue {
         let adapter = adapter || self.fake_gpu;
         adapter
             && match j.opts.backend {
-                effectcraft_engine::render::Backend::Cpu => false,
-                effectcraft_engine::render::Backend::Gpu => true,
-                effectcraft_engine::render::Backend::Auto => j.src.project.settings.gpu_acceleration,
+                effectwaraq_engine::render::Backend::Cpu => false,
+                effectwaraq_engine::render::Backend::Gpu => true,
+                effectwaraq_engine::render::Backend::Auto => j.src.project.settings.gpu_acceleration,
             }
     }
 

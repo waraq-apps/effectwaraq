@@ -3,18 +3,18 @@
 //! Effect Controls' layer parameters (a Displacement Map's layer) pick through the same widget,
 //! and both write an undoable `prop.set`.
 
-use effectcraft_engine::Session;
-use effectcraft_engine::keyframe::Value;
-use effectcraft_engine::project::LayerId;
-use effectcraft_ui_egui::EffectcraftApp;
-use effectcraft_ui_egui::dock::PanelKind;
+use effectwaraq_engine::Session;
+use effectwaraq_engine::keyframe::Value;
+use effectwaraq_engine::project::LayerId;
+use effectwaraq_ui_egui::EffectwaraqApp;
+use effectwaraq_ui_egui::dock::PanelKind;
 use egui::{Pos2, Rect, pos2, vec2};
 use egui_kittest::Harness;
 use egui_kittest::kittest::NodeT;
 use egui_kittest::kittest::Queryable;
 use serde_json::json;
 
-fn click(h: &mut Harness<'_, EffectcraftApp>, at: Pos2) {
+fn click(h: &mut Harness<'_, EffectwaraqApp>, at: Pos2) {
     h.event(egui::Event::PointerMoved(at));
     h.step();
     h.event(egui::Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed: true, modifiers: Default::default() });
@@ -23,13 +23,13 @@ fn click(h: &mut Harness<'_, EffectcraftApp>, at: Pos2) {
     h.run_steps(3);
 }
 
-fn rect_of(h: &Harness<'_, EffectcraftApp>, id: &str) -> Rect {
+fn rect_of(h: &Harness<'_, EffectwaraqApp>, id: &str) -> Rect {
     let e = h.state().auto.find(id).unwrap_or_else(|| panic!("no automation element {id}")).clone();
     Rect::from_min_size(pos2(e.rect[0], e.rect[1]), vec2(e.rect[2], e.rect[3]))
 }
 
 /// Whether `want` is painted inside `row` (the drop-down's current-value text).
-fn painted_in(h: &Harness<'_, EffectcraftApp>, row: Rect, want: &str) -> bool {
+fn painted_in(h: &Harness<'_, EffectwaraqApp>, row: Rect, want: &str) -> bool {
     h.output().shapes.iter().any(|c| match &c.shape {
         egui::Shape::Text(t) => t.galley.text() == want && row.expand(3.0).contains(t.pos),
         _ => false,
@@ -37,7 +37,7 @@ fn painted_in(h: &Harness<'_, EffectcraftApp>, row: Rect, want: &str) -> bool {
 }
 
 /// The current value of a layer-valued property, by uid.
-fn layer_value(h: &Harness<'_, EffectcraftApp>, layer: u64, prop: u64) -> Option<u64> {
+fn layer_value(h: &Harness<'_, EffectwaraqApp>, layer: u64, prop: u64) -> Option<u64> {
     let comp = h.state().session.active_comp().unwrap();
     match &comp.layer(LayerId(layer)).unwrap().props.find(prop).unwrap().value {
         Value::Layer(v) => *v,
@@ -46,7 +46,7 @@ fn layer_value(h: &Harness<'_, EffectcraftApp>, layer: u64, prop: u64) -> Option
 }
 
 /// The "N. name" a drop-down shows for a layer.
-fn entry_for(h: &Harness<'_, EffectcraftApp>, layer: u64) -> String {
+fn entry_for(h: &Harness<'_, EffectwaraqApp>, layer: u64) -> String {
     let comp = h.state().session.active_comp().unwrap();
     let i = comp.layers.iter().position(|l| l.id.0 == layer).unwrap();
     format!("{}. {}", i + 1, comp.layers[i].name)
@@ -55,7 +55,7 @@ fn entry_for(h: &Harness<'_, EffectcraftApp>, layer: u64) -> String {
 /// Puts the layer-valued `prop` of `layer` back to `value` with a direct `prop.set`, picks `none`
 /// from the drop-down at `value_id`, and checks the clear takes one undo step that restores `value`.
 #[track_caller]
-fn none_pick_clears(h: &mut Harness<'_, EffectcraftApp>, value_id: &str, none: &str, layer: u64, prop: u64, value: u64) {
+fn none_pick_clears(h: &mut Harness<'_, EffectwaraqApp>, value_id: &str, none: &str, layer: u64, prop: u64, value: u64) {
     h.state_mut().session.execute("prop.set", json!({"layer": layer, "prop": prop, "value": value})).unwrap();
     h.run_steps(2);
     assert_eq!(layer_value(h, layer, prop), Some(value));
@@ -74,7 +74,7 @@ fn none_pick_clears(h: &mut Harness<'_, EffectcraftApp>, value_id: &str, none: &
 /// #2152: two picks in a row from the drop-down at `value_id` (`first`, the layer `value`, then
 /// `none`) are two undo steps: one Undo goes back to the first pick, not past it.
 #[track_caller]
-fn picks_are_separate_steps(h: &mut Harness<'_, EffectcraftApp>, value_id: &str, first: &str, none: &str, layer: u64, prop: u64, value: u64) {
+fn picks_are_separate_steps(h: &mut Harness<'_, EffectwaraqApp>, value_id: &str, first: &str, none: &str, layer: u64, prop: u64, value: u64) {
     let steps = h.state().session.history.undo.len();
     for entry in [first, none] {
         let at = rect_of(h, value_id).center();
@@ -103,10 +103,10 @@ fn timeline_source_drop_down_picks_the_layer_and_undo_restores_none() {
         let opts = comp.layer(LayerId(light)).unwrap().props.sub("lightOptions").unwrap();
         (opts.uid, opts.get("source").unwrap().uid)
     };
-    let mut app = EffectcraftApp::new(s);
+    let mut app = EffectwaraqApp::new(s);
     app.ui.timeline.open_layers.insert(light);
     app.ui.timeline.open_groups.insert(group);
-    let mut h = Harness::builder().with_size(vec2(1600.0, 1000.0)).with_context_setup(effectcraft_ui_egui::framework::install_headless).build_eframe(|_| app);
+    let mut h = Harness::builder().with_size(vec2(1600.0, 1000.0)).with_context_setup(effectwaraq_ui_egui::framework::install_headless).build_eframe(|_| app);
     h.run_steps(4);
 
     let value_id = format!("timeline.prop.{source}.value");
@@ -173,9 +173,9 @@ fn effect_controls_layer_param_picks_through_the_shared_widget() {
         comp.layer(LayerId(base)).unwrap().effects().unwrap().find_group(fx).unwrap().get("displacementMapLayer").unwrap().uid
     };
     s.state.selected_layers = vec![LayerId(base)];
-    let mut app = EffectcraftApp::new(s);
+    let mut app = EffectwaraqApp::new(s);
     app.show_panel(PanelKind::EffectControls);
-    let mut h = Harness::builder().with_size(vec2(1600.0, 1100.0)).with_context_setup(effectcraft_ui_egui::framework::install_headless).build_eframe(|_| app);
+    let mut h = Harness::builder().with_size(vec2(1600.0, 1100.0)).with_context_setup(effectwaraq_ui_egui::framework::install_headless).build_eframe(|_| app);
     h.run_steps(4);
 
     let value_id = format!("effectControls.prop.{prop}.value");

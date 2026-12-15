@@ -1,6 +1,6 @@
 use super::common::{Actions, DIAL_ROW, PARAM_NAME_X, ROW, TREE_INDENT, gesture_key};
 use super::{
-    Align2, Color32, EffectcraftApp, EvalCtx, FxPick, GroupKind, Icon, Layer, Node, ParamUi, PropGroup, Property, Rect, Sense, Stroke, Tokens, Value, fw,
+    Align2, Color32, EffectwaraqApp, EvalCtx, FxPick, GroupKind, Icon, Layer, Node, ParamUi, PropGroup, Property, Rect, Sense, Stroke, Tokens, Value, fw,
     icons, json, pos2, vec2, widgets,
 };
 use crate::panels::properties::triangle;
@@ -13,7 +13,7 @@ struct KeyNav {
 }
 
 /// ◀ ◆ ▶ at the right end of an animated parameter's row.
-fn key_navigator(app: &mut EffectcraftApp, ui: &mut egui::Ui, p: &egui::Painter, nav: KeyNav, prop: &Property, r: Rect, actions: &mut Actions) {
+fn key_navigator(app: &mut EffectwaraqApp, ui: &mut egui::Ui, p: &egui::Painter, nav: KeyNav, prop: &Property, r: Rect, actions: &mut Actions) {
     let KeyNav { layer_id, on_key } = nav;
     let t = app.tokens;
     let cy = r.center().y;
@@ -52,7 +52,7 @@ fn key_navigator(app: &mut EffectcraftApp, ui: &mut egui::Ui, p: &egui::Painter,
 
 /// Toggle a viewer pick (crosshair / eyedropper) for a parameter (also the Timeline's colour
 /// eyedroppers).
-pub(crate) fn toggle_pick(app: &mut EffectcraftApp, kind: &str, layer: &Layer, prop: &Property) {
+pub(crate) fn toggle_pick(app: &mut EffectwaraqApp, kind: &str, layer: &Layer, prop: &Property) {
     let pick = FxPick { kind: kind.into(), layer: layer.id.0, prop: prop.uid, name: prop.name.clone() };
     if app.ui.fx_pick.as_ref() == Some(&pick) {
         app.ui.fx_pick = None;
@@ -108,7 +108,7 @@ impl PropCx<'_> {
         actions.push(("prop.set".into(), json!({"layer": layer.id.0, "prop": uid, "value": v, "merge": merge, "selected": true, "offset": scrub})))
     }
 
-    fn twirl_open(&self, app: &mut EffectcraftApp, ui: &mut egui::Ui) {
+    fn twirl_open(&self, app: &mut EffectwaraqApp, ui: &mut egui::Ui) {
         let PropCx { swr, cy, uid, prop, t, .. } = self;
         let (cy, uid) = (*cy, *uid);
         let open = app.ui.fx_slider_open.contains(&uid);
@@ -127,7 +127,7 @@ impl PropCx<'_> {
 /// Shows property `uid` of layer `layer` in the Timeline: its layer and groups twirled open, the
 /// property scrolled to and the Timeline brought forward (After Effects' Reveal in Timeline,
 /// which a double-click on the property's name does; #1497).
-fn reveal_in_timeline(app: &mut EffectcraftApp, ctx: &egui::Context, layer: u64, uid: u64) {
+fn reveal_in_timeline(app: &mut EffectwaraqApp, ctx: &egui::Context, layer: u64, uid: u64) {
     app.ui.timeline.search.clear();
     app.ui.timeline.scroll_to = Some(crate::state::ScrollTo::Property(uid));
     if let Err(e) = crate::menus::frontend(app, ctx, "timeline.revealProps", json!({"props": [{"layer": layer, "prop": uid}]})) {
@@ -140,7 +140,7 @@ fn reveal_in_timeline(app: &mut EffectcraftApp, ctx: &egui::Context, layer: u64,
 /// value fields of a vector, one per dimension, for the pick whip.
 #[allow(clippy::too_many_arguments)]
 fn prop_row(
-    app: &mut EffectcraftApp,
+    app: &mut EffectwaraqApp,
     ui: &mut egui::Ui,
     p: &egui::Painter,
     layer: &Layer,
@@ -249,7 +249,7 @@ fn prop_row(
     dims
 }
 
-fn value_mask(app: &mut EffectcraftApp, ui: &mut egui::Ui, cx: &PropCx, value: &Value, actions: &mut Actions) {
+fn value_mask(app: &mut EffectwaraqApp, ui: &mut egui::Ui, cx: &PropCx, value: &Value, actions: &mut Actions) {
     let Value::Scalar(v) = value else {
         return;
     };
@@ -273,7 +273,7 @@ fn value_mask(app: &mut EffectcraftApp, ui: &mut egui::Ui, cx: &PropCx, value: &
 }
 
 /// Draws an angle property's value cell as revolutions plus degrees and queues a set action when it is edited.
-fn value_angle(app: &mut EffectcraftApp, ui: &mut egui::Ui, cx: &PropCx, value: &Value, actions: &mut Actions) {
+fn value_angle(app: &mut EffectwaraqApp, ui: &mut egui::Ui, cx: &PropCx, value: &Value, actions: &mut Actions) {
     let Value::Scalar(v) = value else {
         return;
     };
@@ -289,7 +289,7 @@ fn value_angle(app: &mut EffectcraftApp, ui: &mut egui::Ui, cx: &PropCx, value: 
 }
 
 /// Draws a single-number property's value cell with its range, unit suffix and scrub speed, and queues a set action when it is edited.
-fn value_scalar(app: &mut EffectcraftApp, ui: &mut egui::Ui, cx: &PropCx, value: &Value, actions: &mut Actions) {
+fn value_scalar(app: &mut EffectwaraqApp, ui: &mut egui::Ui, cx: &PropCx, value: &Value, actions: &mut Actions) {
     let Value::Scalar(v) = value else {
         return;
     };
@@ -324,7 +324,7 @@ fn value_scalar(app: &mut EffectcraftApp, ui: &mut egui::Ui, cx: &PropCx, value:
 
 /// Draws one numeric cell per component of a point or vector property, with the pick crosshair for points.
 /// Returns the cell rectangles.
-fn value_vector(app: &mut EffectcraftApp, ui: &mut egui::Ui, cx: &PropCx, value: &Value, actions: &mut Actions) -> Vec<Rect> {
+fn value_vector(app: &mut EffectwaraqApp, ui: &mut egui::Ui, cx: &PropCx, value: &Value, actions: &mut Actions) -> Vec<Rect> {
     let mut dims = vec![];
     let PropCx { t, uid, cy, vx, layer, prop, .. } = *cx;
     let c = value.components();
@@ -370,7 +370,7 @@ fn value_vector(app: &mut EffectcraftApp, ui: &mut egui::Ui, cx: &PropCx, value:
     dims
 }
 
-fn value_color(app: &mut EffectcraftApp, ui: &mut egui::Ui, cx: &PropCx, value: &Value, actions: &mut Actions) {
+fn value_color(app: &mut EffectwaraqApp, ui: &mut egui::Ui, cx: &PropCx, value: &Value, actions: &mut Actions) {
     let Value::Color(c) = value else {
         return;
     };
@@ -396,7 +396,7 @@ fn value_color(app: &mut EffectcraftApp, ui: &mut egui::Ui, cx: &PropCx, value: 
     }
 }
 
-fn value_toggle(app: &mut EffectcraftApp, ui: &mut egui::Ui, cx: &PropCx, value: &Value, actions: &mut Actions) {
+fn value_toggle(app: &mut EffectwaraqApp, ui: &mut egui::Ui, cx: &PropCx, value: &Value, actions: &mut Actions) {
     let Value::Bool(b) = value else {
         return;
     };
@@ -411,7 +411,7 @@ fn value_toggle(app: &mut EffectcraftApp, ui: &mut egui::Ui, cx: &PropCx, value:
     app.auto.add(&format!("effectControls.prop.{uid}.value"), cr, &prop.name);
 }
 
-fn value_popup(app: &mut EffectcraftApp, ui: &mut egui::Ui, cx: &PropCx, value: &Value, actions: &mut Actions) {
+fn value_popup(app: &mut EffectwaraqApp, ui: &mut egui::Ui, cx: &PropCx, value: &Value, actions: &mut Actions) {
     let Value::Enum(i) = value else {
         return;
     };
@@ -432,15 +432,15 @@ fn value_popup(app: &mut EffectcraftApp, ui: &mut egui::Ui, cx: &PropCx, value: 
 
 /// Cryptomatte's Layer popup: the Cryptomatte layers of the layer's OpenEXR footage (the three
 /// standard ones when there are none). The stored value stays the index
-/// [`effectcraft_engine::effects::crypto_layer_name`] reads, so older projects load unchanged.
-fn value_crypto_layer(app: &mut EffectcraftApp, ui: &mut egui::Ui, cx: &PropCx, value: &Value, actions: &mut Actions) {
+/// [`effectwaraq_engine::effects::crypto_layer_name`] reads, so older projects load unchanged.
+fn value_crypto_layer(app: &mut EffectwaraqApp, ui: &mut egui::Ui, cx: &PropCx, value: &Value, actions: &mut Actions) {
     let Value::Enum(i) = value else {
         return;
     };
     let PropCx { t, uid, cy, vx, r, p, layer, prop, .. } = *cx;
     // The channels of the frame the render just read: decoded files are cached.
     let aux = app.session.layer_channels(layer.id);
-    let (choices, shown) = effectcraft_engine::effects::crypto_layer_menu(aux.as_deref(), *i as usize);
+    let (choices, shown) = effectwaraq_engine::effects::crypto_layer_menu(aux.as_deref(), *i as usize);
     let names: Vec<String> = choices.iter().map(|c| c.1.clone()).collect();
     let widest = names.iter().map(|o| p.layout_no_wrap(o.clone(), Tokens::ui(11.5), t.text).size().x).fold(0.0, f32::max);
     let dr = Rect::from_min_size(pos2(vx, cy - 9.0), vec2((widest + 30.0).clamp(80.0, (r.max.x - vx - 56.0).max(80.0)), 18.0));
@@ -457,7 +457,7 @@ fn value_crypto_layer(app: &mut EffectcraftApp, ui: &mut egui::Ui, cx: &PropCx, 
     }
 }
 
-fn value_layer_ref(app: &mut EffectcraftApp, ui: &mut egui::Ui, cx: &PropCx, value: &Value, actions: &mut Actions) {
+fn value_layer_ref(app: &mut EffectwaraqApp, ui: &mut egui::Ui, cx: &PropCx, value: &Value, actions: &mut Actions) {
     let Value::Layer(l) = value else {
         return;
     };
@@ -470,9 +470,9 @@ fn value_layer_ref(app: &mut EffectcraftApp, ui: &mut egui::Ui, cx: &PropCx, val
         }
         app.auto.add(&format!("effectControls.prop.{uid}.value"), dr, &prop.name);
         // Source / Masks / Effects & Masks (the hidden companion parameter).
-        if let Some(src) = group.get(&effectcraft_engine::effects::layer_source_id(&prop.match_id)) {
+        if let Some(src) = group.get(&effectwaraq_engine::effects::layer_source_id(&prop.match_id)) {
             let si = src.value.as_enum() as usize;
-            let opts: Vec<String> = effectcraft_engine::effects::LAYER_SOURCE_OPTIONS.iter().map(|s| s.to_string()).collect();
+            let opts: Vec<String> = effectwaraq_engine::effects::LAYER_SOURCE_OPTIONS.iter().map(|s| s.to_string()).collect();
             let sr = Rect::from_min_size(pos2(dr.max.x + 6.0, cy - 9.0), vec2(((r.max.x - dr.max.x) - 64.0).clamp(70.0, 120.0), 18.0));
             let spop = egui::Id::unique(("ec-lspop", uid));
             if widgets::dropdown(ui, sr, opts.get(si).map(String::as_str).unwrap_or(""), &t, egui::Id::unique(("ec-ls", uid))).clicked() {
@@ -486,7 +486,7 @@ fn value_layer_ref(app: &mut EffectcraftApp, ui: &mut egui::Ui, cx: &PropCx, val
     }
 }
 
-fn value_extractor(app: &mut EffectcraftApp, ui: &mut egui::Ui, cx: &PropCx, value: &Value, actions: &mut Actions) {
+fn value_extractor(app: &mut EffectwaraqApp, ui: &mut egui::Ui, cx: &PropCx, value: &Value, actions: &mut Actions) {
     let Value::Str(s) = value else {
         return;
     };
@@ -495,7 +495,7 @@ fn value_extractor(app: &mut EffectcraftApp, ui: &mut egui::Ui, cx: &PropCx, val
     crate::panels::fx_editors::channel_popup(app, ui, layer, prop, s, dr, actions);
 }
 
-fn value_file(app: &mut EffectcraftApp, ui: &mut egui::Ui, cx: &PropCx, value: &Value, actions: &mut Actions) {
+fn value_file(app: &mut EffectwaraqApp, ui: &mut egui::Ui, cx: &PropCx, value: &Value, actions: &mut Actions) {
     let Value::Str(s) = value else {
         return;
     };
@@ -522,7 +522,7 @@ fn value_file(app: &mut EffectcraftApp, ui: &mut egui::Ui, cx: &PropCx, value: &
     } else if s.contains('\n') {
         prop.name.clone()
     } else {
-        effectcraft_engine::sequence::file_name(s)
+        effectwaraq_engine::sequence::file_name(s)
     };
     let nr = Rect::from_min_max(pos2(br.max.x + 8.0, r.min.y), pos2(r.max.x - 8.0, r.max.y));
     let np = p.with_clip_rect(nr.intersect(p.clip_rect()));
@@ -534,7 +534,7 @@ fn value_file(app: &mut EffectcraftApp, ui: &mut egui::Ui, cx: &PropCx, value: &
     app.auto.add(&format!("effectControls.prop.{uid}.value"), nr, &shown);
 }
 
-fn value_text(app: &mut EffectcraftApp, ui: &mut egui::Ui, cx: &PropCx, value: &Value, actions: &mut Actions) {
+fn value_text(app: &mut EffectwaraqApp, ui: &mut egui::Ui, cx: &PropCx, value: &Value, actions: &mut Actions) {
     let Value::Str(s) = value else {
         return;
     };
@@ -572,7 +572,7 @@ fn value_text(app: &mut EffectcraftApp, ui: &mut egui::Ui, cx: &PropCx, value: &
     }
 }
 
-fn value_gradient(app: &mut EffectcraftApp, cx: &PropCx, value: &Value) {
+fn value_gradient(app: &mut EffectwaraqApp, cx: &PropCx, value: &Value) {
     let Value::Gradient(g) = value else {
         return;
     };
@@ -597,7 +597,7 @@ fn shown_dims(layer: &Layer, prop: &Property, value: &Value) -> usize {
 }
 
 /// Colour of a gradient at `f` (colour stops only).
-fn gradient_at(g: &effectcraft_engine::keyframe::Gradient, f: f64) -> Color32 {
+fn gradient_at(g: &effectwaraq_engine::keyframe::Gradient, f: f64) -> Color32 {
     let stops = &g.colors;
     let c = if stops.is_empty() {
         [0.0, 0.0, 0.0, 1.0]
@@ -617,7 +617,7 @@ fn gradient_at(g: &effectcraft_engine::keyframe::Gradient, f: f64) -> Color32 {
 /// The twirled-open slider under a slider param: track, knob and the slider range's ends.
 #[allow(clippy::too_many_arguments)]
 fn slider_row(
-    app: &mut EffectcraftApp,
+    app: &mut EffectwaraqApp,
     ui: &mut egui::Ui,
     p: &egui::Painter,
     layer: &Layer,
@@ -657,7 +657,7 @@ fn slider_row(
 
 /// The twirled-open angle dial under an angle param.
 #[allow(clippy::too_many_arguments)]
-fn dial_row(app: &mut EffectcraftApp, ui: &mut egui::Ui, layer: &Layer, prop: &Property, ectx: &EvalCtx, r: Rect, x0: f32, actions: &mut Actions) {
+fn dial_row(app: &mut EffectwaraqApp, ui: &mut egui::Ui, layer: &Layer, prop: &Property, ectx: &EvalCtx, r: Rect, x0: f32, actions: &mut Actions) {
     let t = app.tokens;
     let Value::Scalar(v) = ectx.value(layer, prop) else { return };
     let uid = prop.uid;
@@ -673,7 +673,7 @@ fn dial_row(app: &mut EffectcraftApp, ui: &mut egui::Ui, layer: &Layer, prop: &P
 }
 
 /// The effect instance a row belongs to, for conditional visibility
-/// ([`effectcraft_engine::effects::catalog::param_shown`]): effect id, the instance's root
+/// ([`effectwaraq_engine::effects::catalog::param_shown`]): effect id, the instance's root
 /// group and the spec-id path of the group being drawn (`""` or `cameraPosition/`).
 pub(super) struct FxScope<'a> {
     pub(super) effect: &'a str,
@@ -699,12 +699,12 @@ impl<'a> FxScope<'a> {
             }
             None
         };
-        effectcraft_engine::effects::catalog::param_shown(self.effect, &format!("{}{m}", self.path), &value)
+        effectwaraq_engine::effects::catalog::param_shown(self.effect, &format!("{}{m}", self.path), &value)
     }
 }
 
 /// Twirl `g` closed (it was `open`) or open; with `all` (Alt/Cmd-click) every group under it follows.
-pub(super) fn toggle_closed(app: &mut EffectcraftApp, g: &PropGroup, open: bool, all: bool) {
+pub(super) fn toggle_closed(app: &mut EffectwaraqApp, g: &PropGroup, open: bool, all: bool) {
     fn walk(g: &PropGroup, out: &mut Vec<u64>) {
         for sg in g.groups() {
             out.push(sg.uid);
@@ -731,7 +731,7 @@ pub(super) fn toggle_closed(app: &mut EffectcraftApp, g: &PropGroup, open: bool,
 /// drops are registered for each visible property; edits go on `actions`.
 #[allow(clippy::too_many_arguments)]
 pub(super) fn group_rows(
-    app: &mut EffectcraftApp,
+    app: &mut EffectwaraqApp,
     ui: &mut egui::Ui,
     p: &egui::Painter,
     layer: &Layer,
@@ -778,7 +778,7 @@ pub(super) fn group_rows(
             }
             Node::Group(sg) => {
                 // Paint strokes live in the Timeline only (AE's Paint shows Paint on Transparent).
-                if effectcraft_engine::effects::paint::is_paint(g) || !fx.shown(layer, ectx, &sg.match_id) {
+                if effectwaraq_engine::effects::paint::is_paint(g) || !fx.shown(layer, ectx, &sg.match_id) {
                     continue;
                 }
                 *y += ROW;

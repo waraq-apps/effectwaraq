@@ -1,13 +1,13 @@
-//! #3087: an effect with no EffectCraft counterpart (a third-party plug-in, a pseudo effect of
+//! #3087: an effect with no EffectWaraq counterpart (a third-party plug-in, a pseudo effect of
 //! expression controls) arrives as a placeholder holding its parameters, so expressions that read
 //! them keep working; it renders nothing and is still reported. Each effect is built into
 //! `synthetic.aep` (`fx_inject`) in place of its Glow, on the 8 x 8 sequence layer.
 
 use crate::import::fx_inject::{Default, Fx, bytes_with, import_bytes, losses, other, popup, run, slider, v};
-use effectcraft_aep::import::LossCategory;
-use effectcraft_aep::{Body, Chunk, ParamKind as K, parse, write};
-use effectcraft_keyframe::Value;
-use effectcraft_project::{GroupKind, ParamUi, PropGroup};
+use effectwaraq_aep::import::LossCategory;
+use effectwaraq_aep::{Body, Chunk, ParamKind as K, parse, write};
+use effectwaraq_keyframe::Value;
+use effectwaraq_project::{GroupKind, ParamUi, PropGroup};
 
 /// A third-party effect with one parameter of each kept kind, inside a twirl-down group.
 fn third_party(values: Vec<(usize, f64)>, keys: Vec<(usize, Vec<(i32, f64)>)>) -> Fx {
@@ -31,7 +31,7 @@ fn third_party(values: Vec<(usize, f64)>, keys: Vec<(usize, Vec<(i32, f64)>)>) -
     }
 }
 
-fn placeholder_of(fx: &Fx) -> (PropGroup, effectcraft_aep::import::ImportResult) {
+fn placeholder_of(fx: &Fx) -> (PropGroup, effectwaraq_aep::import::ImportResult) {
     let (g, r) = run(fx, fx.match_name);
     (g.expect("the placeholder"), r)
 }
@@ -186,12 +186,12 @@ fn an_effect_past_the_spent_budget_gets_no_placeholder() {
     let items: &'static [&'static str] = Box::leak((0..1000).map(|i| &*Box::leak(format!("I{i}").into_boxed_str())).collect::<Vec<_>>().into_boxed_slice());
     let fx = Fx { match_name: "Big Fx", name: "Big", defs: (0..300).map(|_| popup("P", 1, items)).collect(), values: vec![], data: vec![], keys: vec![] };
     let bytes = twice(&bytes_with(&fx), "Big Fx");
-    let mut project = effectcraft_project::Project::default();
+    let mut project = effectwaraq_project::Project::default();
     let none = |_: &str| false;
-    let r = effectcraft_aep::import::import(
+    let r = effectwaraq_aep::import::import(
         &mut project,
         &bytes,
-        &effectcraft_aep::import::ImportOptions { allow_losses: true, ..effectcraft_aep::import::ImportOptions::new(&none) },
+        &effectwaraq_aep::import::ImportOptions { allow_losses: true, ..effectwaraq_aep::import::ImportOptions::new(&none) },
     )
     .unwrap();
     let placeholders: Vec<usize> = project

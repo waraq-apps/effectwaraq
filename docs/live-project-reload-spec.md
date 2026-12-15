@@ -18,9 +18,9 @@ Reference behaviour: paper.design's MCP keeps the same client process alive, so 
 - `crates/engine/src/cmd/file.rs:43` `open` and `:122` `revert` are the only paths that read the file and call `replace_project`.
 - `crates/engine/src/session/edit.rs` `Session::replace_project` — the only whole-project swap: stops render/track/roto jobs, clears caches and history, then `self.project = Arc::new(p)`.
 - `crates/ui-egui/src/app/frame.rs:680-704` — the UI tick runs autosave, a Watch Folder *render* poll, `tick_footage_reload` (`:725`) and `tick_lut_files` (`:711`). **There is no watcher on the project file.**
-- `apps/effectcraft-cli/src/main.rs:467-498` — a CLI `exec` builds a *new* headless `Session` (`effectcraft_host::headless_session()`), reads the project into that process, edits, and saves it back. The GUI's `Arc` is untouched.
-- `apps/effectcraft-cli/src/project_lock.rs:77-90` — CLI saves take an OS lock so CLI runs serialize; the GUI never takes that lock.
-- `apps/effectcraft/src/control_server.rs:25-63` and `crates/automation/src/bridge.rs:15` — a loopback control channel and CLI bridge already exist; `engine.execute` runs commands against the live session (`crates/ui-egui/src/control.rs:224-294`, `crates/ui-egui/src/app/frame.rs:19-68`). It works, but only when the caller explicitly sends a command; external file edits still need a watcher.
+- `apps/effectwaraq-cli/src/main.rs:467-498` — a CLI `exec` builds a *new* headless `Session` (`effectwaraq_host::headless_session()`), reads the project into that process, edits, and saves it back. The GUI's `Arc` is untouched.
+- `apps/effectwaraq-cli/src/project_lock.rs:77-90` — CLI saves take an OS lock so CLI runs serialize; the GUI never takes that lock.
+- `apps/effectwaraq/src/control_server.rs:25-63` and `crates/automation/src/bridge.rs:15` — a loopback control channel and CLI bridge already exist; `engine.execute` runs commands against the live session (`crates/ui-egui/src/control.rs:224-294`, `crates/ui-egui/src/app/frame.rs:19-68`). It works, but only when the caller explicitly sends a command; external file edits still need a watcher.
 
 ## Intended behaviour
 
@@ -75,12 +75,12 @@ Explicitly out of scope:
 
 ## Baseline / performance snapshot (capture BEFORE implementation)
 
-Record on this machine with the release build, GUI started as `effectcraft.exe --control 9877 --demo`:
+Record on this machine with the release build, GUI started as `effectwaraq.exe --control 9877 --demo`:
 
 | Metric | How to measure | Baseline | After |
 |---|---|---|---|
-| Cold start to "first frame drawn" | timestamp in the app log (`apps/effectcraft/src/main.rs` logs `first frame drawn`) | 1.07 s | 1.08 s |
-| Idle GUI CPU over 60 s | `Get-Process effectcraft \| Select-Object Id,CPU,WorkingSet64` at start/end | 10.41 s -> 22.38 s (~20% of one core, demo playing) | 6.00 s -> 6.08 s (~0.13% of one core, project open) |
+| Cold start to "first frame drawn" | timestamp in the app log (`apps/effectwaraq/src/main.rs` logs `first frame drawn`) | 1.07 s | 1.08 s |
+| Idle GUI CPU over 60 s | `Get-Process effectwaraq \| Select-Object Id,CPU,WorkingSet64` at start/end | 10.41 s -> 22.38 s (~20% of one core, demo playing) | 6.00 s -> 6.08 s (~0.13% of one core, project open) |
 | Idle GUI RSS after 60 s | same | 1.10 GB -> 2.04 GB (+0.94 GB, existing demo-cache growth) | 986 MB -> 956 MB (flat) |
 | Frame p95 in the editor | existing frame timing / profiling path; sample during a 60 s interaction | not captured (no in-app profiler available) | not captured |
 | `file.open` latency | control channel `engine.execute` timing, 20 runs | median 14.07 ms, p95 95.51 ms | median 10.94 ms, p95 24.43 ms |
@@ -106,8 +106,8 @@ The repository already contains two lightweight, polling-based watchers (footage
 
 ## Verification performed (release build, v0.25.1 + this change)
 
-- `cargo build --release -p effectcraft -p effectcraft-cli` — finished in 18m 37s, no errors.
-- `cargo test --release -p effectcraft-engine project_reload` — 3 passed, 0 failed.
+- `cargo build --release -p effectwaraq -p effectwaraq-cli` — finished in 18m 37s, no errors.
+- `cargo test --release -p effectwaraq-engine project_reload` — 3 passed, 0 failed.
 - Live test 1: app started with `--control 9877 <project>`; a separate `effectwaraq-cli exec comp.new … --save` wrote the project. The new comp appeared in the running app's `project.summary` in 4.91 s with the same PID (14280), no restart.
 - Dirty-session test: external write held for 5 s while GUI had unsaved edits (GUI edit kept, external comp not applied); explicit `file.revert` then loaded the external comp as expected.
 - Focused-window measurement after the review fixes: with the GUI focused via `ui.focus`, file-write -> visible in `project.summary` was 0.297 s; the full CLI invocation including process startup took 2.469 s. The watcher budget applies from the file write, not from process start.

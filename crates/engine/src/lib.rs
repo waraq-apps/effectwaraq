@@ -1,4 +1,4 @@
-//! The EffectCraft engine façade.
+//! The EffectWaraq engine façade.
 //!
 //! Every user-visible action is a command with a stable id (`layer.newSolid`, `prop.set`,
 //! `keys.easyEase`…) and JSON parameters, dispatched through [`Session::execute`]. The egui UI,
@@ -30,10 +30,10 @@ pub mod viewer;
 
 use std::sync::Arc;
 
-use effectcraft_project::{Comp, ItemId, Layer, LayerId, Project, Uid};
-use effectcraft_raster::Image;
-use effectcraft_render::{ExprHost, FootageSource, LayerCache, NoFootage, RenderOpts, Renderer};
-use effectcraft_time::Tick;
+use effectwaraq_project::{Comp, ItemId, Layer, LayerId, Project, Uid};
+use effectwaraq_raster::Image;
+use effectwaraq_render::{ExprHost, FootageSource, LayerCache, NoFootage, RenderOpts, Renderer};
+use effectwaraq_time::Tick;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -48,17 +48,17 @@ pub use background::offload;
 pub use background::remote;
 pub use cmd as commands;
 pub use cmd::{CommandSpec, command_specs, find as find_command};
-pub use effectcraft_color as color;
-pub use effectcraft_effects as effects;
-pub use effectcraft_geom as geom;
-pub use effectcraft_keyframe as keyframe;
-pub use effectcraft_project as project;
-pub use effectcraft_raster as raster;
-pub use effectcraft_render as render;
-pub use effectcraft_segment as segment;
-pub use effectcraft_text as text;
-pub use effectcraft_time as time;
-pub use effectcraft_track as track;
+pub use effectwaraq_color as color;
+pub use effectwaraq_effects as effects;
+pub use effectwaraq_geom as geom;
+pub use effectwaraq_keyframe as keyframe;
+pub use effectwaraq_project as project;
+pub use effectwaraq_raster as raster;
+pub use effectwaraq_render as render;
+pub use effectwaraq_segment as segment;
+pub use effectwaraq_text as text;
+pub use effectwaraq_time as time;
+pub use effectwaraq_track as track;
 pub use footage::doc_path;
 pub use footage::footage_check;
 pub use footage::footage_reload;
@@ -100,7 +100,7 @@ pub use error::{EngineError, Result};
 pub use event::Event;
 pub use fonts::{FontRow, font_features, font_menu, font_preview, font_styles, text_families};
 pub use output_guard::OutputGuard;
-pub use services::{FsServices, Importer, PCRAFT_MAX_INPUT, Services, pcraft_too_large};
+pub use services::{FsServices, Importer, PWARAQ_MAX_INPUT, Services, pwaraq_too_large};
 pub use session::upgrade_effects;
 
 pub struct Session {
@@ -132,9 +132,9 @@ pub struct Session {
     pub footage: Arc<dyn FootageSource>,
     pub expr: Option<Arc<dyn ExprHost>>,
     /// GPU compositor (Mercury GPU Acceleration), when the frontend has one: used by renders
-    /// that ask for [`effectcraft_render::Backend::Gpu`]/`Auto`, and by Render Queue exports
+    /// that ask for [`effectwaraq_render::Backend::Gpu`]/`Auto`, and by Render Queue exports
     /// when the project's renderer is the GPU.
-    pub accel: Option<Arc<dyn effectcraft_render::Accelerator>>,
+    pub accel: Option<Arc<dyn effectwaraq_render::Accelerator>>,
     /// Why there is no [`Session::accel`] (`render.backend`'s `why`): the host's reason, e.g. a
     /// headless start without `--gpu` or the compositor's setup error.
     pub accel_note: Option<String>,
@@ -147,7 +147,7 @@ pub struct Session {
     /// Render Queue encoder (the export layer); `None` = export unavailable.
     pub exporter: Option<Arc<dyn Exporter>>,
     /// Free-space hook for Render Settings ▸ Use Storage Overflow (`None`: never full).
-    pub storage_quota: Option<Arc<dyn effectcraft_project::render_queue::StorageQuota>>,
+    pub storage_quota: Option<Arc<dyn effectwaraq_project::render_queue::StorageQuota>>,
     /// The running (or finished, not yet polled) render.
     pub render_job: Option<render_queue::RenderJob>,
     /// The running (or finished, not yet polled) track analysis.
@@ -187,7 +187,7 @@ pub struct Session {
     #[doc(hidden)]
     pub crypto_probe: Arc<std::sync::Mutex<commands::CryptoProbeSlot>>,
     /// The persistent disk cache (Settings ▸ Media & Disk Cache), when enabled.
-    pub disk_cache: Option<Arc<effectcraft_render::disk_cache::DiskCache>>,
+    pub disk_cache: Option<Arc<effectwaraq_render::disk_cache::DiskCache>>,
     /// Files File ▸ Reload Footage reloaded while the disk cache was off: their entries are
     /// dropped when it is switched on ([`Session::configure_disk_cache`]), before it is used.
     pub pending_disk_drops: std::collections::BTreeSet<String>,
@@ -214,13 +214,13 @@ pub struct Session {
     pub autosave_folder_override: Option<std::path::PathBuf>,
     /// The viewer snapshot (Take Snapshot / Show Snapshot).
     pub snapshot: Option<viewer::Snapshot>,
-    /// The JavaScript scripting engine (set by the host that links `effectcraft-script`):
+    /// The JavaScript scripting engine (set by the host that links `effectwaraq-script`):
     /// `script.run`, File ▸ Scripts ▸ Run Script File… (`.jsx`/`.js`) and the Script Console.
     pub script: Option<ScriptRunner>,
-    /// Loads WebAssembly effect plug-ins (set by the host that links `effectcraft-plugin` with
+    /// Loads WebAssembly effect plug-ins (set by the host that links `effectwaraq-plugin` with
     /// its runtime): `effect.plugins.load`.
     pub plugin_loader: Option<PluginLoader>,
-    /// External effect helpers (native hosts link `effectcraft-helper-host`):
+    /// External effect helpers (native hosts link `effectwaraq-helper-host`):
     /// `effect.helpers.list`, `effect.helpers.scan`, `effect.helpers.load`.
     pub helpers: Option<HelperHooks>,
     /// Renders a module without registering it (`library.preview`; set with `plugin_loader`).
@@ -290,7 +290,7 @@ pub struct Session {
     pub aux_footage: Option<Vec<String>>,
     /// What the effects read of each of those files, as last given ([`Session::refresh_aux_footage`],
     /// #3271); `None` = not given yet.
-    pub aux_needs: Option<Vec<(String, effectcraft_raster::channels3d::AuxNeed)>>,
+    pub aux_needs: Option<Vec<(String, effectwaraq_raster::channels3d::AuxNeed)>>,
     /// How many script-issued commands are running ([`Session::execute_for_script`]): while one
     /// is, settings that guard what scripts may do can't change (see
     /// [`prefs::Scripting::same_permissions`]).

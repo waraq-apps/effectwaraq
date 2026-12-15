@@ -1,6 +1,6 @@
 use super::*;
 use crate::{EvalCtx, Image, NoFootage, RenderOpts, Renderer};
-use effectcraft_effects::Buf;
+use effectwaraq_effects::Buf;
 
 // The same synthetic painted source as `drop_shadow_cover.rs`: no installed fonts, and none of
 // the multi-gigabyte allocation from #4158, but the same text effect-stack bounds.
@@ -14,7 +14,7 @@ fn source(scale: f64) -> Buf {
     Buf { img, offset: [7.0, -3.0], scale }
 }
 
-fn text_with_fill(fill: &[(&str, Value)], then_glow: bool) -> (Project, ItemId, Comp, effectcraft_project::Layer) {
+fn text_with_fill(fill: &[(&str, Value)], then_glow: bool) -> (Project, ItemId, Comp, effectwaraq_project::Layer) {
     let (mut p, cid, comp) = setup();
     let mut layer = build::layer(&mut p, &comp, "Text", LayerSource::Text, (0, 0), None);
     add_effect_200(&mut p, &mut layer, "ec.generate.fill", fill);
@@ -97,7 +97,7 @@ fn feathered_mask_fill_matches_the_covered_reference() {
         // Painted layer x spans about -5..11 at scale 1; the mask's right edge sits at 13.
         let m = build::mask(&mut Ids(&mut next), "Mask 1", ShapePath::rect([-3.5, 5.0], 33.0, 50.0), MaskMode::None, [255, 255, 0]);
         p.next_id = next;
-        layer.props.sub_mut("masks").unwrap().children.push(effectcraft_project::Node::Group(m));
+        layer.props.sub_mut("masks").unwrap().children.push(effectwaraq_project::Node::Group(m));
         let r = Renderer::new(&p, &NoFootage, RenderOpts::default());
         let ctx = EvalCtx::new(&p, cid, &comp, Tick::ZERO);
         let input = source(scale);

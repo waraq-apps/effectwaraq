@@ -15,11 +15,11 @@
 //! driver, in sysfs, the display class key of the registry on Windows, and for NVIDIA cards
 //! neither reports the driver's `nvidia-smi`: a 2–4 GB card ran out of memory and took the
 //! system down, #1487);
-//! `EFFECTCRAFT_GPU_MEMCAP_MB` overrides it (0 = off). Backends without an allocator report
+//! `EFFECTWARAQ_GPU_MEMCAP_MB` overrides it (0 = off). Backends without an allocator report
 //! (Metal, WebGPU, GL) are never gated.
 //!
 //! The upload cache (textures of layers already uploaded) has a budget of its own, three eighths
-//! of the card's memory when that is known and 1.5 GiB otherwise (`EFFECTCRAFT_GPU_UPLOAD_MB`
+//! of the card's memory when that is known and 1.5 GiB otherwise (`EFFECTWARAQ_GPU_UPLOAD_MB`
 //! overrides it): a comp whose layers are larger than the budget re-uploads all of them every
 //! frame (#3731). The cache counts against the cap, so the default cap grows with the budget
 //! (never above three quarters of the card) and frames in flight are not starved by it.
@@ -36,10 +36,10 @@ const GIB: u64 = 1 << 30;
 const MIB: u64 = 1 << 20;
 
 /// Overrides the default cap: whole MiB, 0 turns the gate off.
-const MEMCAP_ENV: &str = "EFFECTCRAFT_GPU_MEMCAP_MB";
+const MEMCAP_ENV: &str = "EFFECTWARAQ_GPU_MEMCAP_MB";
 
 /// Overrides the default upload cache budget: whole MiB, 0 = the default.
-const UPLOAD_ENV: &str = "EFFECTCRAFT_GPU_UPLOAD_MB";
+const UPLOAD_ENV: &str = "EFFECTWARAQ_GPU_UPLOAD_MB";
 
 /// The upload cache budget when the card's memory is not known (the default cap leaves room for it).
 const UPLOAD_DEFAULT: u64 = GIB + GIB / 2;
@@ -90,7 +90,7 @@ impl MemCap {
             None => {
                 let cap = default_cap_for(device_type, vram, upload);
                 if let Some(v) = cap_var {
-                    log::warn!(target: "effectcraft_gpu", "{MEMCAP_ENV}={v:?} is not a whole number of MiB that fits in 64 bits: using {} MiB", cap / MIB);
+                    log::warn!(target: "effectwaraq_gpu", "{MEMCAP_ENV}={v:?} is not a whole number of MiB that fits in 64 bits: using {} MiB", cap / MIB);
                 }
                 cap
             }
@@ -163,7 +163,7 @@ impl MemCap {
         }
         if kept > self.cap && !self.warned.swap(true, Relaxed) {
             log::warn!(
-                target: "effectcraft_gpu",
+                target: "effectwaraq_gpu",
                 "gpu: {} MiB held by live frames, the upload cache and the texture pool is over the {} MiB memory cap: waiting cannot free it, so frames are not held back for it ({MEMCAP_ENV} sets the cap)",
                 kept >> 20,
                 self.cap >> 20,
@@ -213,13 +213,13 @@ impl MemCap {
     }
 }
 
-/// The cap the user set in `EFFECTCRAFT_GPU_MEMCAP_MB`: whole MiB (0 turns the gate off); `None`
+/// The cap the user set in `EFFECTWARAQ_GPU_MEMCAP_MB`: whole MiB (0 turns the gate off); `None`
 /// when unset, not a number or too large.
 fn explicit_cap(var: Option<&str>) -> Option<u64> {
     var?.trim().parse::<u64>().ok()?.checked_mul(MIB)
 }
 
-/// The upload cache budget from the `EFFECTCRAFT_GPU_UPLOAD_MB` value: whole MiB, or (0, unset, or
+/// The upload cache budget from the `EFFECTWARAQ_GPU_UPLOAD_MB` value: whole MiB, or (0, unset, or
 /// with a warning not a number) three eighths of the card's memory when known (`vram`: 4 GB gives
 /// the former fixed 1.5 GiB, a 32 GB card 12 GiB) and 1.5 GiB otherwise.
 fn upload_budget(var: Option<&str>, vram: Option<u64>) -> u64 {
@@ -228,7 +228,7 @@ fn upload_budget(var: Option<&str>, vram: Option<u64>) -> u64 {
         && explicit_upload(var).is_none()
         && v.trim() != "0"
     {
-        log::warn!(target: "effectcraft_gpu", "{UPLOAD_ENV}={v:?} is not a whole number of MiB that fits in 64 bits: using {} MiB", default / MIB);
+        log::warn!(target: "effectwaraq_gpu", "{UPLOAD_ENV}={v:?} is not a whole number of MiB that fits in 64 bits: using {} MiB", default / MIB);
     }
     explicit_upload(var).unwrap_or(default)
 }
@@ -251,7 +251,7 @@ fn default_cap_for(t: wgpu::DeviceType, vram: Option<u64>, upload: u64) -> u64 {
 
 /// Discrete cards: 3 GiB, low enough to fire on 4–8 GB cards with headroom for the driver and
 /// desktop while leaving ~1 GiB above the default 1.5 GiB upload cache + 256 MB pool (a bigger
-/// upload cache raises it, see [`default_cap_for`]; `EFFECTCRAFT_GPU_MEMCAP_MB` sets it), and at most three quarters of the card's
+/// upload cache raises it, see [`default_cap_for`]; `EFFECTWARAQ_GPU_MEMCAP_MB` sets it), and at most three quarters of the card's
 /// memory when it is known (`vram`), so a 2 GB card gets 1.5 GiB (#1487). Integrated and software
 /// adapters share system memory: 2 GiB, whatever their carve-out.
 fn default_cap(t: wgpu::DeviceType, vram: Option<u64>) -> u64 {
@@ -285,7 +285,7 @@ fn vram(info: &wgpu::AdapterInfo) -> Option<u64> {
         (bytes, source)
     };
     if let Some(b) = bytes {
-        log::info!(target: "effectcraft_gpu", "gpu {}: {} MiB of video memory ({source})", info.name, b >> 20);
+        log::info!(target: "effectwaraq_gpu", "gpu {}: {} MiB of video memory ({source})", info.name, b >> 20);
     }
     bytes
 }
@@ -370,7 +370,7 @@ fn nvidia_smi_output() -> Option<&'static str> {
         .get_or_init(|| {
             let out = run_with_timeout(std::ffi::OsStr::new("nvidia-smi"), &NVIDIA_SMI_ARGS, NVIDIA_SMI_TIMEOUT);
             if let Err(why) = &out {
-                log::debug!(target: "effectcraft_gpu", "nvidia-smi gave no answer ({why:?}, timeout {NVIDIA_SMI_TIMEOUT:?}): video memory unknown");
+                log::debug!(target: "effectwaraq_gpu", "nvidia-smi gave no answer ({why:?}, timeout {NVIDIA_SMI_TIMEOUT:?}): video memory unknown");
             }
             out.ok()
         })
@@ -680,7 +680,7 @@ mod tests {
 
     #[test]
     fn video_memory_is_read_from_the_matching_drm_card() {
-        let dir = std::env::temp_dir().join(format!("effectcraft-memcap-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("effectwaraq-memcap-{}", std::process::id()));
         let card = |name: &str, vendor: &str, device: &str, vram: Option<&str>| {
             let dev = dir.join(name).join("device");
             std::fs::create_dir_all(&dev).unwrap();
@@ -786,7 +786,7 @@ mod tests {
     #[cfg(not(target_arch = "wasm32"))]
     #[test]
     fn a_program_that_fails_or_hangs_gives_no_output() {
-        let missing = std::ffi::OsStr::new("effectcraft-no-such-program-3731");
+        let missing = std::ffi::OsStr::new("effectwaraq-no-such-program-3731");
         assert_eq!(run_with_timeout(missing, &NVIDIA_SMI_ARGS, Duration::from_secs(5)), Err(NoOutput::Failed));
         let me = std::env::current_exe().unwrap();
         // This test binary stands in for the program: listing tests succeeds and prints them,

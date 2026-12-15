@@ -6,8 +6,8 @@
 //! two-step solve of Igarashi et al. fits rigid triangles, and the deformed triangles are drawn
 //! straight with 2×2 coverage samples per pixel. New instances use the current solve.
 
-use effectcraft_keyframe::Value;
-use effectcraft_raster::Image;
+use effectwaraq_keyframe::Value;
+use effectwaraq_raster::Image;
 use rayon::prelude::*;
 
 use super::arap::{self, EdgeTarget, Handles, Sparse};

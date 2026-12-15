@@ -11,10 +11,10 @@
 //! * `motion.sketch` turns a recorded pointer path (comp pixels, with capture timestamps) into
 //!   Position keys, one per frame, then smooths them like the Smoother.
 
-use effectcraft_keyframe::{Interp, Keyframe, Value as KValue, evaluate};
-use effectcraft_project::{LayerId, Uid};
-use effectcraft_text::selectors::splitmix;
-use effectcraft_time::{FrameRate, Tick};
+use effectwaraq_keyframe::{Interp, Keyframe, Value as KValue, evaluate};
+use effectwaraq_project::{LayerId, Uid};
+use effectwaraq_text::selectors::splitmix;
+use effectwaraq_time::{FrameRate, Tick};
 use serde_json::{Value, json};
 
 use super::{CommandSpec, bad, f_p, has_comp, has_keys, layer_mut, layer_p, str_p};
@@ -279,7 +279,7 @@ fn run_on_selection(
                 continue;
             }
             let (Some(a), Some(b)) =
-                (effectcraft_keyframe::key_at(&pr.keys, times[0]), effectcraft_keyframe::key_at(&pr.keys, *times.last().unwrap_or(&times[0])))
+                (effectwaraq_keyframe::key_at(&pr.keys, times[0]), effectwaraq_keyframe::key_at(&pr.keys, *times.last().unwrap_or(&times[0])))
             else {
                 continue;
             };

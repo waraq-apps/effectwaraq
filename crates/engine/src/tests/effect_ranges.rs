@@ -4,13 +4,13 @@
 //! `effect_hard_ranges_cover_recorded_after_effects_ranges` checks the ranges themselves
 //! against that table.
 
-use effectcraft_project::{LayerId, Node, ParamUi, PropGroup};
+use effectwaraq_project::{LayerId, Node, ParamUi, PropGroup};
 use serde_json::{Value, json};
 
 use crate::Session;
 
 /// (issue, effect, parameter path, lowest, highest): the ends of the range the effect now accepts,
-/// in EffectCraft's units: After Effects' valid range, or wider where EffectCraft already was.
+/// in EffectWaraq's units: After Effects' valid range, or wider where EffectWaraq already was.
 /// At least one end of each is outside the range accepted before the issue.
 #[rustfmt::skip]
 const ROWS: &[(u32, &str, &str, f64, f64)] = &[
@@ -140,7 +140,7 @@ fn projects_saved_with_the_narrower_ranges_open_with_the_new_ones() {
     let mut old = (*s.project).clone();
     let stored: Vec<f64> = ROWS.iter().map(|&(_, e, p, ..)| read(&mut s, low, e, p)).collect();
     {
-        let effectcraft_project::ItemKind::Comp(comp) = &mut old.items.get_mut(&cid).unwrap().kind else { panic!("not a composition") };
+        let effectwaraq_project::ItemKind::Comp(comp) = &mut old.items.get_mut(&cid).unwrap().kind else { panic!("not a composition") };
         let l = std::sync::Arc::make_mut(comp).layers.find_mut(|l| l.id == LayerId(low)).unwrap();
         for (&(_, e, p, ..), v) in ROWS.iter().zip(&stored) {
             let g = l.props.sub_mut("effects").unwrap().children.iter_mut().find_map(|n| match n {
@@ -161,7 +161,7 @@ fn projects_saved_with_the_narrower_ranges_open_with_the_new_ones() {
     let _ = std::fs::remove_dir_all(dir);
     for (&(issue, e, p, lo, hi), v) in ROWS.iter().zip(&stored) {
         assert_eq!(read(&mut s2, low, e, p), *v, "#{issue} {e} {p}: the stored value is kept");
-        let spec = effectcraft_effects::find(e).unwrap().params.iter().find(|q| q.id == p).unwrap();
+        let spec = effectwaraq_effects::find(e).unwrap().params.iter().find(|q| q.id == p).unwrap();
         let uid = s2.execute("prop.get", json!({"layer": low, "path": path(e, p)})).unwrap()["uid"].as_u64().unwrap();
         let layer = s2.project.comp(cid).unwrap().layer(LayerId(low)).unwrap();
         assert_eq!(layer.props.find(uid).unwrap().ui, spec.ui, "#{issue} {e} {p}: the range is refreshed");
@@ -190,7 +190,7 @@ fn sharpen_amount_clamps_outside_the_after_effects_range() {
 }
 
 /// The property at `path` (`group/param`) in an effect instance.
-fn prop_mut<'a>(g: &'a mut PropGroup, path: &str) -> Option<&'a mut effectcraft_project::Property> {
+fn prop_mut<'a>(g: &'a mut PropGroup, path: &str) -> Option<&'a mut effectwaraq_project::Property> {
     match path.split_once('/') {
         None => g.get_mut(path),
         Some((first, rest)) => prop_mut(g.sub_mut(first)?, rest),

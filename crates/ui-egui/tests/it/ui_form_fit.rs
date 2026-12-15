@@ -1,11 +1,11 @@
 //! A form keeps its fields and its buttons inside the dialog, whatever a choice's text is (#978).
-use effectcraft_engine::Session;
-use effectcraft_ui_egui::{Dialog, EffectcraftApp, menus};
+use effectwaraq_engine::Session;
+use effectwaraq_ui_egui::{Dialog, EffectwaraqApp, menus};
 use egui::{Rect, pos2, vec2};
 use egui_kittest::Harness;
 use serde_json::json;
 
-fn rect(h: &Harness<'_, EffectcraftApp>, id: &str) -> Rect {
+fn rect(h: &Harness<'_, EffectwaraqApp>, id: &str) -> Rect {
     let e = h.state().auto.find(id).unwrap_or_else(|| panic!("missing {id}"));
     Rect::from_min_size(pos2(e.rect[0], e.rect[1]), vec2(e.rect[2], e.rect[3]))
 }
@@ -16,8 +16,8 @@ fn project_settings_fits_the_form_width() {
     session.prefs.disk.disk_cache_enabled = false;
     let mut h = Harness::builder()
         .with_size(vec2(1600.0, 1000.0))
-        .with_context_setup(effectcraft_ui_egui::framework::install_headless)
-        .build_eframe(|_| EffectcraftApp::new(session));
+        .with_context_setup(effectwaraq_ui_egui::framework::install_headless)
+        .build_eframe(|_| EffectwaraqApp::new(session));
     h.run_steps(4);
     let ctx = h.ctx.clone();
     menus::invoke(h.state_mut(), &ctx, "file.projectSettings", json!({})).unwrap();

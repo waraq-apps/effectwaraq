@@ -5,17 +5,17 @@
 //!
 //! Every edit is an engine command (`keys.set`, `keys.setEase`, `keys.select`, `keys.*`).
 
-use effectcraft_engine::KeyRef;
-use effectcraft_engine::keyframe::{Interp, Value, side_ease};
-use effectcraft_engine::project::{Comp, Layer, LayerId, Property};
-use effectcraft_engine::render::EvalCtx;
-use effectcraft_engine::time::Tick;
+use effectwaraq_engine::KeyRef;
+use effectwaraq_engine::keyframe::{Interp, Value, side_ease};
+use effectwaraq_engine::project::{Comp, Layer, LayerId, Property};
+use effectwaraq_engine::render::EvalCtx;
+use effectwaraq_engine::time::Tick;
 use egui::{Align2, Color32, Pos2, Rect, Sense, Stroke, StrokeKind, pos2, vec2};
 use serde_json::json;
 
 use super::timeline::TMap;
 use crate::theme::{Tokens, contrast_ratio};
-use crate::{EffectcraftApp, widgets};
+use crate::{EffectwaraqApp, widgets};
 
 type Actions = Vec<(String, serde_json::Value)>;
 
@@ -155,7 +155,7 @@ struct Curve<'a> {
 /// Properties shown: the selected ones, or every animated property of the selected layers.
 /// Whether the speed graph shows: Edit Speed Graph, or Auto-Select Graph Type with only spatial
 /// properties shown (Position, Anchor Point… move along a path: their speed is what to edit).
-fn speed_graph(app: &EffectcraftApp, comp: &Comp) -> bool {
+fn speed_graph(app: &EffectwaraqApp, comp: &Comp) -> bool {
     match app.ui.timeline.graph_mode.as_str() {
         "speed" => true,
         "value" => false,
@@ -169,7 +169,7 @@ fn speed_graph(app: &EffectcraftApp, comp: &Comp) -> bool {
     }
 }
 
-fn shown_props(app: &EffectcraftApp, comp: &Comp) -> Vec<(LayerId, u64)> {
+fn shown_props(app: &EffectwaraqApp, comp: &Comp) -> Vec<(LayerId, u64)> {
     let st = &app.session.state;
     let numeric = |pr: &Property| !pr.value.components().is_empty() && pr.value.interpolates();
     // A selected keyframe counts as selecting its property and layer (as clicking a key does in
@@ -202,9 +202,9 @@ fn shown_dims(l: &Layer, pr: &Property) -> usize {
 /// The speed graph's value of dimension `d` at layer time `lt` (one curve for a spatial property).
 fn speed_at(pr: &Property, spatial: bool, d: usize, lt: Tick) -> f64 {
     if spatial {
-        effectcraft_engine::keyframe::speed(&pr.keys, lt, true)
+        effectwaraq_engine::keyframe::speed(&pr.keys, lt, true)
     } else {
-        effectcraft_engine::keyframe::velocity(&pr.keys, lt, false).get(d).copied().unwrap_or(0.0).abs()
+        effectwaraq_engine::keyframe::velocity(&pr.keys, lt, false).get(d).copied().unwrap_or(0.0).abs()
     }
 }
 
@@ -297,7 +297,7 @@ fn sample_times(t0: f64, t1: f64, n: usize, keys: &[(f64, bool)]) -> Vec<f64> {
 }
 
 /// Build the curves for the visible time span.
-fn curves<'a>(app: &EffectcraftApp, comp: &'a Comp, ectx: &EvalCtx, tm: TMap, plot: Rect, speed: bool, pal: &GraphPalette) -> Vec<Curve<'a>> {
+fn curves<'a>(app: &EffectwaraqApp, comp: &'a Comp, ectx: &EvalCtx, tm: TMap, plot: Rect, speed: bool, pal: &GraphPalette) -> Vec<Curve<'a>> {
     let sel = &app.session.state.selected_keys;
     let n = ((plot.width() / 2.0) as usize).max(2);
     let mut out = vec![];
@@ -381,7 +381,7 @@ impl ButtonBar {
     }
 
     /// The "»" button and its menu, when buttons did not fit.
-    fn more(&mut self, app: &mut EffectcraftApp, ui: &mut egui::Ui, p: &egui::Painter) {
+    fn more(&mut self, app: &mut EffectwaraqApp, ui: &mut egui::Ui, p: &egui::Painter) {
         if self.hidden.is_empty() {
             return;
         }
@@ -431,7 +431,7 @@ struct BarBtn<'a> {
     tip: &'a str,
 }
 
-fn text_button(app: &mut EffectcraftApp, ui: &mut egui::Ui, p: &egui::Painter, bar: &mut ButtonBar, y: f32, btn: BarBtn) -> bool {
+fn text_button(app: &mut EffectwaraqApp, ui: &mut egui::Ui, p: &egui::Painter, bar: &mut ButtonBar, y: f32, btn: BarBtn) -> bool {
     let BarBtn { label, on, id, tip } = btn;
     let t = app.tokens;
     let (shown, shown_tip) = (crate::i18n::tr(label), crate::i18n::tr(tip));
@@ -471,7 +471,7 @@ pub(crate) struct GraphView<'a> {
 }
 
 /// Show Reference Graph: the other graph type, faint, scaled to the plot.
-fn reference_graph(app: &EffectcraftApp, view: GraphView, plot: Rect, speed: bool, pc: &egui::Painter, pal: &GraphPalette) {
+fn reference_graph(app: &EffectwaraqApp, view: GraphView, plot: Rect, speed: bool, pc: &egui::Painter, pal: &GraphPalette) {
     let GraphView { comp, ectx, tm } = view;
     let other = curves(app, comp, ectx, tm, plot, !speed, pal);
     let (mut rlo, mut rhi) = (f64::INFINITY, f64::NEG_INFINITY);
@@ -548,7 +548,7 @@ fn box_select(ui: &egui::Ui, pc: &egui::Painter, bg: &egui::Response, key_screen
 }
 
 /// Wheel over the graph with Ctrl zooms the value axis `(lo, hi)` (turns auto-zoom off).
-fn wheel_zoom(app: &mut EffectcraftApp, ui: &egui::Ui, plot: Rect, (lo, hi): (f64, f64)) {
+fn wheel_zoom(app: &mut EffectwaraqApp, ui: &egui::Ui, plot: Rect, (lo, hi): (f64, f64)) {
     if ui.rect_contains_pointer(plot) {
         let (dy, zoom) = ui.input(|i| (i.smooth_scroll_delta.y, i.modifiers.ctrl || i.modifiers.command));
         if zoom && dy.abs() > 0.0 {
@@ -562,7 +562,7 @@ fn wheel_zoom(app: &mut EffectcraftApp, ui: &egui::Ui, plot: Rect, (lo, hi): (f6
 
 /// Just opened, or the graph type changed (value and speed have different units): frame the
 /// graphs (Fit Selection to View, else Fit All Graphs to View).
-fn fit_on_open(app: &mut EffectcraftApp, ctx: &egui::Context, cs: &[Curve], tm: TMap, plot: Rect, speed: bool) {
+fn fit_on_open(app: &mut EffectwaraqApp, ctx: &egui::Context, cs: &[Curve], tm: TMap, plot: Rect, speed: bool) {
     let was_speed_id = egui::Id::unique("graph-was-speed");
     let type_changed = ctx.data(|d| d.get_temp::<bool>(was_speed_id)).is_some_and(|was| was != speed);
     ctx.data_mut(|d| d.insert_temp(was_speed_id, speed));
@@ -576,7 +576,7 @@ fn fit_on_open(app: &mut EffectcraftApp, ctx: &egui::Context, cs: &[Curve], tm: 
 }
 
 /// Draw the Graph Editor into `area` (the right side of the Timeline) and queue edits.
-pub(crate) fn show(app: &mut EffectcraftApp, ui: &mut egui::Ui, p: &egui::Painter, view: GraphView, area: Rect, actions: &mut Actions) {
+pub(crate) fn show(app: &mut EffectwaraqApp, ui: &mut egui::Ui, p: &egui::Painter, view: GraphView, area: Rect, actions: &mut Actions) {
     let GraphView { comp, ectx, tm } = view;
     let t = app.tokens;
     let pal = GraphPalette::new(&t);
@@ -781,7 +781,7 @@ pub(crate) fn show(app: &mut EffectcraftApp, ui: &mut egui::Ui, p: &egui::Painte
 
 /// The footer button bar: graph type, display toggles, fit, snap and keyframe interpolation.
 /// Returns whether Fit Selection was pressed.
-fn button_bar(app: &mut EffectcraftApp, ui: &mut egui::Ui, p: &egui::Painter, comp: &Comp, mut buttons: ButtonBar, speed: bool, actions: &mut Actions) -> bool {
+fn button_bar(app: &mut EffectwaraqApp, ui: &mut egui::Ui, p: &egui::Painter, comp: &Comp, mut buttons: ButtonBar, speed: bool, actions: &mut Actions) -> bool {
     let t = app.tokens;
     let bar = buttons.bar;
     let mut fit_sel = false;
@@ -883,7 +883,7 @@ fn button_bar(app: &mut EffectcraftApp, ui: &mut egui::Ui, p: &egui::Painter, co
 }
 
 /// Fit All Graphs to View: the whole comp in time, auto-zoomed values.
-fn fit_all(app: &mut EffectcraftApp) {
+fn fit_all(app: &mut EffectwaraqApp) {
     app.ui.timeline.graph_auto_zoom = true;
     app.ui.timeline.pps = None;
 }
@@ -909,7 +909,7 @@ pub(crate) fn track_open(ctx: &egui::Context, on: bool) {
 }
 
 /// Zoom time and value to the selected keys (and their handles).
-fn fit_selection(app: &mut EffectcraftApp, cs: &[Curve], tm: TMap, plot: Rect, speed: bool) {
+fn fit_selection(app: &mut EffectwaraqApp, cs: &[Curve], tm: TMap, plot: Rect, speed: bool) {
     let mut t0 = f64::INFINITY;
     let mut t1 = f64::NEG_INFINITY;
     let mut v0 = f64::INFINITY;
@@ -1135,8 +1135,8 @@ mod theme_tests {
 #[cfg(test)]
 mod tests {
     use super::{HOLD_EDGE, sample_times};
-    use effectcraft_engine::keyframe::{Keyframe, Value, evaluate};
-    use effectcraft_engine::time::Tick;
+    use effectwaraq_engine::keyframe::{Keyframe, Value, evaluate};
+    use effectwaraq_engine::time::Tick;
 
     /// The value-graph polyline of `keys` (layer time = comp time) sampled at `times`.
     fn polyline(keys: &[Keyframe], times: &[f64]) -> Vec<(f64, f64)> {
@@ -1150,7 +1150,7 @@ mod tests {
     }
 
     fn active(keys: &[Keyframe]) -> Vec<(f64, bool)> {
-        keys.iter().map(|k| (k.time.seconds(), k.out_interp == effectcraft_engine::keyframe::Interp::Hold)).collect()
+        keys.iter().map(|k| (k.time.seconds(), k.out_interp == effectwaraq_engine::keyframe::Interp::Hold)).collect()
     }
 
     /// #2720: a step one frame wide, zoomed out so it is narrower than a sample step. The curve

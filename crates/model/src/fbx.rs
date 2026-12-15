@@ -1,4 +1,4 @@
-//! FBX 6.x and 7.x scenes, binary and ASCII, read with `craft-mesh` (`craft_mesh::fbx`):
+//! FBX 6.x and 7.x scenes, binary and ASCII, read with `waraq-mesh` (`waraq_mesh::fbx`):
 //! `Geometry` meshes, `Model` nodes with the SDK transform and geometric transforms, `Material`
 //! (Lambert/Phong mapped onto metallic-roughness), embedded or relative `Texture` images,
 //! joined by `Connections`. A root node turns the file's `GlobalSettings` axes to +Y up; units
@@ -7,12 +7,12 @@
 use crate::scene::{MissingNormals, error, limits, mat4, to_model};
 use crate::{Model, ModelError, Node, Result};
 
-pub use craft_mesh::fbx::BINARY_MAGIC;
+pub use waraq_mesh::fbx::BINARY_MAGIC;
 
 /// Parse an FBX file; `resolve(path)` reads texture files the file names but does not embed.
 pub fn parse(bytes: &[u8], resolve: &dyn Fn(&str) -> Option<Vec<u8>>) -> Result<Model> {
     let limits = limits();
-    let doc = craft_mesh::fbx::read_document(bytes, &limits).map_err(error)?;
+    let doc = waraq_mesh::fbx::read_document(bytes, &limits).map_err(error)?;
     let mut textures = |path: &str| resolve(path);
     let scene = doc.scene(&limits, &mut textures).map_err(error)?;
     if scene.meshes.is_empty() {

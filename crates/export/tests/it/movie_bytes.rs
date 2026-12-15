@@ -6,14 +6,14 @@
 //! skipped and before blended pixels were quantised as they were drawn: those changes must not
 //! move a single byte.
 
-use effectcraft_color::{BlendMode, Label};
-use effectcraft_export::render_queue::{OutputFormat, OutputModule, RenderSettings, TimeSpan};
-use effectcraft_export::{Job, Sink, export};
-use effectcraft_keyframe::{Keyframe, Value};
-use effectcraft_project::build::{self, Ids};
-use effectcraft_project::{Comp, ItemId, ItemKind, LayerSource, Project, Solid};
-use effectcraft_render::NoFootage;
-use effectcraft_time::{FrameRate, Tick};
+use effectwaraq_color::{BlendMode, Label};
+use effectwaraq_export::render_queue::{OutputFormat, OutputModule, RenderSettings, TimeSpan};
+use effectwaraq_export::{Job, Sink, export};
+use effectwaraq_keyframe::{Keyframe, Value};
+use effectwaraq_project::build::{self, Ids};
+use effectwaraq_project::{Comp, ItemId, ItemKind, LayerSource, Project, Solid};
+use effectwaraq_render::NoFootage;
+use effectwaraq_time::{FrameRate, Tick};
 
 fn fnv1a(data: &[u8]) -> u64 {
     data.iter().fold(0xcbf2_9ce4_8422_2325u64, |h, &b| (h ^ b as u64).wrapping_mul(0x100_0000_01b3))
@@ -94,10 +94,10 @@ fn export_bytes(format: OutputFormat, name: &str) -> Vec<u8> {
 #[test]
 fn h264_movie_bytes_are_pinned() {
     let data = export_bytes(OutputFormat::H264, "/out/pinned.mp4");
-    // The shared encoder revision includes craft-video's later motion-search work (four-axis
+    // The shared encoder revision includes waraq-video's later motion-search work (four-axis
     // sub-pel refinement and gating 16x8/8x16 searches on the 8x8 result). The app's encoder
     // configuration and input path are unchanged, but its coded decisions and output bytes differ
-    // from the earlier craft-video pin. craft-video pins those decisions and checks bit-exact
+    // from the earlier waraq-video pin. waraq-video pins those decisions and checks bit-exact
     // decoding against its reconstruction with FFmpeg/ffprobe oracles.
     assert_eq!((data.len(), fnv1a(&data)), (102_462, 9_984_203_720_367_148_918), "H.264 MP4");
 }

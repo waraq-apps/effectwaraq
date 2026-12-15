@@ -1,7 +1,7 @@
-//! Round trips through the craft-video HEVC decoder and (when installed) ffmpeg: decoded pictures must
+//! Round trips through the waraq-video HEVC decoder and (when installed) ffmpeg: decoded pictures must
 //! equal the encoder's own reconstruction bit-exactly.
 
-use craft_video::hevc::{Encoder, EncoderConfig, Frame, Profile, RateControl};
+use waraq_video::hevc::{Encoder, EncoderConfig, Frame, Profile, RateControl};
 use std::process::Command;
 
 struct Pic {
@@ -84,9 +84,9 @@ fn encode(cfg: EncoderConfig, pics: &[Pic]) -> Run {
     run
 }
 
-/// Decode with craft-video's HEVC decoder and compare with the reconstructions.
+/// Decode with waraq-video's HEVC decoder and compare with the reconstructions.
 fn check_decoder(run: &Run, w: usize, h: usize) {
-    let mut dec = craft_video::hevc::decode::Decoder::from_hvcc(&run.hvcc).unwrap();
+    let mut dec = waraq_video::hevc::decode::Decoder::from_hvcc(&run.hvcc).unwrap();
     let mut pics = Vec::new();
     for (i, p) in run.packets.iter().enumerate() {
         pics.extend(dec.decode(p, i as i64).unwrap());

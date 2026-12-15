@@ -1,7 +1,7 @@
 //! Plain `effectwaraq-cli mcp` ([`crate::agents::live`]): the open window while agents may use it,
 //! found through the connection file the window publishes; otherwise a session without a window.
 //! The window here is a fake that authenticates like the framework's control server
-//! (`craft_automation::security::ServerHandshake`) and records the methods it was sent.
+//! (`waraq_automation::security::ServerHandshake`) and records the methods it was sent.
 
 use std::io::{BufRead, BufReader, Write};
 use std::net::TcpListener;
@@ -9,8 +9,8 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
-use craft_automation::security::{AuthStep, ServerHandshake, generate_token};
-use craft_control::agents::{Connection, TOKEN_FILE, WhenAppClosed, write_connection};
+use waraq_automation::security::{AuthStep, ServerHandshake, generate_token};
+use waraq_control::agents::{Connection, TOKEN_FILE, WhenAppClosed, write_connection};
 use serde_json::{Value, json};
 
 use crate::agents::{LiveConfig, live};
@@ -18,7 +18,7 @@ use crate::{Backend, McpServer, Session};
 
 fn temp(tag: &str) -> PathBuf {
     static N: AtomicUsize = AtomicUsize::new(0);
-    let d = std::env::temp_dir().join(format!("effectcraft-agents-{tag}-{}-{}", std::process::id(), N.fetch_add(1, Ordering::Relaxed)));
+    let d = std::env::temp_dir().join(format!("effectwaraq-agents-{tag}-{}-{}", std::process::id(), N.fetch_add(1, Ordering::Relaxed)));
     let _ = std::fs::remove_dir_all(&d);
     std::fs::create_dir_all(&d).unwrap();
     d
@@ -92,7 +92,7 @@ fn without_the_switch_the_session_runs_headless_with_only_the_commands_folders()
     let mut b = live(config(&dir, not_allowed)).unwrap();
     b.exec("comp.new", json!({"name": "Here"})).unwrap();
     assert_eq!(b.exec("comp.info", json!({})).unwrap()["name"], "Here", "the comp is in this process's session");
-    // Without roots it reaches no file, as every Craft app's `mcp`: nothing is saved.
+    // Without roots it reaches no file, as every Waraq app's `mcp`: nothing is saved.
     assert_ne!(b.agent_folders().unwrap()["unrestricted"], true);
     let nowhere = dir.join("nowhere.ecproj");
     let e = b.exec("file.saveAs", json!({"path": nowhere.to_string_lossy()})).unwrap_err().to_string();
@@ -296,8 +296,8 @@ static CONTROL_SETTINGS: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new
 #[test]
 fn the_bridge_reads_the_control_token_the_app_keeps_for_its_port() {
     let settings = CONTROL_SETTINGS.get_or_init(|| temp("control-token"));
-    // No `EFFECTCRAFT_CONTROL_TOKEN` from the machine running the tests.
-    let app = craft_control::auth::App { env: |_| None, ..crate::control_token::app(|| CONTROL_SETTINGS.get().cloned(), true) };
+    // No `EFFECTWARAQ_CONTROL_TOKEN` from the machine running the tests.
+    let app = waraq_control::auth::App { env: |_| None, ..crate::control_token::app(|| CONTROL_SETTINGS.get().cloned(), true) };
     let token = generate_token().unwrap();
     let (port, seen) = fake_window(token.clone());
     let mut b = Backend::bridge(&port.to_string(), crate::SignIn::Control(app)).unwrap();

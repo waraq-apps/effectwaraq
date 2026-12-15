@@ -479,15 +479,15 @@ mod tests {
     /// time ← render ← engine ← ui ← app; host has engine as a dev-dependency; text reads fonts.
     fn ws() -> Vec<Pkg> {
         vec![
-            pkg("effectcraft-time", "crates/time", &[], &[]),
-            pkg("effectcraft-text", "crates/text", &[], &["assets/fonts"]),
-            pkg("effectcraft-render", "crates/render", &[("effectcraft-time", false), ("effectcraft-text", false)], &[]),
-            pkg("effectcraft-engine", "crates/engine", &[("effectcraft-render", false)], &["docs/preferences.md"]),
-            pkg("effectcraft-host", "crates/host", &[("effectcraft-time", false), ("effectcraft-engine", true)], &["crates/svg/tests/fixtures"]),
-            pkg("effectcraft-ui-egui", "crates/ui-egui", &[("effectcraft-engine", false)], &[]),
-            pkg("effectcraft", "apps/effectcraft", &[("effectcraft-ui-egui", false)], &[]),
-            pkg("effectcraft-cli", "apps/effectcraft-cli", &[("effectcraft", false)], &[]),
-            pkg("effectcraft-svg", "crates/svg", &[], &[]),
+            pkg("effectwaraq-time", "crates/time", &[], &[]),
+            pkg("effectwaraq-text", "crates/text", &[], &["assets/fonts"]),
+            pkg("effectwaraq-render", "crates/render", &[("effectwaraq-time", false), ("effectwaraq-text", false)], &[]),
+            pkg("effectwaraq-engine", "crates/engine", &[("effectwaraq-render", false)], &["docs/preferences.md"]),
+            pkg("effectwaraq-host", "crates/host", &[("effectwaraq-time", false), ("effectwaraq-engine", true)], &["crates/svg/tests/fixtures"]),
+            pkg("effectwaraq-ui-egui", "crates/ui-egui", &[("effectwaraq-engine", false)], &[]),
+            pkg("effectwaraq", "apps/effectwaraq", &[("effectwaraq-ui-egui", false)], &[]),
+            pkg("effectwaraq-cli", "apps/effectwaraq-cli", &[("effectwaraq", false)], &[]),
+            pkg("effectwaraq-svg", "crates/svg", &[], &[]),
         ]
     }
 
@@ -503,12 +503,12 @@ mod tests {
     fn file_maps_to_innermost_package() {
         let mut p = ws();
         p.push(pkg("nested", "crates/time/nested", &[], &[]));
-        assert_eq!(owner("crates/time/src/lib.rs", &p).map(|p| p.name.as_str()), Some("effectcraft-time"));
+        assert_eq!(owner("crates/time/src/lib.rs", &p).map(|p| p.name.as_str()), Some("effectwaraq-time"));
         assert_eq!(owner("crates/time/nested/src/lib.rs", &p).map(|p| p.name.as_str()), Some("nested"));
         // a prefix of the dir name is not a match
         assert_eq!(owner("crates/timeline/src/lib.rs", &p).map(|p| p.name.as_str()), None);
-        assert_eq!(owner("apps/effectcraft-cli/src/main.rs", &p).map(|p| p.name.as_str()), Some("effectcraft-cli"));
-        assert_eq!(owner("apps/effectcraft/src/main.rs", &p).map(|p| p.name.as_str()), Some("effectcraft"));
+        assert_eq!(owner("apps/effectwaraq-cli/src/main.rs", &p).map(|p| p.name.as_str()), Some("effectwaraq-cli"));
+        assert_eq!(owner("apps/effectwaraq/src/main.rs", &p).map(|p| p.name.as_str()), Some("effectwaraq"));
         assert!(owner("docs/testing.md", &p).is_none());
     }
 
@@ -517,18 +517,18 @@ mod tests {
         let p = ws();
         // time: render, engine, ui, app, cli via normal edges; host directly; host is not
         // a dependency of anything.
-        let a = expand(&set(&["effectcraft-time"]), &p);
+        let a = expand(&set(&["effectwaraq-time"]), &p);
         assert_eq!(
             a,
-            set(&["effectcraft-time", "effectcraft-render", "effectcraft-engine", "effectcraft-host", "effectcraft-ui-egui", "effectcraft", "effectcraft-cli"])
+            set(&["effectwaraq-time", "effectwaraq-render", "effectwaraq-engine", "effectwaraq-host", "effectwaraq-ui-egui", "effectwaraq", "effectwaraq-cli"])
         );
         // ui-egui: only its dependents
-        assert_eq!(expand(&set(&["effectcraft-ui-egui"]), &p), set(&["effectcraft-ui-egui", "effectcraft", "effectcraft-cli"]));
+        assert_eq!(expand(&set(&["effectwaraq-ui-egui"]), &p), set(&["effectwaraq-ui-egui", "effectwaraq", "effectwaraq-cli"]));
         // engine: host only through its dev-dependency, and nothing beyond host
-        let e = expand(&set(&["effectcraft-engine"]), &p);
-        assert!(e.contains("effectcraft-host"));
-        assert!(!e.contains("effectcraft-time") && !e.contains("effectcraft-render"));
-        assert_eq!(expand(&set(&["effectcraft-cli"]), &p), set(&["effectcraft-cli"]));
+        let e = expand(&set(&["effectwaraq-engine"]), &p);
+        assert!(e.contains("effectwaraq-host"));
+        assert!(!e.contains("effectwaraq-time") && !e.contains("effectwaraq-render"));
+        assert_eq!(expand(&set(&["effectwaraq-cli"]), &p), set(&["effectwaraq-cli"]));
         assert!(expand(&BTreeSet::new(), &p).is_empty());
     }
 
@@ -572,7 +572,7 @@ mod tests {
         // (changed files, full gate?)
         let cases: &[(&[&str], bool)] = &[
             (&["crates/time/Cargo.toml"], true),
-            (&["apps/effectcraft/Cargo.toml"], true),
+            (&["apps/effectwaraq/Cargo.toml"], true),
             (&["docs/gaps.md", "crates/svg/Cargo.toml"], true),
             // a manifest that is no member's (a fixture, an example outside the workspace) is just a file
             (&["crates/svg/tests/fixtures/Cargo.toml"], false),
@@ -613,23 +613,23 @@ mod tests {
         let p = ws();
         // docs/preferences.md is read by an engine test
         let pl = plan(&files(&["docs/preferences.md"]), &p);
-        assert_eq!(pl.direct, set(&["effectcraft-engine"]));
+        assert_eq!(pl.direct, set(&["effectwaraq-engine"]));
         assert!(pl.unmapped.is_empty());
         // a font: read by text (directory input), and an asset
         let pl = plan(&files(&["assets/fonts/Inter-Regular.ttf"]), &p);
-        assert_eq!(pl.direct, set(&["effectcraft-text"]));
+        assert_eq!(pl.direct, set(&["effectwaraq-text"]));
         assert!(pl.assets);
-        assert!(pl.affected.contains("effectcraft-cli"));
+        assert!(pl.affected.contains("effectwaraq-cli"));
         // svg fixtures belong to svg and are read by host
         let pl = plan(&files(&["crates/svg/tests/fixtures/basic-shapes.svg"]), &p);
-        assert_eq!(pl.direct, set(&["effectcraft-svg", "effectcraft-host"]));
+        assert_eq!(pl.direct, set(&["effectwaraq-svg", "effectwaraq-host"]));
     }
 
     #[test]
     fn asset_rules() {
         assert!(is_asset_related("ATTRIBUTION.md"));
         assert!(is_asset_related("crates/engine/scripts/Rename Layers.jsx.attribution"));
-        assert!(is_asset_related("docs/brand/artcraft-mark.png"));
+        assert!(is_asset_related("docs/brand/waraq-mark.png"));
         assert!(!is_asset_related("docs/testing.md"));
         assert!(!is_asset_related("crates/time/src/lib.rs"));
     }
@@ -698,7 +698,7 @@ let out = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/test-out");
         std::fs::write(root.join(untracked), "new").unwrap();
         let changed = changed_files(root, "HEAD").unwrap();
         assert_eq!(changed, files(&[tracked, untracked]));
-        assert_eq!(plan(&changed, &ws()).direct, set(&["effectcraft-time"]));
+        assert_eq!(plan(&changed, &ws()).direct, set(&["effectwaraq-time"]));
     }
 
     #[cfg(unix)]
@@ -755,7 +755,7 @@ fn fixture(n: &str) -> String { format!("{}/../../docs/fixtures/{n}", env!("CARG
             let md = serde_json::json!({
                 "workspace_root": root,
                 "packages": [{
-                    "name": "effectcraft-engine",
+                    "name": "effectwaraq-engine",
                     "manifest_path": root.join("crates/engine/Cargo.toml"),
                     "targets": [{"kind": ["lib"], "doctest": true}],
                     "dependencies": []
@@ -767,7 +767,7 @@ fn fixture(n: &str) -> String { format!("{}/../../docs/fixtures/{n}", env!("CARG
             assert!(engine.inputs.contains(&"docs/fixtures".into()));
             for deleted in ["docs/preferences.md", "docs/fixtures/example.json"] {
                 assert!(changed.contains(&deleted.to_string()));
-                assert_eq!(plan(&files(&[deleted]), &pkgs).direct, set(&["effectcraft-engine"]));
+                assert_eq!(plan(&files(&[deleted]), &pkgs).direct, set(&["effectwaraq-engine"]));
             }
         }
     }
@@ -782,7 +782,7 @@ fn fixture(n: &str) -> String { format!("{}/../../docs/fixtures/{n}", env!("CARG
 
     #[test]
     fn test_runner_keeps_dev_profile_target_selection_and_gpu_isolation() {
-        for packages in [vec![], vec!["effectcraft-gpu", "effectcraft-ui-egui"]] {
+        for packages in [vec![], vec!["effectwaraq-gpu", "effectwaraq-ui-egui"]] {
             for nextest in [false, true] {
                 let args = args_of(&test_plan(&packages, &[], nextest, true).test_command(false));
                 assert!(!args.iter().any(|a| a == "--release" || a == "--profile"));
@@ -797,7 +797,7 @@ fn fixture(n: &str) -> String { format!("{}/../../docs/fixtures/{n}", env!("CARG
                 let filter = args.windows(2).find(|w| w[0] == "-E").map(|w| w[1].clone());
                 assert_eq!(filter.is_some(), nextest);
                 if let Some(f) = filter {
-                    assert!(f.ends_with("not package(effectcraft-gpu)"), "{f}");
+                    assert!(f.ends_with("not package(effectwaraq-gpu)"), "{f}");
                     for package in &packages {
                         assert!(f.contains(&format!("package(={package})")), "{f}");
                     }
@@ -811,7 +811,7 @@ fn fixture(n: &str) -> String { format!("{}/../../docs/fixtures/{n}", env!("CARG
     #[test]
     fn a_unit_record_asks_cargo_for_json_messages() {
         for nextest in [false, true] {
-            let plan = test_plan(&["effectcraft-time"], &["crates/time"], nextest, true);
+            let plan = test_plan(&["effectwaraq-time"], &["crates/time"], nextest, true);
             for (command, flag) in [
                 (plan.test_command(true), if nextest { "--cargo-message-format" } else { "--message-format" }),
                 (plan.doctest_command(true), "--message-format"),
@@ -828,12 +828,12 @@ fn fixture(n: &str) -> String { format!("{}/../../docs/fixtures/{n}", env!("CARG
     #[test]
     fn doctests_build_like_the_tests_and_run_only_the_selection() {
         // nextest: the workspace build, filtered by the doctest names' path prefix
-        let args = args_of(&test_plan(&["effectcraft", "effectcraft-time"], &["apps/effectcraft", "crates/time"], true, true).doctest_command(false));
-        let (apps, time) = (format!("apps{s}effectcraft{s}", s = std::path::MAIN_SEPARATOR), format!("crates{s}time{s}", s = std::path::MAIN_SEPARATOR));
+        let args = args_of(&test_plan(&["effectwaraq", "effectwaraq-time"], &["apps/effectwaraq", "crates/time"], true, true).doctest_command(false));
+        let (apps, time) = (format!("apps{s}effectwaraq{s}", s = std::path::MAIN_SEPARATOR), format!("crates{s}time{s}", s = std::path::MAIN_SEPARATOR));
         assert_eq!(args, ["test", "--workspace", "--doc", "--no-fail-fast", "--", apps.as_str(), time.as_str()]);
         // cargo test builds and runs the selection itself
-        let args = args_of(&test_plan(&["effectcraft-time"], &["crates/time"], false, true).doctest_command(false));
-        assert_eq!(args, ["test", "-p", "effectcraft-time", "--doc", "--no-fail-fast"]);
+        let args = args_of(&test_plan(&["effectwaraq-time"], &["crates/time"], false, true).doctest_command(false));
+        assert_eq!(args, ["test", "-p", "effectwaraq-time", "--doc", "--no-fail-fast"]);
         // the full gate runs every doctest
         assert_eq!(args_of(&test_plan(&[], &[], true, true).doctest_command(false)), ["test", "--workspace", "--doc", "--no-fail-fast"]);
     }
@@ -855,19 +855,19 @@ fn fixture(n: &str) -> String { format!("{}/../../docs/fixtures/{n}", env!("CARG
             "workspace_root": root,
             "packages": [
                 {
-                    "name": "effectcraft-cli",
-                    "manifest_path": root.join("apps/effectcraft-cli/Cargo.toml"),
+                    "name": "effectwaraq-cli",
+                    "manifest_path": root.join("apps/effectwaraq-cli/Cargo.toml"),
                     "targets": [{"kind": ["bin"], "doctest": false}],
                     "dependencies": []
                 },
                 {
-                    "name": "effectcraft-time",
+                    "name": "effectwaraq-time",
                     "manifest_path": root.join("crates/time/Cargo.toml"),
                     "targets": [{"kind": ["lib"], "doctest": false}],
                     "dependencies": []
                 },
                 {
-                    "name": "effectcraft-color",
+                    "name": "effectwaraq-color",
                     "manifest_path": root.join("crates/color/Cargo.toml"),
                     "targets": [{"kind": ["lib"], "doctest": true}],
                     "dependencies": []
@@ -876,9 +876,9 @@ fn fixture(n: &str) -> String { format!("{}/../../docs/fixtures/{n}", env!("CARG
         });
         let pkgs = packages(root, &md, &[]);
         for (name, changed, want_lib, want_doctests) in [
-            ("effectcraft-cli", "apps/effectcraft-cli/src/main.rs", false, false),
-            ("effectcraft-time", "crates/time/src/lib.rs", true, false),
-            ("effectcraft-color", "crates/color/src/lib.rs", true, true),
+            ("effectwaraq-cli", "apps/effectwaraq-cli/src/main.rs", false, false),
+            ("effectwaraq-time", "crates/time/src/lib.rs", true, false),
+            ("effectwaraq-color", "crates/color/src/lib.rs", true, true),
         ] {
             let plan = plan(&files(&[changed]), &pkgs);
             assert_eq!(plan.affected, set(&[name]));
@@ -908,7 +908,7 @@ fn fixture(n: &str) -> String { format!("{}/../../docs/fixtures/{n}", env!("CARG
     #[test]
     fn steps_follow_the_plan() {
         let mut p = ws();
-        if let Some(cli) = p.iter_mut().find(|p| p.name == "effectcraft-cli") {
+        if let Some(cli) = p.iter_mut().find(|p| p.name == "effectwaraq-cli") {
             cli.has_lib = false;
             cli.has_doctests = false;
         }
@@ -926,19 +926,19 @@ fn fixture(n: &str) -> String { format!("{}/../../docs/fixtures/{n}", env!("CARG
         let args = |i: usize| s.get(i).and_then(|s| s.cmd.as_ref()).map(args_of);
         let clippy = args(2).unwrap_or_default();
         assert!(!clippy.iter().any(|a| a == "--release" || a == "--profile"));
-        assert!(clippy.windows(2).any(|w| w == ["-p", "effectcraft-ui-egui"]));
+        assert!(clippy.windows(2).any(|w| w == ["-p", "effectwaraq-ui-egui"]));
         assert!(clippy.ends_with(&["--".into(), "-D".into(), "warnings".into()]));
-        assert!(args(9).unwrap_or_default().windows(2).any(|w| w == ["-p", "effectcraft-ui-egui"]));
+        assert!(args(9).unwrap_or_default().windows(2).any(|w| w == ["-p", "effectwaraq-ui-egui"]));
         // --dry-run shows the test commands: the workspace build, the three packages' tests, the
         // translation report and the doctests of the two with doctests
         let shows = s.get(3).map(|s| s.shows.join("\n")).unwrap_or_default();
         assert!(shows.contains("nextest run --no-tests=pass --workspace"), "{shows}");
         assert!(
-            shows.contains("'(package(=effectcraft) | package(=effectcraft-cli) | package(=effectcraft-ui-egui)) & not package(effectcraft-gpu)'"),
+            shows.contains("'(package(=effectwaraq) | package(=effectwaraq-cli) | package(=effectwaraq-ui-egui)) & not package(effectwaraq-gpu)'"),
             "{shows}"
         );
         assert!(shows.contains("missing_translations_report"), "{shows}");
-        assert!(shows.contains("test --workspace --doc --no-fail-fast -- apps/effectcraft/ apps/effectcraft-cli/ crates/ui-egui/"), "{shows}");
+        assert!(shows.contains("test --workspace --doc --no-fail-fast -- apps/effectwaraq/ apps/effectwaraq-cli/ crates/ui-egui/"), "{shows}");
         // without nextest: one cargo test step; an asset change adds the assets check
         let s = steps(&plan(&files(&["assets/fonts/A.ttf"]), &p), &p, false);
         assert!(labels(&s).contains(&"tests (7)".to_string()) && labels(&s).contains(&"assets".to_string()));

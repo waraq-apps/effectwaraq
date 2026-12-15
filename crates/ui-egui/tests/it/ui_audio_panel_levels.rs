@@ -3,10 +3,10 @@
 //! keyframed property sets a key at the current time and leaves the static value alone, and with
 //! the Timeline's Link Channels on (its default, #4077) the other channel follows (#2485).
 
-use effectcraft_engine::Session;
-use effectcraft_engine::project::LayerId;
-use effectcraft_ui_egui::EffectcraftApp;
-use effectcraft_ui_egui::dock::PanelKind;
+use effectwaraq_engine::Session;
+use effectwaraq_engine::project::LayerId;
+use effectwaraq_ui_egui::EffectwaraqApp;
+use effectwaraq_ui_egui::dock::PanelKind;
 use egui::{Event, Key, Modifiers, PointerButton, Pos2, pos2, vec2};
 use egui_kittest::Harness;
 use serde_json::json;
@@ -14,16 +14,16 @@ use serde_json::json;
 const LEFT: &str = "audio.levelLeft";
 const RIGHT: &str = "audio.levelRight";
 
-fn center(h: &Harness<'_, EffectcraftApp>, id: &str) -> Pos2 {
+fn center(h: &Harness<'_, EffectwaraqApp>, id: &str) -> Pos2 {
     let e = h.state().auto.find(id).unwrap_or_else(|| panic!("the Audio panel shows no {id}"));
     pos2(e.rect[0] + e.rect[2] / 2.0, e.rect[1] + e.rect[3] / 2.0)
 }
 
-fn label(h: &Harness<'_, EffectcraftApp>, id: &str) -> String {
+fn label(h: &Harness<'_, EffectwaraqApp>, id: &str) -> String {
     h.state().auto.find(id).unwrap_or_else(|| panic!("the Audio panel shows no {id}")).label.clone()
 }
 
-fn click(h: &mut Harness<'_, EffectcraftApp>, id: &str) {
+fn click(h: &mut Harness<'_, EffectwaraqApp>, id: &str) {
     let p = center(h, id);
     h.input_mut().events.push(Event::PointerMoved(p));
     h.step();
@@ -33,7 +33,7 @@ fn click(h: &mut Harness<'_, EffectcraftApp>, id: &str) {
     h.run_steps(3);
 }
 
-fn type_value(h: &mut Harness<'_, EffectcraftApp>, id: &str, v: &str) {
+fn type_value(h: &mut Harness<'_, EffectwaraqApp>, id: &str, v: &str) {
     click(h, id);
     h.input_mut().events.push(Event::Text(v.into()));
     h.step();
@@ -53,12 +53,12 @@ fn sound_layer(s: &mut Session, levels: [f64; 2]) -> u64 {
 
 /// The harness with layer `l` selected and the Audio panel up, its Link Channels as a new project
 /// has it (on).
-fn linked_harness(mut s: Session, l: u64) -> Harness<'static, EffectcraftApp> {
+fn linked_harness(mut s: Session, l: u64) -> Harness<'static, EffectwaraqApp> {
     s.execute("layer.select", json!({"layers": [l]})).unwrap();
     let mut h = Harness::builder()
         .with_size(vec2(1600.0, 1000.0))
-        .with_context_setup(effectcraft_ui_egui::framework::install_headless)
-        .build_eframe(|_| EffectcraftApp::new(s));
+        .with_context_setup(effectwaraq_ui_egui::framework::install_headless)
+        .build_eframe(|_| EffectwaraqApp::new(s));
     h.state_mut().show_panel(PanelKind::Audio);
     h.run_steps(4);
     h
@@ -66,7 +66,7 @@ fn linked_harness(mut s: Session, l: u64) -> Harness<'static, EffectcraftApp> {
 
 /// [`linked_harness`] with the channels unlinked, for tests about the fields themselves: typing
 /// or scrubbing one channel leaves the other alone.
-fn harness(s: Session, l: u64) -> Harness<'static, EffectcraftApp> {
+fn harness(s: Session, l: u64) -> Harness<'static, EffectwaraqApp> {
     let mut h = linked_harness(s, l);
     let uid = levels(&h, l).uid;
     h.state_mut().ui.timeline.toggle_link(uid, true);
@@ -74,12 +74,12 @@ fn harness(s: Session, l: u64) -> Harness<'static, EffectcraftApp> {
     h
 }
 
-fn levels(h: &Harness<'_, EffectcraftApp>, l: u64) -> effectcraft_engine::project::Property {
+fn levels(h: &Harness<'_, EffectwaraqApp>, l: u64) -> effectwaraq_engine::project::Property {
     h.state().session.active_comp().unwrap().layer(LayerId(l)).unwrap().props.prop("audio/levels").unwrap().clone()
 }
 
 /// `prop.get`'s `key` (`value`: keyframed, `evaluated`: after the expression) at the current time.
-fn engine_value(h: &mut Harness<'_, EffectcraftApp>, l: u64, key: &str) -> Vec<f64> {
+fn engine_value(h: &mut Harness<'_, EffectwaraqApp>, l: u64, key: &str) -> Vec<f64> {
     let r = h.state_mut().session.execute("prop.get", json!({"layer": l, "path": "audio/levels"})).unwrap();
     r[key].as_array().unwrap_or_else(|| panic!("no {key} in {r}")).iter().map(|v| v.as_f64().unwrap()).collect()
 }
@@ -100,7 +100,7 @@ fn keyframed_levels_show_the_value_at_the_current_time_and_typing_keys_it() {
     s.execute("prop.addKey", json!({"layer": l, "path": "audio/levels", "time": 1.0, "value": [0.0, 0.0]})).unwrap();
     // The layer moves 1 s later: its keys sit at comp 1 s and 2 s.
     let cid = s.active_comp_id().unwrap();
-    let one = effectcraft_engine::time::Tick::from_seconds_f64(1.0);
+    let one = effectwaraq_engine::time::Tick::from_seconds_f64(1.0);
     let layer = std::sync::Arc::make_mut(&mut s.project).comp_mut(cid).unwrap().layer_mut(LayerId(l)).unwrap();
     layer.start_time += one;
     layer.in_point += one;
@@ -131,7 +131,7 @@ fn keyframed_levels_show_the_value_at_the_current_time_and_typing_keys_it() {
 /// An expression drives Audio Levels: the panel shows what it evaluates to.
 #[test]
 fn expression_driven_levels_show_the_evaluated_value() {
-    let mut s = effectcraft_host::session();
+    let mut s = effectwaraq_host::session();
     let l = sound_layer(&mut s, [-6.0, -12.0]);
     s.execute("prop.setExpression", json!({"layer": l, "path": "audio/levels", "expression": "[-1, -2]"})).unwrap();
     let mut h = harness(s, l);
@@ -213,7 +213,7 @@ fn ctrl_alt_scrub_is_proportional_over_the_selected_layers() {
 }
 
 /// Scrub Left in the Audio panel 40 px to the right with `modifiers`.
-fn scrub_left(h: &mut Harness<'_, EffectcraftApp>, modifiers: Modifiers) {
+fn scrub_left(h: &mut Harness<'_, EffectwaraqApp>, modifiers: Modifiers) {
     let from = center(h, LEFT);
     let to = from + vec2(40.0, 0.0);
     h.input_mut().events.push(Event::PointerMoved(from));
@@ -233,7 +233,7 @@ fn scrub_left(h: &mut Harness<'_, EffectcraftApp>, modifiers: Modifiers) {
 
 #[test]
 fn a_scrub_of_expression_driven_levels_moves_every_selected_layer_by_the_scrub() {
-    let mut s = effectcraft_host::session();
+    let mut s = effectwaraq_host::session();
     let first = sound_layer(&mut s, [-20.0, -20.0]);
     let mut ids = vec![first];
     for _ in 0..2 {
@@ -246,8 +246,8 @@ fn a_scrub_of_expression_driven_levels_moves_every_selected_layer_by_the_scrub()
         h.state_mut().session.execute("layer.select", json!({"layers": [l], "add": true})).unwrap();
     }
     h.run_steps(2);
-    let left = |h: &Harness<'_, EffectcraftApp>| -> Vec<f64> { ids.iter().map(|l| levels(h, *l).value.components()[0]).collect() };
-    let undo = |h: &mut Harness<'_, EffectcraftApp>| {
+    let left = |h: &Harness<'_, EffectwaraqApp>| -> Vec<f64> { ids.iter().map(|l| levels(h, *l).value.components()[0]).collect() };
+    let undo = |h: &mut Harness<'_, EffectwaraqApp>| {
         h.state_mut().session.execute("edit.undo", json!({})).unwrap();
         h.run_steps(2);
     };
@@ -276,10 +276,10 @@ fn a_scrub_of_expression_driven_levels_moves_every_selected_layer_by_the_scrub()
 /// the first must not fold into it (one Undo would take both back).
 #[test]
 fn two_scrubs_are_two_undo_steps() {
-    let mut s = effectcraft_host::session();
+    let mut s = effectwaraq_host::session();
     let l = sound_layer(&mut s, [-20.0, -20.0]);
     let mut h = harness(s, l);
-    let left = |h: &Harness<'_, EffectcraftApp>| levels(h, l).value.components()[0];
+    let left = |h: &Harness<'_, EffectwaraqApp>| levels(h, l).value.components()[0];
     let start = left(&h);
     scrub_left(&mut h, Modifiers::NONE);
     let first = left(&h);
@@ -316,7 +316,7 @@ fn a_linked_scrub_moves_both_channels_and_alt_moves_one() {
 /// (what the expression reads as `value`), as in the Timeline.
 #[test]
 fn typing_into_expression_driven_levels_sets_the_value_under_the_expression() {
-    let mut s = effectcraft_host::session();
+    let mut s = effectwaraq_host::session();
     let l = sound_layer(&mut s, [-6.0, -12.0]);
     s.execute("prop.setExpression", json!({"layer": l, "path": "audio/levels", "expression": "value + [10, 10]"})).unwrap();
     let mut h = harness(s, l);
@@ -331,7 +331,7 @@ fn typing_into_expression_driven_levels_sets_the_value_under_the_expression() {
 /// value under the expression by the same dB as its own, so the stored balance is kept.
 #[test]
 fn typing_into_linked_expression_driven_levels_keeps_the_balance_under_the_expression() {
-    let mut s = effectcraft_host::session();
+    let mut s = effectwaraq_host::session();
     let l = sound_layer(&mut s, [-6.0, -12.0]);
     s.execute("prop.setExpression", json!({"layer": l, "path": "audio/levels", "expression": "value + [10, 10]"})).unwrap();
     let mut h = linked_harness(s, l);
@@ -349,11 +349,11 @@ fn a_narrow_audio_panel_keeps_the_level_fields_inside_it() {
         s.execute("layer.select", json!({"layers": [l]})).unwrap();
         let panel = egui::Rect::from_min_size(pos2(0.0, 0.0), vec2(width, 400.0));
         let mut h = Harness::builder().with_size(vec2(width + 100.0, 400.0)).build_ui_state(
-            move |ui, app: &mut EffectcraftApp| {
+            move |ui, app: &mut EffectwaraqApp| {
                 app.auto.begin_frame();
-                effectcraft_ui_egui::panels::misc::audio(app, ui, panel);
+                effectwaraq_ui_egui::panels::misc::audio(app, ui, panel);
             },
-            EffectcraftApp::new(s),
+            EffectwaraqApp::new(s),
         );
         h.run_steps(3);
         for id in [LEFT, RIGHT] {
@@ -369,33 +369,33 @@ fn a_narrow_audio_panel_keeps_the_level_fields_inside_it() {
 /// as minus dB x 100. Fails without the source, as the real one samples transparent.
 struct SampleFootage;
 
-impl effectcraft_engine::render::ExprHost for SampleFootage {
+impl effectwaraq_engine::render::ExprHost for SampleFootage {
     fn eval(
         &self,
-        ctx: &effectcraft_engine::render::EvalCtx,
-        _: &effectcraft_engine::project::Layer,
-        _: &effectcraft_engine::project::Property,
-        _: &effectcraft_engine::keyframe::Value,
-    ) -> Result<effectcraft_engine::keyframe::Value, String> {
+        ctx: &effectwaraq_engine::render::EvalCtx,
+        _: &effectwaraq_engine::project::Layer,
+        _: &effectwaraq_engine::project::Property,
+        _: &effectwaraq_engine::keyframe::Value,
+    ) -> Result<effectwaraq_engine::keyframe::Value, String> {
         let src = ctx.footage.ok_or("sampleImage: no footage source")?;
-        let item = effectcraft_engine::project::ItemId(0);
-        let img = src.frame(item, &effectcraft_engine::project::Footage::default(), ctx.time).ok_or("no frame")?;
+        let item = effectwaraq_engine::project::ItemId(0);
+        let img = src.frame(item, &effectwaraq_engine::project::Footage::default(), ctx.time).ok_or("no frame")?;
         let px = img.get(0, 0);
-        Ok(effectcraft_engine::keyframe::Value::Vec2([-f64::from(px[0]) * 100.0, -f64::from(px[1]) * 100.0]))
+        Ok(effectwaraq_engine::keyframe::Value::Vec2([-f64::from(px[0]) * 100.0, -f64::from(px[1]) * 100.0]))
     }
 }
 
 /// One frame of nonzero footage for every request.
 struct Grey;
 
-impl effectcraft_engine::render::FootageSource for Grey {
+impl effectwaraq_engine::render::FootageSource for Grey {
     fn frame(
         &self,
-        _: effectcraft_engine::project::ItemId,
-        _: &effectcraft_engine::project::Footage,
-        _: effectcraft_engine::time::Tick,
-    ) -> Option<std::sync::Arc<effectcraft_engine::raster::Image>> {
-        Some(std::sync::Arc::new(effectcraft_engine::raster::Image::filled(4, 4, [0.25, 0.5, 0.0, 1.0])))
+        _: effectwaraq_engine::project::ItemId,
+        _: &effectwaraq_engine::project::Footage,
+        _: effectwaraq_engine::time::Tick,
+    ) -> Option<std::sync::Arc<effectwaraq_engine::raster::Image>> {
+        Some(std::sync::Arc::new(effectwaraq_engine::raster::Image::filled(4, 4, [0.25, 0.5, 0.0, 1.0])))
     }
 }
 

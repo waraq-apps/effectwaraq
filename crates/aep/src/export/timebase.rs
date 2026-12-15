@@ -8,7 +8,7 @@
 //! 32 768 and 32 768; 240 fps: 128 and 30 720).
 
 use crate::container::TimeBase as ContainerTimeBase;
-use effectcraft_time::{FrameRate, TICKS_PER_SECOND, Tick};
+use effectwaraq_time::{FrameRate, TICKS_PER_SECOND, Tick};
 
 /// Frame duration and time scale in units; one frame lasts `frame_duration` units and a second
 /// has `timescale` units.

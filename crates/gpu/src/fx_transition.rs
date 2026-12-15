@@ -12,8 +12,8 @@
 //! `util::gauss_plane` steps (box passes, edges repeated). Card Wipe (a 3D card renderer
 //! shared with Card Dance and Shatter) stays on the CPU.
 
-use effectcraft_effects::{Buf, EffectCtx};
-use effectcraft_raster::Image;
+use effectwaraq_effects::{Buf, EffectCtx};
+use effectwaraq_raster::Image;
 
 use rayon::prelude::*;
 
@@ -115,7 +115,7 @@ fn shape(b: &GBuf) -> Buf {
 /// when none is chosen.
 fn fitted(e: &mut Enc, ctx: &EffectCtx, b: &GBuf, id: &str, masks_and_effects: bool, stretch: bool) -> Option<Option<GpuImage>> {
     match ctx.layer_param(id, masks_and_effects) {
-        Some(o) => Some(Some(e.g.upload_image(&effectcraft_effects::util::fit_layer(ctx, &shape(b), &o, stretch))?)),
+        Some(o) => Some(Some(e.g.upload_image(&effectwaraq_effects::util::fit_layer(ctx, &shape(b), &o, stretch))?)),
         None => Some(None),
     }
 }
@@ -195,7 +195,7 @@ fn grid_wipe(e: &mut Enc, ctx: &EffectCtx, b: GBuf) -> Option<GBuf> {
         return None;
     }
     let geometry = shape(&b);
-    let grid = effectcraft_effects::GridWipe::new(ctx, &geometry);
+    let grid = effectwaraq_effects::GridWipe::new(ctx, &geometry);
     let mut mask = vec![0.0; count];
     mask.par_chunks_mut((b.img.width as usize).max(1)).enumerate().for_each(|(y, row)| {
         for (x, value) in row.iter_mut().enumerate() {
@@ -212,7 +212,7 @@ fn radial_scale_wipe(e: &mut Enc, ctx: &EffectCtx, b: GBuf) -> Option<GBuf> {
         return Some(b);
     }
     let c = b.to_px(ctx.params.v2("center"));
-    let maxd = effectcraft_effects::max_corner_dist((b.img.width, b.img.height), c, f64::hypot);
+    let maxd = effectwaraq_effects::max_corner_dist((b.img.width, b.img.height), c, f64::hypot);
     let mut p = Params::default();
     p.u[0][0] = ctx.params.b("reverse") as u32;
     p.f[0] = f4([c.0, c.1, maxd, done]);
@@ -452,7 +452,7 @@ fn rot_xyz(rx: f64, ry: f64, rz: f64) -> [[f64; 3]; 3] {
     let mx = [[1.0, 0.0, 0.0], [0.0, cx, -sx], [0.0, sx, cx]];
     let my = [[cy, 0.0, sy], [0.0, 1.0, 0.0], [-sy, 0.0, cy]];
     let mz = [[cz, -sz, 0.0], [sz, cz, 0.0], [0.0, 0.0, 1.0]];
-    effectcraft_color::space::mul(&mz, &effectcraft_color::space::mul(&my, &mx))
+    effectwaraq_color::space::mul(&mz, &effectwaraq_color::space::mul(&my, &mx))
 }
 
 fn sphere(e: &mut Enc, ctx: &EffectCtx, b: GBuf) -> Option<GBuf> {
@@ -477,7 +477,7 @@ fn sphere(e: &mut Enc, ctx: &EffectCtx, b: GBuf) -> Option<GBuf> {
 
 fn spotlight(e: &mut Enc, ctx: &EffectCtx, b: GBuf) -> Option<GBuf> {
     // Not on the GPU path: a Gel Layer; the CPU effect renders it.
-    if matches!(ctx.params.get("gelLayer"), Some(effectcraft_keyframe::Value::Layer(Some(_)))) {
+    if matches!(ctx.params.get("gelLayer"), Some(effectwaraq_keyframe::Value::Layer(Some(_)))) {
         return None;
     }
     let pr = ctx.params;

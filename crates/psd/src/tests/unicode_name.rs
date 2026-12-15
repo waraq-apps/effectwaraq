@@ -61,7 +61,7 @@ fn unicode_layer_name_writer_keeps_code_unit_count_without_added_terminator() {
         let mut doc = WDoc::new(1, 1);
         doc.layers = vec![WLayer::empty(name, vec![])];
         let bytes = write(&doc);
-        let file = craft_psd::PsdFile::from_bytes(&bytes).unwrap();
+        let file = waraq_psd::PsdFile::from_bytes(&bytes).unwrap();
         let block = file.layer_info.as_ref().unwrap().layers[0].block(b"luni").unwrap();
         let units: Vec<_> = name.encode_utf16().collect();
         assert_eq!(block.data, record(&units));
@@ -74,8 +74,8 @@ fn pascal_layer_name_keeps_legacy_mac_roman_and_unicode_precedence() {
     doc.rle = false; // The raw pixels have the same layout in PSD and PSB.
     doc.layers = vec![WLayer::empty("Fallback", vec![])];
     let bytes = write(&doc);
-    for version in [craft_psd::Version::Psd, craft_psd::Version::Psb] {
-        let mut file = craft_psd::PsdFile::from_bytes(&bytes).unwrap();
+    for version in [waraq_psd::Version::Psd, waraq_psd::Version::Psb] {
+        let mut file = waraq_psd::PsdFile::from_bytes(&bytes).unwrap();
         file.header.version = version;
         file.layer_info.as_mut().unwrap().layers[0].name = b"Caf\x8e\xca\xdb".to_vec();
 
@@ -85,7 +85,7 @@ fn pascal_layer_name_keeps_legacy_mac_roman_and_unicode_precedence() {
             let layer = &mut file.layer_info.as_mut().unwrap().layers[0];
             layer.blocks.retain(|b| b.key != *b"luni");
             if let Some(data) = unicode {
-                layer.blocks.push(craft_psd::tagged::TaggedBlock::new(*b"luni", data));
+                layer.blocks.push(waraq_psd::tagged::TaggedBlock::new(*b"luni", data));
             }
             let parsed = Psd::parse(file.to_bytes().unwrap()).unwrap();
             assert_eq!(parsed.psb, version.is_psb());

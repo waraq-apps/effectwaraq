@@ -3,7 +3,7 @@
 //! extend an older effect) leaves old projects' output unchanged at its default.
 
 use crate::{Buf, EffectCtx, Params, Value};
-use effectcraft_raster::Image;
+use effectwaraq_raster::Image;
 
 fn image(w: u32, h: u32) -> Image {
     crate::util::gen_image(w, h, |x, y| {

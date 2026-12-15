@@ -1,11 +1,11 @@
 //! Warp Stabilizer, 3D Camera Tracker and Roto Brush keys saved by 0.24 keep matching their
 //! layer's frames after edits that don't change them, and a real change still clears them.
 
-use effectcraft_effects::camera_tracker::{TRACKS, TRACKS_KEY};
-use effectcraft_effects::roto::{FROZEN, INPUT_KEY};
-use effectcraft_effects::warp_stab::{ANALYSIS, ANALYSIS_KEY};
-use effectcraft_keyframe::Value;
-use effectcraft_project::{GroupKind, ItemId, LayerId, Node, ParamUi, Project, PropGroup};
+use effectwaraq_effects::camera_tracker::{TRACKS, TRACKS_KEY};
+use effectwaraq_effects::roto::{FROZEN, INPUT_KEY};
+use effectwaraq_effects::warp_stab::{ANALYSIS, ANALYSIS_KEY};
+use effectwaraq_keyframe::Value;
+use effectwaraq_project::{GroupKind, ItemId, LayerId, Node, ParamUi, Project, PropGroup};
 use serde_json::json;
 
 use super::{COMP, open};
@@ -99,7 +99,7 @@ fn legacy_roto_keys_hash_the_0_24_blurriness_range() {
     assert_eq!(crate::analysis::frames_key::legacy::effect_text(blur, [0.0; 2]), format!("{as_0_24:?}"));
 }
 
-/// Add Grain, Match Grain and Remove Grain as EffectCraft wrote them before #4368 gave them
+/// Add Grain, Match Grain and Remove Grain as EffectWaraq wrote them before #4368 gave them
 /// After Effects' missing controls (their shape is unchanged since 0.24.1).
 const GRAIN_0_24: &str = include_str!("fixtures/grain-0.24.json");
 
@@ -216,7 +216,7 @@ fn legacy_roto_keys_survive_the_grain_controls_added_above_them() {
 fn signature_text_is_pinned() {
     let s = open(ANALYSED_0_24);
     let layer = s.project.comp(COMP).unwrap().layer(CLIP).unwrap();
-    let key = r#"frames/1;footage=1;footage;path="/tmp/effectcraft-3456-shake.mp4";kind=video;w=160;h=120;par=1.0;rate=12/1;nativeRate=none;duration=254016000000;video=true;audio=false;alpha=ignore;matte=[0.0, 0.0, 0.0];loop=1;codec="H.264 (High)";frames=0;profile{rec709;};layer=none;fields=off;invertAlpha=false;linearLight=false;preserveRgb=false;cineon;log=false;points=[0.0, 1023.0, 95.0, 685.0, 1.7, 20.0];units=10bit;data=none;page=0;alphabetical=false;startTimecode=none;fileTimecode=none;placedPage=false;in=0;out=254016000000;start=0;stretch=100.0;timeRemap{prop="timeRemap";name="Time Remap";scalar=0.0;spatial=false;key=0;scalar=0.2;interp=linear/linear;continuous=false;autoBezier=false;spatialIn=[0.0, 0.0, 0.0];spatialOut=[0.0, 0.0, 0.0];spatialAuto=true;spatialContinuous=false;roving=false;muted=false;key=254016000000;scalar=1.0;interp=linear/linear;continuous=false;autoBezier=false;spatialIn=[0.0, 0.0, 0.0];spatialOut=[0.0, 0.0, 0.0];spatialAuto=true;spatialContinuous=false;roving=false;muted=false;expr=none;};compRate{rate=12/1;};"#;
+    let key = r#"frames/1;footage=1;footage;path="/tmp/effectwaraq-3456-shake.mp4";kind=video;w=160;h=120;par=1.0;rate=12/1;nativeRate=none;duration=254016000000;video=true;audio=false;alpha=ignore;matte=[0.0, 0.0, 0.0];loop=1;codec="H.264 (High)";frames=0;profile{rec709;};layer=none;fields=off;invertAlpha=false;linearLight=false;preserveRgb=false;cineon;log=false;points=[0.0, 1023.0, 95.0, 685.0, 1.7, 20.0];units=10bit;data=none;page=0;alphabetical=false;startTimecode=none;fileTimecode=none;placedPage=false;in=0;out=254016000000;start=0;stretch=100.0;timeRemap{prop="timeRemap";name="Time Remap";scalar=0.0;spatial=false;key=0;scalar=0.2;interp=linear/linear;continuous=false;autoBezier=false;spatialIn=[0.0, 0.0, 0.0];spatialOut=[0.0, 0.0, 0.0];spatialAuto=true;spatialContinuous=false;roving=false;muted=false;key=254016000000;scalar=1.0;interp=linear/linear;continuous=false;autoBezier=false;spatialIn=[0.0, 0.0, 0.0];spatialOut=[0.0, 0.0, 0.0];spatialAuto=true;spatialContinuous=false;roving=false;muted=false;expr=none;};compRate{rate=12/1;};"#;
     assert_eq!(crate::analysis::frames_key::signature_text(&s.project, COMP, layer), key);
 }
 
@@ -261,7 +261,7 @@ fn todays_keys_survive_edits_that_keep_their_frames() {
     assert_eq!(saved(&s), before);
     // Offline and back online (#3534).
     for missing in [true, false] {
-        if let Some(effectcraft_project::ItemKind::Footage(f)) = std::sync::Arc::make_mut(&mut s.project).item_mut(ItemId(1)).map(|i| &mut i.kind) {
+        if let Some(effectwaraq_project::ItemKind::Footage(f)) = std::sync::Arc::make_mut(&mut s.project).item_mut(ItemId(1)).map(|i| &mut i.kind) {
             f.missing = missing;
         }
         add_to_render_queue(&mut s);
@@ -270,9 +270,9 @@ fn todays_keys_survive_edits_that_keep_their_frames() {
     // Colour labels and footage markers only show things.
     s.edit("label", None, |p, _| {
         let l = p.comp_mut(COMP).unwrap().layer_mut(CLIP).unwrap();
-        l.props.find_group_mut(82).unwrap().label = Some(effectcraft_color::Label::Yellow);
-        if let Some(effectcraft_project::ItemKind::Footage(f)) = p.item_mut(ItemId(1)).map(|i| &mut i.kind) {
-            f.markers.push(effectcraft_project::Marker::default());
+        l.props.find_group_mut(82).unwrap().label = Some(effectwaraq_color::Label::Yellow);
+        if let Some(effectwaraq_project::ItemKind::Footage(f)) = p.item_mut(ItemId(1)).map(|i| &mut i.kind) {
+            f.markers.push(effectwaraq_project::Marker::default());
         }
         Ok(())
     })
@@ -300,7 +300,7 @@ fn todays_keys_survive_edits_that_keep_their_frames() {
 fn offline_footage_keeps_analyses() {
     let mut s = open(ANALYSED_0_24);
     let before = saved(&s);
-    let missing = |s: &Session| matches!(&s.project.item(ItemId(1)).unwrap().kind, effectcraft_project::ItemKind::Footage(f) if f.missing);
+    let missing = |s: &Session| matches!(&s.project.item(ItemId(1)).unwrap().kind, effectwaraq_project::ItemKind::Footage(f) if f.missing);
     // The fixture's footage path doesn't exist here: the check marks it missing.
     let r = s.execute_checked("footage.check", json!({"wait": true})).unwrap();
     assert_eq!(r["missing"], 1, "{r}");
@@ -313,7 +313,7 @@ fn offline_footage_keeps_analyses() {
     assert!(missing(&s));
     add_to_render_queue(&mut s);
     assert_eq!(saved(&s), before);
-    if let Some(effectcraft_project::ItemKind::Footage(f)) = std::sync::Arc::make_mut(&mut s.project).item_mut(ItemId(1)).map(|i| &mut i.kind) {
+    if let Some(effectwaraq_project::ItemKind::Footage(f)) = std::sync::Arc::make_mut(&mut s.project).item_mut(ItemId(1)).map(|i| &mut i.kind) {
         f.missing = false;
     }
     add_to_render_queue(&mut s);
@@ -332,12 +332,12 @@ fn keys_saved_by_0_24_while_offline_still_match() {
     const ROTO_INPUT_0_24_OFFLINE: &str = "6183fdd46b514259";
     let mut s = open(ANALYSED_0_24);
     s.edit("offline", None, |p, _| {
-        if let Some(effectcraft_project::ItemKind::Footage(f)) = p.item_mut(ItemId(1)).map(|i| &mut i.kind) {
+        if let Some(effectwaraq_project::ItemKind::Footage(f)) = p.item_mut(ItemId(1)).map(|i| &mut i.kind) {
             f.missing = true;
         }
         let l = p.comp_mut(COMP).unwrap().layer_mut(CLIP).unwrap();
         // What 0.24.1's edit cleared then.
-        use effectcraft_effects::camera_tracker::{AVERAGE_ERROR, METHOD_USED, SOLVE, SOLVE_KEY};
+        use effectwaraq_effects::camera_tracker::{AVERAGE_ERROR, METHOD_USED, SOLVE, SOLVE_KEY};
         for (uid, id) in
             [(WARP, ANALYSIS), (WARP, ANALYSIS_KEY), (TRACKER, SOLVE), (TRACKER, SOLVE_KEY), (TRACKER, METHOD_USED), (TRACKER, TRACKS), (TRACKER, TRACKS_KEY)]
         {
@@ -352,7 +352,7 @@ fn keys_saved_by_0_24_while_offline_still_match() {
     let roto = |s: &Session| saved(s)[2].clone();
     assert_eq!(roto(&s), ("saved frozen".into(), ROTO_INPUT_0_24_OFFLINE.into()));
     for missing in [true, false] {
-        if let Some(effectcraft_project::ItemKind::Footage(f)) = std::sync::Arc::make_mut(&mut s.project).item_mut(ItemId(1)).map(|i| &mut i.kind) {
+        if let Some(effectwaraq_project::ItemKind::Footage(f)) = std::sync::Arc::make_mut(&mut s.project).item_mut(ItemId(1)).map(|i| &mut i.kind) {
             f.missing = missing;
         }
         add_to_render_queue(&mut s);
@@ -366,8 +366,8 @@ fn keys_saved_by_0_24_while_offline_still_match() {
 fn an_expression_keys_its_property_uid() {
     let s = open(ANALYSED_0_24);
     let layer = s.project.comp(COMP).unwrap().layer(CLIP).unwrap().clone();
-    let text = |l: &effectcraft_project::Layer| crate::analysis::frames_key::signature_text(&s.project, COMP, l);
-    let renumbered = |l: &effectcraft_project::Layer| {
+    let text = |l: &effectwaraq_project::Layer| crate::analysis::frames_key::signature_text(&s.project, COMP, l);
+    let renumbered = |l: &effectwaraq_project::Layer| {
         let mut l = l.clone();
         l.props.get_mut("timeRemap").unwrap().uid += 1000;
         l
@@ -375,14 +375,14 @@ fn an_expression_keys_its_property_uid() {
     assert_eq!(text(&renumbered(&layer)), text(&layer));
     let mut with_expr = layer.clone();
     with_expr.props.get_mut("timeRemap").unwrap().expr =
-        Some(effectcraft_project::Expression { text: "seedRandom(0, true); random(0, 1)".into(), enabled: true });
+        Some(effectwaraq_project::Expression { text: "seedRandom(0, true); random(0, 1)".into(), enabled: true });
     assert_ne!(text(&renumbered(&with_expr)), text(&with_expr));
 }
 
 /// Non-default values of the types the key writes are written as their fixed words (#3536).
 #[test]
 fn nested_values_are_written_as_fixed_words() {
-    use effectcraft_project::{
+    use effectwaraq_project::{
         AlphaMode, CineonUnits, FieldOrder, FootageKind, GroupKind, ItemKind, LayerSource, MaskMode, MaskMotionBlur, Solid, SourceLayer,
     };
     let mut s = open(ANALYSED_0_24);
@@ -395,9 +395,9 @@ fn nested_values_are_written_as_fixed_words() {
         f.fields = FieldOrder::UpperFirst;
         f.cineon.units = CineonUnits::Float;
         f.cineon.log_conversion = true;
-        f.color_profile = Some(effectcraft_color::ColorSpace::DisplayP3);
+        f.color_profile = Some(effectwaraq_color::ColorSpace::DisplayP3);
         f.layer = Some(SourceLayer { index: 3, name: "Sky".into(), layer_size: true, embedded: Some("id-7".into()), placed: true });
-        f.native_rate = Some(effectcraft_time::FrameRate { num: 30000, den: 1001 });
+        f.native_rate = Some(effectwaraq_time::FrameRate { num: 30000, den: 1001 });
         f.start_timecode = Some(42);
         f.data = Some("{\"k\":1}".into());
     }
@@ -406,7 +406,7 @@ fn nested_values_are_written_as_fixed_words() {
     let footage = text.split(";in=").next().unwrap();
     assert_eq!(
         footage,
-        r#"frames/1;footage=1;footage;path="/tmp/effectcraft-3456-shake.mp4";kind=sequence;w=160;h=120;par=1.0;rate=12/1;nativeRate{rate=30000/1001;};duration=254016000000;video=true;audio=false;alpha=premultiplied;matte=[0.5, 0.25, 1.0];loop=1;codec="H.264 (High)";frames=2;file="a_0001.png";file="a_0002.png";profile{p3;};layer{index=3;layerSize=true;embedded{id="id-7";};placed=true;};fields=upper;invertAlpha=false;linearLight=false;preserveRgb=false;cineon;log=true;points=[0.0, 1023.0, 95.0, 685.0, 1.7, 20.0];units=float;data{text="{\"k\":1}";};page=0;alphabetical=false;startTimecode{frame=42;};fileTimecode=none;placedPage=false"#
+        r#"frames/1;footage=1;footage;path="/tmp/effectwaraq-3456-shake.mp4";kind=sequence;w=160;h=120;par=1.0;rate=12/1;nativeRate{rate=30000/1001;};duration=254016000000;video=true;audio=false;alpha=premultiplied;matte=[0.5, 0.25, 1.0];loop=1;codec="H.264 (High)";frames=2;file="a_0001.png";file="a_0002.png";profile{p3;};layer{index=3;layerSize=true;embedded{id="id-7";};placed=true;};fields=upper;invertAlpha=false;linearLight=false;preserveRgb=false;cineon;log=true;points=[0.0, 1023.0, 95.0, 685.0, 1.7, 20.0];units=float;data{text="{\"k\":1}";};page=0;alphabetical=false;startTimecode{frame=42;};fileTimecode=none;placedPage=false"#
     );
 
     let solid = p.add_item("Solid", Default::default(), None, ItemKind::Solid(Solid { color: [1.0, 0.5, 0.0], width: 64, height: 48, pixel_aspect: 2.0 }));

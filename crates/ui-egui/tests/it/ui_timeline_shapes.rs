@@ -5,21 +5,21 @@
 //! layer (#738).
 
 use crate::support::click_at;
-use effectcraft_engine::Session;
-use effectcraft_engine::project::LayerId;
-use effectcraft_engine::render::RenderOpts;
-use effectcraft_time::Tick;
-use effectcraft_ui_egui::EffectcraftApp;
+use effectwaraq_engine::Session;
+use effectwaraq_engine::project::LayerId;
+use effectwaraq_engine::render::RenderOpts;
+use effectwaraq_time::Tick;
+use effectwaraq_ui_egui::EffectwaraqApp;
 use egui::{Event, Key, Modifiers, PointerButton, Pos2, pos2};
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 use serde_json::json;
 
-fn harness(s: Session) -> Harness<'static, EffectcraftApp> {
+fn harness(s: Session) -> Harness<'static, EffectwaraqApp> {
     let mut h = Harness::builder()
         .with_size(egui::vec2(1600.0, 1000.0))
-        .with_context_setup(effectcraft_ui_egui::framework::install_headless)
-        .build_eframe(|_| EffectcraftApp::new(s));
+        .with_context_setup(effectwaraq_ui_egui::framework::install_headless)
+        .build_eframe(|_| EffectwaraqApp::new(s));
     h.run_steps(3);
     h
 }
@@ -30,17 +30,17 @@ fn session() -> Session {
     s
 }
 
-fn center(h: &Harness<'_, EffectcraftApp>, id: &str) -> Pos2 {
+fn center(h: &Harness<'_, EffectwaraqApp>, id: &str) -> Pos2 {
     let e = h.state().auto.find(id).unwrap_or_else(|| panic!("no {id}"));
     pos2(e.rect[0] + e.rect[2] / 2.0, e.rect[1] + e.rect[3] / 2.0)
 }
 
-fn click(h: &mut Harness<'_, EffectcraftApp>, id: &str) {
+fn click(h: &mut Harness<'_, EffectwaraqApp>, id: &str) {
     let p = center(h, id);
     click_at(h, p);
 }
 
-fn open_layer(h: &mut Harness<'_, EffectcraftApp>, id: u64) {
+fn open_layer(h: &mut Harness<'_, EffectwaraqApp>, id: u64) {
     h.state_mut().ui.timeline.open_layers.insert(id);
     h.run_steps(2);
 }
@@ -151,7 +151,7 @@ fn add_position_key_reveals_position() {
     let l = s.execute("layer.newSolid", json!({"color": "#808080"})).unwrap()["layer"].as_u64().unwrap();
     let mut h = harness(s);
     let ctx = h.ctx.clone();
-    effectcraft_ui_egui::menus::invoke(h.state_mut(), &ctx, "timeline.keyAt.position", json!({})).unwrap();
+    effectwaraq_ui_egui::menus::invoke(h.state_mut(), &ctx, "timeline.keyAt.position", json!({})).unwrap();
     h.run_steps(2);
     let app = h.state();
     let position = app.session.active_comp().unwrap().layer(LayerId(l)).unwrap().props.prop("transform/position").unwrap().clone();
@@ -165,7 +165,7 @@ fn mask_feather_values_are_linked_and_not_negative() {
     let mut s = session();
     let l = s.execute("layer.newSolid", json!({"color": "#808080"})).unwrap()["layer"].as_u64().unwrap();
     s.execute("layer.addMask", json!({"layer": l, "shape": "rect"})).unwrap();
-    let feather = |h: &Harness<'_, EffectcraftApp>| {
+    let feather = |h: &Harness<'_, EffectwaraqApp>| {
         let p = h.state().session.active_comp().unwrap().layer(LayerId(l)).unwrap().props.prop("masks/#1/feather").unwrap().clone();
         (p.uid, p.value.components())
     };
@@ -174,7 +174,7 @@ fn mask_feather_values_are_linked_and_not_negative() {
     h.state_mut().ui.timeline.layer_reveal.insert(l, vec!["feather".into()]);
     h.run_steps(2);
     let (uid, _) = feather(&h);
-    let type_value = |h: &mut Harness<'_, EffectcraftApp>, d: usize, v: &str| {
+    let type_value = |h: &mut Harness<'_, EffectwaraqApp>, d: usize, v: &str| {
         click(h, &format!("timeline.prop.{uid}.value.{d}"));
         h.input_mut().events.push(Event::Text(v.into()));
         h.step();
@@ -208,10 +208,10 @@ fn shape_size_chain_starts_unlinked_and_keeps_the_ratio_when_linked() {
         h.state_mut().ui.timeline.reveal_props.extend(props);
     }
     h.run_steps(2);
-    let value = |h: &Harness<'_, EffectcraftApp>, l: u64, uid: u64| {
+    let value = |h: &Harness<'_, EffectwaraqApp>, l: u64, uid: u64| {
         h.state().session.active_comp().unwrap().layer(LayerId(l)).unwrap().props.prop(&format!("@{uid}")).unwrap().value.components()
     };
-    let type_value = |h: &mut Harness<'_, EffectcraftApp>, uid: u64, d: usize, v: &str| {
+    let type_value = |h: &mut Harness<'_, EffectwaraqApp>, uid: u64, d: usize, v: &str| {
         click(h, &format!("timeline.prop.{uid}.value.{d}"));
         h.input_mut().events.push(Event::Text(v.into()));
         h.step();
@@ -238,7 +238,7 @@ fn shape_size_chain_starts_unlinked_and_keeps_the_ratio_when_linked() {
 
 /// Two shape layers, "Rect" (Rectangle 1) and "Oval" (Ellipse 1, selected): (harness with Rect's
 /// Contents open, Rect, Oval, Rectangle 1's uid).
-fn two_shape_layers() -> (Harness<'static, EffectcraftApp>, u64, u64, u64) {
+fn two_shape_layers() -> (Harness<'static, EffectwaraqApp>, u64, u64, u64) {
     let mut s = session();
     let a = s.execute("layer.newShape", json!({"kind": "rect", "name": "Rect"})).unwrap()["layer"].as_u64().unwrap();
     let b = s.execute("layer.newShape", json!({"kind": "ellipse", "name": "Oval"})).unwrap()["layer"].as_u64().unwrap();
@@ -250,7 +250,7 @@ fn two_shape_layers() -> (Harness<'static, EffectcraftApp>, u64, u64, u64) {
     (h, a, b, rect)
 }
 
-fn contents_names(h: &Harness<'_, EffectcraftApp>, l: u64) -> Vec<String> {
+fn contents_names(h: &Harness<'_, EffectwaraqApp>, l: u64) -> Vec<String> {
     h.state().session.active_comp().unwrap().layer(LayerId(l)).unwrap().props.sub("contents").unwrap().groups().map(|g| g.name.clone()).collect()
 }
 
@@ -259,7 +259,7 @@ fn contents_names(h: &Harness<'_, EffectcraftApp>, l: u64) -> Vec<String> {
 #[test]
 fn shape_contents_items_have_eye_switches() {
     let (mut h, a, _, rect) = two_shape_layers();
-    let enabled = |h: &Harness<'_, EffectcraftApp>| {
+    let enabled = |h: &Harness<'_, EffectwaraqApp>| {
         h.state().session.active_comp().unwrap().layer(LayerId(a)).unwrap().props.sub("contents").unwrap().find_group(rect).unwrap().enabled
     };
     let eye = format!("timeline.group.{rect}.eye");
@@ -342,7 +342,7 @@ fn ctrl_v_pastes_svg_markup_as_a_shape_layer() {
     assert_eq!(c.layers[0].name, "Oval 2");
 }
 
-fn drag(h: &mut Harness<'_, EffectcraftApp>, from: Pos2, to: Pos2, cancel: bool) {
+fn drag(h: &mut Harness<'_, EffectwaraqApp>, from: Pos2, to: Pos2, cancel: bool) {
     h.input_mut().events.push(Event::PointerMoved(from));
     h.step();
     h.input_mut().events.push(Event::PointerButton { pos: from, button: PointerButton::Primary, pressed: true, modifiers: Modifiers::NONE });
@@ -373,10 +373,10 @@ fn effects_drag_to_a_new_place_in_the_timeline() {
     let mut h = harness(s);
     h.state_mut().ui.timeline.open_groups.insert(effects.uid);
     open_layer(&mut h, l);
-    let names = |h: &Harness<'_, EffectcraftApp>| -> Vec<String> {
+    let names = |h: &Harness<'_, EffectwaraqApp>| -> Vec<String> {
         h.state().session.active_comp().unwrap().layer(LayerId(l)).unwrap().props.sub("effects").unwrap().groups().map(|g| g.name.clone()).collect()
     };
-    let row = |h: &Harness<'_, EffectcraftApp>, uid: u64| {
+    let row = |h: &Harness<'_, EffectwaraqApp>, uid: u64| {
         let e = h.state().auto.find(&format!("timeline.group.{uid}.name")).unwrap_or_else(|| panic!("no row for {uid}"));
         egui::Rect::from_min_size(pos2(e.rect[0], e.rect[1]), egui::vec2(e.rect[2], e.rect[3]))
     };
@@ -408,7 +408,7 @@ fn shift_click_selects_several_effects_for_a_preset() {
     let mut h = harness(s);
     h.state_mut().ui.timeline.open_groups.insert(effects.uid);
     open_layer(&mut h, l);
-    let shift_click = |h: &mut Harness<'_, EffectcraftApp>, uid: u64| {
+    let shift_click = |h: &mut Harness<'_, EffectwaraqApp>, uid: u64| {
         let p = center(h, &format!("timeline.group.{uid}.name"));
         h.input_mut().events.push(Event::ModifiersChanged(Modifiers::SHIFT));
         h.input_mut().events.push(Event::PointerMoved(p));
@@ -420,7 +420,7 @@ fn shift_click_selects_several_effects_for_a_preset() {
         h.input_mut().events.push(Event::ModifiersChanged(Modifiers::NONE));
         h.run_steps(2);
     };
-    let selected = |h: &Harness<'_, EffectcraftApp>| h.state().session.state.selected_props.iter().map(|(_, u)| *u).collect::<Vec<_>>();
+    let selected = |h: &Harness<'_, EffectwaraqApp>| h.state().session.state.selected_props.iter().map(|(_, u)| *u).collect::<Vec<_>>();
     click(&mut h, &format!("timeline.group.{}.name", uids[0]));
     assert_eq!(selected(&h), [uids[0]]);
     shift_click(&mut h, uids[1]);
@@ -448,12 +448,12 @@ fn text_animate_menu_adds_an_animator_with_the_property() {
     click(&mut h, &format!("timeline.group.{text}.animate"));
     let entry = h.query_all_by_label("Position").map(|n| n.rect()).find(|r| !shown.contains(r)).expect("the Animate menu's Position entry");
     click_at(&mut h, entry.center());
-    let animators = |h: &Harness<'_, EffectcraftApp>| {
+    let animators = |h: &Harness<'_, EffectwaraqApp>| {
         h.state().session.active_comp().unwrap().layer(LayerId(l)).unwrap().props.sub("text").unwrap().sub("animators").cloned()
     };
     let anims = animators(&h).expect("an Animators group");
     let a = anims.groups().next().expect("Animator 1");
-    let has = |a: &effectcraft_engine::project::PropGroup, m: &str| a.sub("properties").is_some_and(|p| p.children.iter().any(|c| c.match_id() == m));
+    let has = |a: &effectwaraq_engine::project::PropGroup, m: &str| a.sub("properties").is_some_and(|p| p.children.iter().any(|c| c.match_id() == m));
     assert!(has(a, "position"), "Position was added: {:?}", a.sub("properties"));
     assert!(a.sub("selectors").is_some_and(|s| !s.children.is_empty()), "with a Range Selector");
     // The animator's Add menu adds a property to it.
@@ -476,16 +476,16 @@ fn mask_reveal_created_controls_are_editable_without_leaving_the_viewer() {
         let position = s.active_comp().unwrap().layer(LayerId(layer)).unwrap().props.prop("transform/position").unwrap().uid;
         let mut h = harness(s);
         h.state_mut().ui.timeline.layer_reveal.insert(layer, vec!["position".into()]);
-        h.state_mut().ui.focused = effectcraft_ui_egui::dock::PanelKind::Composition;
+        h.state_mut().ui.focused = effectwaraq_ui_egui::dock::PanelKind::Composition;
         let ctx = h.ctx.clone();
         let result =
-            effectcraft_ui_egui::menus::invoke(h.state_mut(), &ctx, command, json!({"layer": layer, "vertices": [[10, 10], [50, 10], [50, 40]]})).unwrap();
+            effectwaraq_ui_egui::menus::invoke(h.state_mut(), &ctx, command, json!({"layer": layer, "vertices": [[10, 10], [50, 10], [50, 40]]})).unwrap();
         let mask = result["mask"].as_u64().unwrap();
         h.run_steps(3);
         let feather = h.state().session.active_comp().unwrap().layer(LayerId(layer)).unwrap().props.prop("masks/#1/feather").unwrap().uid;
         assert!(h.state().auto.find(&format!("timeline.group.{mask}.name")).is_some());
         assert!(h.state().auto.find(&format!("timeline.prop.{position}.value.0")).is_some());
-        assert_eq!(h.state().ui.focused, effectcraft_ui_egui::dock::PanelKind::Composition);
+        assert_eq!(h.state().ui.focused, effectwaraq_ui_egui::dock::PanelKind::Composition);
         click(&mut h, &format!("timeline.prop.{feather}.value.0"));
         h.input_mut().events.push(Event::Text("12".into()));
         h.step();

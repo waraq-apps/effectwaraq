@@ -4,9 +4,9 @@
 
 use std::sync::Arc;
 
-use effectcraft_engine::Session;
-use effectcraft_engine::effects::plugin::{EffectPlugin, PluginFrame, PluginManifest, PluginParam, PluginParamKind, PluginParams, register_plugin};
-use effectcraft_engine::time::Tick;
+use effectwaraq_engine::Session;
+use effectwaraq_engine::effects::plugin::{EffectPlugin, PluginFrame, PluginManifest, PluginParam, PluginParamKind, PluginParams, register_plugin};
+use effectwaraq_engine::time::Tick;
 use serde_json::json;
 
 struct Swap {
@@ -28,7 +28,7 @@ impl EffectPlugin for Swap {
 }
 
 fn setup() -> (Session, u64) {
-    let mut s = effectcraft_host::session();
+    let mut s = effectwaraq_host::session();
     s.execute("comp.new", json!({"name": "P", "width": 40, "height": 20, "duration": 1})).unwrap();
     let l = s.execute("layer.newSolid", json!({"color": [1.0, 0.5, 0.0], "width": 40, "height": 20})).unwrap()["layer"].as_u64().unwrap();
     (s, l)
@@ -90,8 +90,8 @@ fn build_example() -> Option<std::path::PathBuf> {
 /// A host session whose settings and Plug-ins folder are both in `config`: installs must never
 /// reach the real settings folder the host session points its Plug-ins folder at.
 fn install_session(config: &std::path::Path) -> Session {
-    let mut s = effectcraft_host::session();
-    s.config = Some(Arc::new(effectcraft_engine::config::DirConfig::new(config)));
+    let mut s = effectwaraq_host::session();
+    s.config = Some(Arc::new(effectwaraq_engine::config::DirConfig::new(config)));
     s.plugins_dir = Some(config.join("Plug-ins"));
     s
 }
@@ -240,7 +240,7 @@ fn example_wasm_plugin_loads_and_renders() {
     let Some(wasm) = build_example() else { return };
     let (mut s, l) = setup();
     let r = s.execute("effect.plugins.load", json!({"path": wasm.to_string_lossy()})).unwrap();
-    assert_eq!(r["loaded"][0]["id"], "org.effectcraft.example.posterize-bands", "{r}");
+    assert_eq!(r["loaded"][0]["id"], "org.effectwaraq.example.posterize-bands", "{r}");
     s.execute("effect.apply", json!({"layer": l, "effect": "Posterize Bands"})).unwrap();
     s.execute("prop.set", json!({"layer": l, "path": "effects/#1/mix", "value": 0})).unwrap();
     s.execute("prop.set", json!({"layer": l, "path": "effects/#1/levels", "value": 2})).unwrap();
@@ -408,14 +408,14 @@ fn wat_neighbour_plugin(id: &str) -> String {
 /// 0.25 s and 0.75 s, so red (the current frame) was 0.5 and |next − prev| is 0.5.
 #[test]
 fn abi_v2_plugins_render_with_real_neighbour_frames() {
-    let mut s = effectcraft_host::session();
+    let mut s = effectwaraq_host::session();
     let inner = s.execute("comp.new", json!({"name": "Inner", "width": 40, "height": 20, "frameRate": 4, "duration": 1})).unwrap()["comp"].as_u64().unwrap();
     let solid = s.execute("layer.newSolid", json!({"color": [1.0, 0.0, 0.0], "width": 40, "height": 20})).unwrap()["layer"].as_u64().unwrap();
     s.execute("prop.addKey", json!({"layer": solid, "path": "transform/opacity", "time": 0.0, "value": 0})).unwrap();
     s.execute("prop.addKey", json!({"layer": solid, "path": "transform/opacity", "time": 1.0, "value": 100})).unwrap();
     let outer = s.execute("comp.new", json!({"name": "Outer", "width": 40, "height": 20, "frameRate": 4, "duration": 1})).unwrap()["comp"].as_u64().unwrap();
     let layer = s.execute("layer.addItem", json!({"comp": outer, "item": inner, "time": 0})).unwrap()["layer"].as_u64().unwrap();
-    let outer = effectcraft_engine::project::ItemId(outer);
+    let outer = effectwaraq_engine::project::ItemId(outer);
 
     let dir = tempfile::TempDir::new().unwrap();
     let wasm = dir.path().join("neighbours.wasm");

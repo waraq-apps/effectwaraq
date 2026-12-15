@@ -8,7 +8,7 @@ mod groups;
 mod import;
 mod reader;
 mod shading;
-mod vectorcraft;
+mod vectorwaraq;
 
 const CONTENT: &str = "/OC /MC0 BDC\n0 1 0 rg 0 0 200 100 re f\nEMC\n\
 /OC /MC1 BDC\nq 10 10 80 80 re W n\n1 0 0 rg 0 0 50 100 re f\nQ\n\
@@ -42,7 +42,7 @@ pub(crate) fn sample_pdf(object_stream: bool) -> Vec<u8> {
 
 fn px(doc: &Doc, x: i64, y: i64) -> [f32; 4] {
     let (w, h) = doc.pixel_size();
-    let img = effectcraft_svg::rasterize(doc, w, h, 1.0);
+    let img = effectwaraq_svg::rasterize(doc, w, h, 1.0);
     img.get(x, y)
 }
 
@@ -60,7 +60,7 @@ fn pdf_paths_clip_gradient_and_layers() {
         }
         assert!(doc.skipped.contains(&"text (no font)".to_string()), "{:?}", doc.skipped);
         let (w, h) = doc.pixel_size();
-        let img = effectcraft_svg::rasterize(&doc, w, h, 1.0);
+        let img = effectwaraq_svg::rasterize(&doc, w, h, 1.0);
         let at = |x: i64, y: i64| img.get(x, y);
         // Red rectangle clipped to x ≥ 10, over the green background.
         assert!(at(30, 50)[0] > 0.99 && at(30, 50)[1] < 0.01, "{:?}", at(30, 50));
@@ -78,7 +78,7 @@ fn pdf_paths_clip_gradient_and_layers() {
         let art = layer_doc(&doc, 1);
         assert_eq!(px(&art, 5, 50)[3], 0.0);
         // Continuous rasterisation: twice the size stays sharp at the clip edge.
-        let big = effectcraft_svg::rasterize(&doc, 400, 200, 2.0);
+        let big = effectwaraq_svg::rasterize(&doc, 400, 200, 2.0);
         assert!(big.get(21, 100)[0] > 0.99 && big.get(18, 100)[1] > 0.99);
     }
 }
@@ -125,7 +125,7 @@ fn pdf_forms_rotation_cmyk_and_alpha() {
     // Rotated a quarter turn: 50 × 100.
     assert_eq!((doc.width, doc.height), (50.0, 100.0));
     let (w, h) = doc.pixel_size();
-    let img = effectcraft_svg::rasterize(&doc, w, h, 1.0);
+    let img = effectwaraq_svg::rasterize(&doc, w, h, 1.0);
     // The form (CMYK red, clipped to its 10×10 box, scaled ×2) covers PDF (0..20, 0..20); the
     // half-transparent black square covers PDF (0..10, 0..10). /Rotate 90: PDF (x, y) → (y, x).
     let red = img.get(15, 15);
@@ -168,7 +168,7 @@ fn placed_framing_is_the_art_box() {
     // The art box's top-left corner is the document's origin: the marker (PDF x 64..84, y 54..64)
     // is at x 4..24, y 106.4..116.4 from the top.
     let (w, h) = doc.pixel_size();
-    let img = effectcraft_svg::rasterize(&doc, w, h, 1.0);
+    let img = effectwaraq_svg::rasterize(&doc, w, h, 1.0);
     let marker = img.get(10, 110);
     assert!(marker[2] > 0.99 && marker[0] < 0.01, "{marker:?}");
     assert!(img.get(30, 110)[2] < 0.6, "{:?}", img.get(30, 110));
@@ -209,7 +209,7 @@ fn placed_framing_ignores_rotate() {
     let doc = placed(&bytes);
     assert_eq!((doc.width, doc.height), (420.0, 220.0));
     // Unturned: the marker at PDF (64..84, 54..64) is at x 64..84, y 156..166 from the top.
-    let img = effectcraft_svg::rasterize(&doc, 420, 220, 1.0);
+    let img = effectwaraq_svg::rasterize(&doc, 420, 220, 1.0);
     assert!(img.get(70, 160)[2] > 0.99, "{:?}", img.get(70, 160));
     let viewer = parse(&bytes).unwrap();
     assert_eq!((viewer.width, viewer.height), (220.0, 420.0));
@@ -503,12 +503,12 @@ pub(crate) fn page_pdf(content: &str, resources: &str, extra: Objs) -> Vec<u8> {
     pdf(&objs, 1)
 }
 
-pub(crate) fn render(doc: &Doc) -> effectcraft_raster::Image {
+pub(crate) fn render(doc: &Doc) -> effectwaraq_raster::Image {
     let (w, h) = doc.pixel_size();
-    effectcraft_svg::rasterize(doc, w, h, 1.0)
+    effectwaraq_svg::rasterize(doc, w, h, 1.0)
 }
 
-pub(crate) fn coverage(img: &effectcraft_raster::Image, x0: i64, y0: i64, x1: i64, y1: i64) -> f32 {
+pub(crate) fn coverage(img: &effectwaraq_raster::Image, x0: i64, y0: i64, x1: i64, y1: i64) -> f32 {
     let mut s = 0.0;
     for y in y0..y1 {
         for x in x0..x1 {
@@ -519,7 +519,7 @@ pub(crate) fn coverage(img: &effectcraft_raster::Image, x0: i64, y0: i64, x1: i6
 }
 
 pub(crate) fn shape_names(doc: &Doc) -> Vec<String> {
-    fn walk(g: &effectcraft_svg::Group, out: &mut Vec<String>) {
+    fn walk(g: &effectwaraq_svg::Group, out: &mut Vec<String>) {
         for c in &g.children {
             match c {
                 // Marked text from the shared PostScript adapter is a logical text object whose
@@ -633,7 +633,7 @@ fn text_with_a_type3_font() {
 #[test]
 fn text_with_standard_fonts_embedded_truetype_and_cid_fonts() {
     use skrifa::MetadataProvider;
-    let inter = effectcraft_text::fonts::INTER_REGULAR.to_vec();
+    let inter = effectwaraq_text::fonts::INTER_REGULAR.to_vec();
     // Not embedded: Helvetica drawn with the bundled sans serif.
     let std14 = page_pdf("BT /F1 60 Tf 10 30 Td (Hi) Tj ET", "/Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> >>", vec![]);
     let doc = parse(&std14).unwrap();
@@ -816,8 +816,8 @@ fn tiling_patterns_coloured_and_uncoloured() {
 /// the render tree stays within the group depth limit that counts all of them.
 #[test]
 fn a_pattern_cell_counts_the_groups_it_is_nested_in() {
-    fn depth(g: &effectcraft_svg::Group) -> usize {
-        1 + g.children.iter().filter_map(|c| if let effectcraft_svg::Node::Group(g) = c { Some(depth(g)) } else { None }).max().unwrap_or(0)
+    fn depth(g: &effectwaraq_svg::Group) -> usize {
+        1 + g.children.iter().filter_map(|c| if let effectwaraq_svg::Node::Group(g) = c { Some(depth(g)) } else { None }).max().unwrap_or(0)
     }
     let clips = "0 0 200 100 re W n ".repeat(250);
     let cell = format!("{} 1 0 0 rg 0 0 10 10 re f", "0 0 20 20 re W n ".repeat(250)).into_bytes();
@@ -1261,8 +1261,8 @@ fn retained_layers_keep_strokes_clips_and_empty_layers() {
         let full = layer_doc(&doc, i);
         let (cropped, offset) = layer_doc_with_sizes(&doc, i, true);
         let (w, h) = cropped.pixel_size();
-        let image = effectcraft_svg::rasterize(&cropped, w, h, 1.0);
-        let original = effectcraft_svg::rasterize(&full, 200, 100, 1.0);
+        let image = effectwaraq_svg::rasterize(&cropped, w, h, 1.0);
+        let original = effectwaraq_svg::rasterize(&full, 200, 100, 1.0);
         for y in 0..100 {
             for x in 0..200 {
                 let a = image.get(x - offset[0] as i64, y - offset[1] as i64);
@@ -1277,7 +1277,7 @@ fn retained_layers_keep_strokes_clips_and_empty_layers() {
 
 #[test]
 fn retained_layers_measure_transformed_artwork_without_rasterizing() {
-    let doc = effectcraft_svg::parse(br#"<svg width="120" height="80"><g transform="translate(60,0)"><rect x="10" y="20" width="30" height="10" transform="rotate(90)"/></g><path d="M 10 20 L 30 20" fill="none" stroke="red" stroke-width="4" stroke-linecap="square"/></svg>"#).unwrap();
+    let doc = effectwaraq_svg::parse(br#"<svg width="120" height="80"><g transform="translate(60,0)"><rect x="10" y="20" width="30" height="10" transform="rotate(90)"/></g><path d="M 10 20 L 30 20" fill="none" stroke="red" stroke-width="4" stroke-linecap="square"/></svg>"#).unwrap();
     let (rotated, offset) = layer_doc_with_sizes(&doc, 0, true);
     assert_eq!(offset, [30.0, 10.0]);
     assert_eq!(rotated.pixel_size(), (10, 30));
@@ -1288,7 +1288,7 @@ fn retained_layers_measure_transformed_artwork_without_rasterizing() {
 
 #[test]
 fn retained_layers_preserve_artwork_beyond_the_bounds_depth_limit() {
-    let mut doc = effectcraft_svg::parse(br#"<svg width="120" height="80"><rect x="20" y="15" width="30" height="20"/></svg>"#).unwrap();
+    let mut doc = effectwaraq_svg::parse(br#"<svg width="120" height="80"><rect x="20" y="15" width="30" height="20"/></svg>"#).unwrap();
     for _ in 0..300 {
         let mut group = Group::new("nested");
         group.children = std::mem::take(&mut doc.root.children);
@@ -1377,7 +1377,7 @@ fn actual_text_named_properties_and_fallback_weights() {
     let data =
         page_pdf("/Span /P BDC 1 0 0 rg 10 10 20 20 re f EMC", "/Properties << /P 10 0 R >>", vec![(10, "<< /ActualText (Logical text) >>".into(), None)]);
     assert_eq!(shape_names(&parse(&data).unwrap()), vec!["Text: Logical text"]);
-    use effectcraft_text::fonts::{INTER_BOLD, INTER_SEMIBOLD};
+    use effectwaraq_text::fonts::{INTER_BOLD, INTER_SEMIBOLD};
     for name in [b"Inter-Semibold".as_slice(), b"Inter-Demi"] {
         assert_eq!(eps_fallback_font(name), Some(INTER_SEMIBOLD));
     }
@@ -1418,7 +1418,7 @@ fn actual_text_does_not_change_graphics_state_or_compositing() {
 #[test]
 fn logical_text_cannot_extend_finished_node_depth_limit() {
     use crate::build::Builder;
-    use effectcraft_svg::Group;
+    use effectwaraq_svg::Group;
     let mut b = Builder::new();
     assert!(b.begin_text("label"));
     assert!(!b.nested(0).has_room(254));

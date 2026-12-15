@@ -3,7 +3,7 @@
 The desktop app exposes a control channel for agents, tests and the MCP bridge:
 
 ```sh
-effectcraft --control 9877        # or EFFECTCRAFT_CONTROL_PORT=9877
+effectwaraq --control 9877        # or EFFECTWARAQ_CONTROL_PORT=9877
 ```
 
 The port must be a number from 1 to 65535, and `--control` overrides the variable. A bad port or an
@@ -45,17 +45,17 @@ so every connection must prove it holds the launch's token before anything it se
 
 - **The token.** Each launch with a control port makes a random 256-bit token (64 hexadecimal
   characters) and keeps it in `control/<port>.token` in the settings folder: `%APPDATA%\EffectWaraq`
-  on Windows, `~/Library/Application Support/EffectWaraq` on macOS and `~/.config/effectcraft` on
-  Linux. `EFFECTCRAFT_CONFIG_DIR` or portable mode moves the settings folder, and
-  `EFFECTCRAFT_CONTROL_DIR` moves just the `control` folder.
+  on Windows, `~/Library/Application Support/EffectWaraq` on macOS and `~/.config/effectwaraq` on
+  Linux. `EFFECTWARAQ_CONFIG_DIR` or portable mode moves the settings folder, and
+  `EFFECTWARAQ_CONTROL_DIR` moves just the `control` folder.
   - The file is readable only by you. On macOS and Linux the folder is `0700` and the file `0600`.
     On Windows the file's inherited permissions are replaced by one entry for you before the token
     goes in.
   - It replaces an earlier launch's file, and it is removed when the app ends.
   - `<port>.pid` beside it names the process that wrote it.
   - The token is never printed. These are the token files the other apps' control channels use
-    (`craft_control::auth`).
-- **Setting the token.** `EFFECTCRAFT_CONTROL_TOKEN` sets the token for both the app and its
+    (`waraq_control::auth`).
+- **Setting the token.** `EFFECTWARAQ_CONTROL_TOKEN` sets the token for both the app and its
   clients, for test harnesses and for sandboxes whose settings folder the client can't see. It must
   be 64 hexadecimal characters. The app still writes the file when it can.
 - **When there's no file.** If the app can't write the file and the variable isn't set, no client
@@ -87,7 +87,7 @@ an old token, it names the file and whether the app that wrote it has exited.
 Quick test (macOS / Linux, default settings folder):
 
 ```sh
-TOKEN=$(cat ~/.config/effectcraft/control/9877.token)   # macOS: ~/Library/Application\ Support/EffectWaraq/control/
+TOKEN=$(cat ~/.config/effectwaraq/control/9877.token)   # macOS: ~/Library/Application\ Support/EffectWaraq/control/
 printf '{"id":"a","method":"auth","params":{"token":"%s"}}\n{"id":1,"method":"engine.execute","params":{"command":"comp.new","params":{"name":"A"}}}\n' "$TOKEN" | nc 127.0.0.1 9877
 ```
 
@@ -98,7 +98,7 @@ agents ([agents.md](agents.md#agents-in-the-open-window)), on a port of its own 
 of Settings › AI Agents. It speaks the same methods with these differences:
 
 - **Authentication.** Each connection signs in first with the challenge handshake of the
-  shared control server (`craft_automation::server`): `auth.challenge {clientNonce}` is answered with
+  shared control server (`waraq_automation::server`): `auth.challenge {clientNonce}` is answered with
   `{serverNonce, serverProof}`, and the client checks the proof before it sends
   `auth {proof}`. Both proofs are HMACs of the token in `agent-control.token`, named by
   `agent-connection.json` in the settings folder. Nothing else is answered before then.
@@ -299,14 +299,14 @@ including outside the layer's `[in, out)` range. Timing metadata carries outside
 `prop.get.time` is comp seconds. For these commands, `path` or `prop` identifies a property, not a group.
 Set a layer's offset with `layer.timing {layer, start}` (comp seconds).
 
-Panels dock in craft-ui's shared docking (`craft_ui::docking`): split frames, tab groups,
+Panels dock in waraq-ui's shared docking (`waraq_ui::docking`): split frames, tab groups,
 stacked panels and floating windows. Every change, by pointer, menu or command, is one
 transaction that checks the whole result; an invalid one returns an error and leaves the layout
 unchanged. No move or float may leave the docked area empty; closing its last panel is allowed.
 Panels name themselves by id (`"EffectControls"`), by title (`"Effect Controls"`) where a command
 takes a name, or as `{"Viewer":42}` and `{"ScriptPanel":77}` for viewers and ScriptUI panels.
 
-- `window.dockAction {action}` applies one craft-ui `Action` in its JSON form. For example,
+- `window.dockAction {action}` applies one waraq-ui `Action` in its JSON form. For example,
   `{"action":{"ResizeSplit":{"path":[],"size":{"FixedFirst":360}}}}` resizes the root split
   (path entries are `false` for the first child and `true` for the second), and
   `{"action":{"MoveFloating":{"panel":"Info","rect":[45,65,420,320]}}}` moves and resizes the
@@ -338,7 +338,7 @@ takes a name, or as `{"Viewer":42}` and `{"ScriptPanel":77}` for viewers and Scr
   docked panel floats first. `window` false docks it again, as a tab of the first docked group;
   without `window` it toggles.
 
-On desktop every floating window is an OS window of its own (craft-ui's `native-windows`), which
+On desktop every floating window is an OS window of its own (waraq-ui's `native-windows`), which
 can go on another monitor; on Wayland, on the web and where egui embeds viewports, floating
 windows stay in the main window. Keys pressed in a floating window that none of its widgets uses
 run the main window's shortcuts, and files dropped on one import as on the main window. While a
@@ -352,7 +352,7 @@ for floating window `n`, `dock.gutter.<path>` for split dividers (`a`/`b` per sp
 column's inner edge. The other parts (a tab's close button, "Close <tab>", and the tab
 overflow button, "More tabs") are found by their accessible names.
 
-Saved workspaces (`workspaces.json`, version 2) hold craft-ui `Workspace`s: the layout, the
+Saved workspaces (`workspaces.json`, version 2) hold waraq-ui `Workspace`s: the layout, the
 closed panels with where each goes back, the lock, and each floating window's desktop place. A
 version 1 file (EffectWaraq 0.10 and earlier) and the older unversioned record of
 named workspaces load with every panel in place: the current layout, the named workspaces,

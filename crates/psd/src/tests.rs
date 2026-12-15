@@ -423,9 +423,9 @@ fn written_32_bit_documents_decode() {
 fn deep_layers_go_in_their_global_block() {
     for (depth, key) in [(16, b"Lr16"), (32, b"Lr32")] {
         let bytes = write(&doc_with_layers(depth, ColorMode::Rgb, true));
-        let file = craft_psd::PsdFile::from_bytes(&bytes).expect("parse");
+        let file = waraq_psd::PsdFile::from_bytes(&bytes).expect("parse");
         assert!(
-            matches!(file.layer_info_placement, craft_psd::LayerInfoPlacement::GlobalBlock { key: k, .. } if &k == key),
+            matches!(file.layer_info_placement, waraq_psd::LayerInfoPlacement::GlobalBlock { key: k, .. } if &k == key),
             "{depth}-bit: {:?}",
             file.layer_info_placement
         );

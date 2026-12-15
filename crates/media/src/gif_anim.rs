@@ -5,8 +5,8 @@
 //! delays), so uneven timing is kept exactly; [`Anim::frame_at`] looks the frame up by time.
 //! Animated WebP ([`crate::webp_anim`]) shares [`Anim`] and this decode path.
 
-use effectcraft_project::{AlphaMode, Footage, FootageKind};
-use effectcraft_time::{FrameRate, Tick};
+use effectwaraq_project::{AlphaMode, Footage, FootageKind};
+use effectwaraq_time::{FrameRate, Tick};
 use image::DynamicImage;
 
 use crate::{MediaError, Result};
@@ -47,7 +47,7 @@ pub(crate) fn gcd(a: u32, b: u32) -> u32 {
 /// Describe an animated GIF as a movie. `None` for a GIF with fewer than two frames (a still) or
 /// one whose headers can't be read. A damaged tail keeps the frames before it.
 pub(crate) fn probe(path: &str, bytes: &[u8]) -> Option<Footage> {
-    let info = craft_gif::scan(bytes, MAX_FRAMES)?;
+    let info = waraq_gif::scan(bytes, MAX_FRAMES)?;
     let (width, height) = (u32::from(info.width), u32::from(info.height));
     let delays: Vec<u32> = info.frames.iter().map(|f| delay_cs(u32::from(f.delay_cs))).collect();
     if delays.len() < 2 || width == 0 || height == 0 {
@@ -96,27 +96,27 @@ impl Anim {
                 return Err(MediaError::Unsupported(format!("GIF canvas of {w}×{h} is too large to hold in memory")));
             }
         }
-        let mut limits = craft_gif::frames::FrameLimits::default();
+        let mut limits = waraq_gif::frames::FrameLimits::default();
         limits.max_frames = DECODE_FRAMES;
         limits.max_bytes = MAX_BYTES as u64;
         limits.max_canvas_bytes = MAX_BYTES as u64;
         limits.max_decode_bytes = Some(MAX_BYTES as u64);
-        let decoded = craft_gif::frames::read_frames(bytes, &limits).map_err(|e| match e {
-            craft_gif::frames::FrameError::Malformed(m) => MediaError::Decode(format!("GIF: {m}")),
-            craft_gif::frames::FrameError::LimitExceeded(m)
+        let decoded = waraq_gif::frames::read_frames(bytes, &limits).map_err(|e| match e {
+            waraq_gif::frames::FrameError::Malformed(m) => MediaError::Decode(format!("GIF: {m}")),
+            waraq_gif::frames::FrameError::LimitExceeded(m)
                 if m.contains("cannot hold") || m.contains("decode-allocation limit") || m.to_ascii_lowercase().contains("memory limit") =>
             {
                 MediaError::Unsupported("GIF is too large to hold in memory".into())
             }
-            craft_gif::frames::FrameError::LimitExceeded(m) if m.contains("canvas is over") => {
+            waraq_gif::frames::FrameError::LimitExceeded(m) if m.contains("canvas is over") => {
                 MediaError::Unsupported("GIF canvas is too large to hold in memory".into())
             }
-            craft_gif::frames::FrameError::LimitExceeded(m) => MediaError::Unsupported(format!("GIF: {m}")),
+            waraq_gif::frames::FrameError::LimitExceeded(m) => MediaError::Unsupported(format!("GIF: {m}")),
         })?;
-        if matches!(&decoded.stop, craft_gif::frames::Stop::ByteLimit | craft_gif::frames::Stop::FrameLimit) {
+        if matches!(&decoded.stop, waraq_gif::frames::Stop::ByteLimit | waraq_gif::frames::Stop::FrameLimit) {
             return Err(MediaError::Unsupported("GIF is too large to hold in memory".into()));
         }
-        if let craft_gif::frames::Stop::Damaged(ref e) = decoded.stop {
+        if let waraq_gif::frames::Stop::Damaged(ref e) = decoded.stop {
             log::warn!("media: GIF stops after {} frames: {e}", decoded.frames.len());
         }
         let mut frames = Vec::with_capacity(decoded.frames.len());
@@ -151,8 +151,8 @@ impl Anim {
 mod tests {
     use std::io::Cursor;
 
-    use effectcraft_project::{Footage, FootageKind};
-    use effectcraft_time::{FrameRate, Tick};
+    use effectwaraq_project::{Footage, FootageKind};
+    use effectwaraq_time::{FrameRate, Tick};
     use image::AnimationDecoder;
 
     use super::MAX_FRAMES;
@@ -233,7 +233,7 @@ mod tests {
                 encoder.write_frame(&frame).unwrap();
             }
         }
-        let offset = craft_gif::scan(&bytes, 1).unwrap().frames[0].offset;
+        let offset = waraq_gif::scan(&bytes, 1).unwrap().frames[0].offset;
         // A text grid consumes the first Graphic Control Extension. The first
         // image then uses the app's default display delay of 100 ms.
         let text = [0x21, 0x01, 12, 0, 0, 0, 0, 2, 0, 2, 0, 1, 1, 1, 0, 1, b'X', 0];
@@ -342,7 +342,7 @@ mod tests {
     #[test]
     fn a_damaged_gif_tail_keeps_frames_already_decoded() {
         let mut bytes = gif(&[(RED, 5), (GREEN, 5), (BLUE, 5)]);
-        let info = craft_gif::scan(&bytes, MAX_FRAMES).unwrap();
+        let info = waraq_gif::scan(&bytes, MAX_FRAMES).unwrap();
         assert_eq!(info.frames.len(), 3);
         bytes.truncate(info.frames[1].offset);
 

@@ -3,7 +3,7 @@
 //!
 //! `Session` keeps the open project in an `Arc<Project>` in memory; only `file.open` / `file.revert`
 //! read the file. The desktop app has no watcher on the project itself (the footage and LUT
-//! watchers watch their own files), so an edit made by `effectcraft-cli` or an agent was invisible
+//! watchers watch their own files), so an edit made by `effectwaraq-cli` or an agent was invisible
 //! until the window was reopened. [`Watcher`] stamps the project path on a worker thread and
 //! wakes the interface once a change has stayed stable long enough to be a complete write.
 //! It never reads or parses the project; the interface calls `file.revert`, which reuses the

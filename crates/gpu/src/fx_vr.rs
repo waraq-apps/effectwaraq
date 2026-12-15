@@ -12,8 +12,8 @@
 //! VR Color Gradients' inverse-distance weights are normalised by the nearest point (the same
 //! ratios without f32 overflow). VR De-Noise reuses the noise family's guided filter and median.
 
-use effectcraft_effects::EffectCtx;
-use effectcraft_raster::hash_noise;
+use effectwaraq_effects::EffectCtx;
+use effectwaraq_raster::hash_noise;
 
 use crate::context::{Enc, GpuImage, Params};
 use crate::effects::{GBuf, op};
@@ -39,7 +39,7 @@ pub(crate) const IDS: &[&str] = &[
 
 /// Run effect `id` (one of [`IDS`]); `None` = this parameter combination runs on the CPU.
 pub(crate) fn apply(e: &mut Enc, id: &str, ctx: &EffectCtx, b: GBuf) -> Option<GBuf> {
-    if effectcraft_effects::vr_cpu_only(id, ctx.params) {
+    if effectwaraq_effects::vr_cpu_only(id, ctx.params) {
         return None;
     }
     if b.img.width == 0 || b.img.height == 0 {
@@ -80,7 +80,7 @@ fn layout(ctx: &EffectCtx) -> u32 {
 
 /// vr::per_eye: run `f` on each eye's own image and reassemble.
 fn per_eye(e: &mut Enc, img: &GpuImage, layout: u32, mut f: impl FnMut(&mut Enc, &GpuImage, usize) -> Option<GpuImage>) -> Option<GpuImage> {
-    let rects = effectcraft_effects::vr_eyes(img.width, img.height, layout);
+    let rects = effectwaraq_effects::vr_eyes(img.width, img.height, layout);
     if rects.len() == 1 {
         return f(e, img, 0);
     }
@@ -97,7 +97,7 @@ fn per_eye(e: &mut Enc, img: &GpuImage, layout: u32, mut f: impl FnMut(&mut Enc,
 }
 
 fn rot(ctx: &EffectCtx, t: &str, p: &str, r: &str) -> [[f32; 3]; 3] {
-    effectcraft_effects::vr_rotation(ctx.params.f(t), ctx.params.f(p), ctx.params.f(r)).map(|r| r.map(|v| v as f32))
+    effectwaraq_effects::vr_rotation(ctx.params.f(t), ctx.params.f(p), ctx.params.f(r)).map(|r| r.map(|v| v as f32))
 }
 
 fn put_matrix(p: &mut Params, at: usize, m: &[[f32; 3]; 3]) {
@@ -156,7 +156,7 @@ fn sphere_blur(e: &mut Enc, img: &GpuImage, sigma: f64) -> GpuImage {
         return img.clone();
     }
     let (w, h) = (img.width as usize, img.height as usize);
-    let radii = effectcraft_effects::util::box_radii(sigma, 3);
+    let radii = effectwaraq_effects::util::box_radii(sigma, 3);
     let mut cur = img.clone();
     for &r in &radii {
         let rows: Vec<f32> = (0..h)
@@ -292,7 +292,7 @@ fn denoise(e: &mut Enc, ctx: &EffectCtx, b: &GBuf) -> Option<GpuImage> {
 
 /// BLEND_OPTS → (none, blend mode id).
 fn blend(i: u32) -> (u32, u32) {
-    use effectcraft_color::BlendMode::*;
+    use effectwaraq_color::BlendMode::*;
     let m = match i {
         0 => return (1, 0),
         2 => Add,
@@ -310,7 +310,7 @@ fn chromatic(e: &mut Enc, ctx: &EffectCtx, img: &GpuImage) -> Option<GpuImage> {
     if k.iter().all(|v| *v == 0.0) {
         return Some(img.clone());
     }
-    let r = effectcraft_effects::vr_rotation(pr.f("centerTilt"), pr.f("centerPan"), 0.0);
+    let r = effectwaraq_effects::vr_rotation(pr.f("centerTilt"), pr.f("centerPan"), 0.0);
     let c = [r[0][2], r[1][2], r[2][2]].map(|v| v as f32);
     let mut p = op(0);
     p.u[0][1] = pr.b("falloffInvert") as u32;
@@ -334,7 +334,7 @@ fn gradients(e: &mut Enc, ctx: &EffectCtx, img: &GpuImage) -> Option<GpuImage> {
             continue;
         }
         let pt = pr.v2(&format!("point{i}"));
-        let dir = effectcraft_effects::vr_equi_dir(pt[0], pt[1], lw, lh);
+        let dir = effectwaraq_effects::vr_equi_dir(pt[0], pt[1], lw, lh);
         let c = pr.color(&format!("color{i}"));
         d.extend([dir[0] as f32, dir[1] as f32, dir[2] as f32, c[0], c[1], c[2]]);
     }
@@ -392,7 +392,7 @@ fn glitch(e: &mut Enc, ctx: &EffectCtx, img: &GpuImage) -> Option<GpuImage> {
     let base = if rate > 0.0 { ctx.time * rate } else { 0.0 } + evo;
     let slot = base.floor() as i64 as u32;
     let frac = base - base.floor();
-    let tr = effectcraft_effects::vr_rotation(g("target/tilt", 0.0), g("target/pan", 0.0), 0.0);
+    let tr = effectwaraq_effects::vr_rotation(g("target/tilt", 0.0), g("target/pan", 0.0), 0.0);
     let target = [tr[0][2], tr[1][2], tr[2][2]].map(|v| v as f32);
     let radius = g("target/radius", 0.0).to_radians() as f32;
     let feather = g("target/feather", 0.0).to_radians() as f32;

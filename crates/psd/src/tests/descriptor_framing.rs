@@ -9,7 +9,7 @@ fn check(block: ([u8; 4], Vec<u8>), key: [u8; 4], expected: Vec<u8>) {
     let mut doc = WDoc::new(1, 1);
     doc.layers = vec![WLayer::empty("framing", vec![block])];
     let bytes = write(&doc);
-    let file = craft_psd::PsdFile::from_bytes(&bytes).unwrap();
+    let file = waraq_psd::PsdFile::from_bytes(&bytes).unwrap();
     assert_eq!(file.layer_info.as_ref().unwrap().layers[0].block(&key).unwrap().data, expected);
 }
 #[test]
@@ -95,8 +95,8 @@ fn type_layer_framing_keeps_raw_origin_and_distinct_text_policies() {
     let raw_end = raw_start + raw_len;
     // EngineData is opaque to the framing helper; independently assert its original text,
     // including LF rather than the Txt field's CR replacement. This is not an EngineData golden.
-    let engine = craft_psd::engine_data::parse(&block.1[raw_start..raw_end]).unwrap();
-    assert_eq!(engine.path(&["EngineDict", "Editor", "Text"]).and_then(craft_psd::engine_data::Value::as_str), Some("A\r\nB\n\u{1f600}\r"));
+    let engine = waraq_psd::engine_data::parse(&block.1[raw_start..raw_end]).unwrap();
+    assert_eq!(engine.path(&["EngineDict", "Editor", "Text"]).and_then(waraq_psd::engine_data::Value::as_str), Some("A\r\nB\n\u{1f600}\r"));
     assert_eq!(
         &block.1[raw_end..],
         &hex("00 01 00 00 00 10

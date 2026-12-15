@@ -1,6 +1,6 @@
 //! Project panel item edits: move into folders, rename, label, comment, with undo.
 
-use effectcraft_project::{ItemId, LayerId};
+use effectwaraq_project::{ItemId, LayerId};
 use serde_json::json;
 
 use crate::Session;
@@ -123,7 +123,7 @@ fn delete_and_duplicate_items() {
 #[test]
 fn new_layers_take_their_items_label() {
     use crate::color::Label;
-    use effectcraft_project::{Footage, FootageKind, ItemKind};
+    use effectwaraq_project::{Footage, FootageKind, ItemKind};
     let mut s = Session::default();
     let inner = s.execute("comp.new", json!({"name": "Inner", "width": 64, "height": 64, "duration": 1})).unwrap()["comp"].as_u64().unwrap();
     s.execute("comp.new", json!({"name": "Main", "width": 64, "height": 64, "duration": 1})).unwrap();
@@ -177,13 +177,13 @@ struct NestedShapeMove {
     root_contents: u64,
     group: u64,
     nested_contents: u64,
-    trim: effectcraft_project::PropGroup,
+    trim: effectwaraq_project::PropGroup,
 }
 
 fn nested_shape_move_fixture(trim_inside: bool) -> NestedShapeMove {
-    use effectcraft_keyframe::{Keyframe, Value};
-    use effectcraft_project::build::{self, Ids};
-    use effectcraft_time::Tick;
+    use effectwaraq_keyframe::{Keyframe, Value};
+    use effectwaraq_project::build::{self, Ids};
+    use effectwaraq_time::Tick;
     let mut session = Session::default();
     session.execute("comp.new", json!({"name": "Nested Trim", "width": 64, "height": 64, "duration": 2, "frameRate": 30})).unwrap();
     let layer = LayerId(session.execute("layer.newShape", json!({})).unwrap()["layer"].as_u64().unwrap());
@@ -214,7 +214,7 @@ fn nested_shape_move_fixture(trim_inside: bool) -> NestedShapeMove {
 }
 
 fn nested_move_lottie_shapes(f: &NestedShapeMove) -> serde_json::Value {
-    effectcraft_lottie::export_comp(&f.session.project, f.session.active_comp_id().unwrap(), &Default::default(), &|_| None).unwrap().json["layers"][0]
+    effectwaraq_lottie::export_comp(&f.session.project, f.session.active_comp_id().unwrap(), &Default::default(), &|_| None).unwrap().json["layers"][0]
         ["shapes"]
         .clone()
 }
@@ -390,15 +390,15 @@ fn used_in_counts_layers_across_comps() {
 /// #4097: stored and animated layer pickers follow their targets into the copied comp.
 #[test]
 fn duplicated_comp_keeps_its_layer_property_targets() {
-    use effectcraft_keyframe::{Keyframe, Value};
-    use effectcraft_time::Tick;
+    use effectwaraq_keyframe::{Keyframe, Value};
+    use effectwaraq_time::Tick;
     let mut s = Session::default();
     s.execute("comp.new", json!({"name": "Rig", "width": 64, "height": 64, "duration": 2})).unwrap();
     let original = s.active_comp_id().unwrap();
     let target = s.execute("layer.newNull", json!({"name": "Target"})).unwrap()["layer"].as_u64().unwrap();
     let holder = s.execute("layer.newNull", json!({"name": "Holder"})).unwrap()["layer"].as_u64().unwrap();
     s.execute("effect.apply", json!({"layers": [holder], "effect": "Set Matte"})).unwrap();
-    for stored in [Value::Layer(Some(target)), Value::Layer(Some(effectcraft_project::NO_LAYER)), Value::Layer(None)] {
+    for stored in [Value::Layer(Some(target)), Value::Layer(Some(effectwaraq_project::NO_LAYER)), Value::Layer(None)] {
         let mut configured = 0;
         std::sync::Arc::make_mut(&mut s.project).comp_mut(original).unwrap().layer_mut(LayerId(holder)).unwrap().props.walk_mut(&mut |p| {
             if matches!(p.value, Value::Layer(_)) {
@@ -406,7 +406,7 @@ fn duplicated_comp_keeps_its_layer_property_targets() {
                 p.keys = vec![
                     Keyframe::new(Tick::ZERO, Value::Layer(Some(target))),
                     Keyframe::new(Tick::from_seconds_f64(1.0), Value::Layer(None)),
-                    Keyframe::new(Tick::from_seconds_f64(1.5), Value::Layer(Some(effectcraft_project::NO_LAYER))),
+                    Keyframe::new(Tick::from_seconds_f64(1.5), Value::Layer(Some(effectwaraq_project::NO_LAYER))),
                 ];
                 configured += 1;
             }
@@ -424,7 +424,7 @@ fn duplicated_comp_keeps_its_layer_property_targets() {
                 assert_eq!(p.value, if stored == Value::Layer(Some(target)) { Value::Layer(Some(copied_target.0)) } else { stored.clone() });
                 assert_eq!(p.keys[0].value, Value::Layer(Some(copied_target.0)));
                 assert_eq!(p.keys[1].value, Value::Layer(None));
-                assert_eq!(p.keys[2].value, Value::Layer(Some(effectcraft_project::NO_LAYER)));
+                assert_eq!(p.keys[2].value, Value::Layer(Some(effectwaraq_project::NO_LAYER)));
                 checked += 1;
             }
         });

@@ -6,7 +6,7 @@
 use serde_json::json;
 
 use super::{comp_named, ok, session};
-use effectcraft_engine::keyframe::{Justify, Value as KV};
+use effectwaraq_engine::keyframe::{Justify, Value as KV};
 
 #[test]
 fn the_numbers_are_after_effects() {

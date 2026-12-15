@@ -1,9 +1,9 @@
 //! The native (macOS) menu bar as a plain, serializable spec. The desktop app turns it into an
-//! `NSMenu` with `muda` (`apps/effectcraft/src/native_menu.rs`); everything that decides *what*
+//! `NSMenu` with `muda` (`apps/effectwaraq/src/native_menu.rs`); everything that decides *what*
 //! the menu contains lives here, so it is tested without creating real menus and builds for the
 //! web (where the in-window menu bar is used).
 //!
-//! The spec mirrors the engine's After Effects menu tree ([`effectcraft_engine::menus`]):
+//! The spec mirrors the engine's After Effects menu tree ([`effectwaraq_engine::menus`]):
 //! submenus, separators, labels (Undo/Redo and label names are live), check marks, enabled
 //! state, and the active shortcut preset's keys as accelerators. File ▸ Open Recent lists the
 //! recent projects. The application menu's Hide / Hide Others / Show All are macOS'
@@ -18,8 +18,8 @@ use std::hash::{Hash, Hasher};
 use serde::Serialize;
 use serde_json::{Value, json};
 
-use crate::EffectcraftApp;
-use effectcraft_engine::menus::{MenuNode, menu_bar};
+use crate::EffectwaraqApp;
+use effectwaraq_engine::menus::{MenuNode, menu_bar};
 
 /// What macOS performs itself (no command dispatch).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize)]
@@ -136,8 +136,8 @@ impl NativeMenu {
 /// takes ([`edits_text`]) enabled while one has the keyboard ([`text_field_window`]). Paste
 /// otherwise follows the project clipboard and would be greyed out with nothing copied there,
 /// while the field can paste.
-pub fn build_now(app: &EffectcraftApp, ctx: &egui::Context) -> NativeMenu {
-    fn enable(app: &EffectcraftApp, nodes: &mut [NativeNode]) {
+pub fn build_now(app: &EffectwaraqApp, ctx: &egui::Context) -> NativeMenu {
+    fn enable(app: &EffectwaraqApp, nodes: &mut [NativeNode]) {
         for node in nodes {
             match node {
                 NativeNode::Item(item) if edits_text(&item.command) => {
@@ -192,9 +192,9 @@ pub fn build_now(app: &EffectcraftApp, ctx: &egui::Context) -> NativeMenu {
 }
 
 /// Build the native menu spec for the app's current state.
-pub fn build(app: &EffectcraftApp) -> NativeMenu {
+pub fn build(app: &EffectwaraqApp) -> NativeMenu {
     /// Append the native nodes of `nodes` to `out`; item ids start with `path`.
-    fn rec(app: &EffectcraftApp, nodes: &[MenuNode], path: &str, out: &mut Vec<NativeNode>) {
+    fn rec(app: &EffectwaraqApp, nodes: &[MenuNode], path: &str, out: &mut Vec<NativeNode>) {
         let mut services_added = false;
         for (i, n) in nodes.iter().enumerate() {
             let id = format!("{path}.{i}");
@@ -204,7 +204,7 @@ pub fn build(app: &EffectcraftApp) -> NativeMenu {
                     // Recent projects / footage / presets, undo history, shortcut slots, viewers,
                     // saved workspaces.
                     let saved = app.saved_workspace_names();
-                    let (nodes, empty) = effectcraft_engine::menus::dynamic_nodes(&app.session, name, &crate::menus::dyn_ctx(&app.ui.workspace, &saved));
+                    let (nodes, empty) = effectwaraq_engine::menus::dynamic_nodes(&app.session, name, &crate::menus::dyn_ctx(&app.ui.workspace, &saved));
                     if nodes.is_empty()
                         && let Some(e) = empty
                     {
@@ -247,7 +247,7 @@ pub fn build(app: &EffectcraftApp) -> NativeMenu {
                         crate::i18n::submenu(
                             app,
                             label,
-                            effectcraft_engine::menus::submenu_label(&app.session, label, &crate::menus::dyn_ctx(&app.ui.workspace, &[])),
+                            effectwaraq_engine::menus::submenu_label(&app.session, label, &crate::menus::dyn_ctx(&app.ui.workspace, &[])),
                         )
                     });
                     out.push(NativeNode::Submenu { label: shown, children: kids });
@@ -376,7 +376,7 @@ pub fn accelerator(shortcut: &str) -> Option<String> {
 
 /// Cheap per-frame fingerprint of everything menu labels, check marks and enabled state depend
 /// on (project revision, selection, history, settings, executed commands, viewer toggles).
-pub fn state_key(app: &EffectcraftApp) -> u64 {
+pub fn state_key(app: &EffectwaraqApp) -> u64 {
     let mut h = std::collections::hash_map::DefaultHasher::new();
     let s = &app.session;
     s.revision.hash(&mut h);
@@ -428,13 +428,13 @@ pub struct MenuSync {
 
 impl MenuSync {
     /// The frame's sync, before its commands run.
-    pub fn before(&mut self, app: &mut EffectcraftApp, update: impl FnOnce(&mut EffectcraftApp)) {
+    pub fn before(&mut self, app: &mut EffectwaraqApp, update: impl FnOnce(&mut EffectwaraqApp)) {
         update(app);
         self.dialogs = app.file_dialogs.count();
     }
 
     /// After the frame's commands: sync again if a file dialog opened or closed meanwhile.
-    pub fn after(&mut self, app: &mut EffectcraftApp, update: impl FnOnce(&mut EffectcraftApp)) {
+    pub fn after(&mut self, app: &mut EffectwaraqApp, update: impl FnOnce(&mut EffectwaraqApp)) {
         if app.file_dialogs.count() != self.dialogs {
             self.before(app, update);
         }
@@ -445,7 +445,7 @@ impl MenuSync {
 /// window, where any widget that holds the keyboard counts (the Viewer's text editor is not an
 /// egui text field) except the Composition viewer itself.
 pub fn text_field_window(ctx: &egui::Context) -> Option<egui::ViewportId> {
-    let host = craft_ui::runtime::windows::WindowHost::of(ctx);
+    let host = waraq_ui::runtime::windows::WindowHost::of(ctx);
     let window = host.key_window();
     let floating = (window != egui::ViewportId::ROOT && host.typing()).then_some(window);
     floating.or_else(|| crate::framework::widget_has_keyboard(ctx).then_some(egui::ViewportId::ROOT))
@@ -484,7 +484,7 @@ fn text_field_event(command: &str) -> Option<Vec<egui::Event>> {
 /// floating panel's OS window gets each command as the key equivalent the platform's menu took
 /// from it (Copy and Cut as egui's copy and cut events, the rest as the key's tap), and the
 /// clipboard text as typed text on Cmd+V.
-fn send_to_text_field(app: &mut EffectcraftApp, ctx: &egui::Context, window: egui::ViewportId, events: Vec<egui::Event>) {
+fn send_to_text_field(app: &mut EffectwaraqApp, ctx: &egui::Context, window: egui::ViewportId, events: Vec<egui::Event>) {
     if window == egui::ViewportId::ROOT {
         for event in events {
             match event {
@@ -499,9 +499,9 @@ fn send_to_text_field(app: &mut EffectcraftApp, ctx: &egui::Context, window: egu
         ctx.request_repaint();
         return;
     }
-    use craft_ui::runtime::windows::{KeyEquivalent, WindowHost};
+    use waraq_ui::runtime::windows::{KeyEquivalent, WindowHost};
     let host = WindowHost::of(ctx);
-    let platform = craft_keymap::egui::platform(ctx);
+    let platform = waraq_keymap::egui::platform(ctx);
     for event in events {
         let equivalent = match event {
             egui::Event::Key { key: egui::Key::V, .. } => {
@@ -510,8 +510,8 @@ fn send_to_text_field(app: &mut EffectcraftApp, ctx: &egui::Context, window: egu
                 }
                 continue;
             }
-            egui::Event::Key { key, modifiers, .. } => match craft_keymap::Key::from_egui(key) {
-                Some(key) => KeyEquivalent::Tap(craft_keymap::Chord::new(craft_keymap::Mods::from_egui(&modifiers, platform), key)),
+            egui::Event::Key { key, modifiers, .. } => match waraq_keymap::Key::from_egui(key) {
+                Some(key) => KeyEquivalent::Tap(waraq_keymap::Chord::new(waraq_keymap::Mods::from_egui(&modifiers, platform), key)),
                 None => continue,
             },
             egui::Event::Copy => KeyEquivalent::Copy,
@@ -525,7 +525,7 @@ fn send_to_text_field(app: &mut EffectcraftApp, ctx: &egui::Context, window: egu
 /// Run a native menu item (by id) the way the in-window menu bar does. While a text field has
 /// the keyboard ([`text_field_window`]), Edit ▸ Cut/Copy/Paste/Select All/Undo/Redo edit the
 /// text instead.
-pub fn activate(app: &mut EffectcraftApp, ctx: &egui::Context, menu: &NativeMenu, id: &str) -> Result<Value, String> {
+pub fn activate(app: &mut EffectwaraqApp, ctx: &egui::Context, menu: &NativeMenu, id: &str) -> Result<Value, String> {
     let item = menu.find(id).ok_or_else(|| format!("no native menu item `{id}`"))?;
     let (command, params) = (item.command.clone(), item.params.clone());
     // The menu bar takes Cmd+D and Cmd+R before the window sees them: while a confirmation that
@@ -560,12 +560,12 @@ pub fn activate(app: &mut EffectcraftApp, ctx: &egui::Context, menu: &NativeMenu
 mod tests {
     use super::*;
 
-    fn app() -> EffectcraftApp {
-        let mut s = effectcraft_engine::Session::default();
+    fn app() -> EffectwaraqApp {
+        let mut s = effectwaraq_engine::Session::default();
         s.execute("file.openDemoProject", json!({})).unwrap();
         // The default is "Match System": pin English so the tests do not follow the machine's locale.
         s.execute("prefs.set", json!({"key": "general.language", "value": "en"})).unwrap();
-        EffectcraftApp::new(s)
+        EffectwaraqApp::new(s)
     }
 
     /// A file dialog opened by the frame's commands syncs the menu a second time (#1986); a
@@ -580,7 +580,7 @@ mod tests {
         let mut sync = MenuSync::default();
         // A fake menu: records the dialog count each update sees.
         let mut updates = Vec::new();
-        let mut frame = |app: &mut EffectcraftApp, command: Option<&str>| {
+        let mut frame = |app: &mut EffectwaraqApp, command: Option<&str>| {
             sync.before(app, |a| updates.push(a.file_dialogs.count()));
             if let Some(id) = command {
                 crate::menus::invoke(app, &ctx, id, json!({})).unwrap();
@@ -613,7 +613,7 @@ mod tests {
         }
         let mut got = vec![];
         commands(&spec.menus, &mut got);
-        let want: Vec<(String, String)> = effectcraft_engine::menus::entries().into_iter().map(|(_, e)| (e.command.clone(), e.params.to_string())).collect();
+        let want: Vec<(String, String)> = effectwaraq_engine::menus::entries().into_iter().map(|(_, e)| (e.command.clone(), e.params.to_string())).collect();
         assert_eq!(got, want, "native menu must mirror the engine tree entry for entry");
         // Top-level menus in order.
         let tops: Vec<&str> = spec
@@ -624,7 +624,7 @@ mod tests {
                 _ => None,
             })
             .collect();
-        assert_eq!(tops, effectcraft_engine::menus::top_level());
+        assert_eq!(tops, effectwaraq_engine::menus::top_level());
         // Ids are unique.
         let ids: std::collections::BTreeSet<&str> = spec.items().iter().map(|i| i.id.as_str()).collect();
         assert_eq!(ids.len(), spec.items().len());
@@ -637,10 +637,10 @@ mod tests {
     #[test]
     fn saved_workspaces_are_in_the_native_workspace_menu() {
         let mut app = app();
-        app.session.config = Some(std::sync::Arc::new(effectcraft_engine::config::MemoryConfig::default()));
+        app.session.config = Some(std::sync::Arc::new(effectwaraq_engine::config::MemoryConfig::default()));
         let ctx = egui::Context::default();
         crate::menus::invoke(&mut app, &ctx, "window.saveWorkspaceAs", json!({"name": "My Layout"})).unwrap();
-        let entry = |app: &EffectcraftApp| build(app).items().into_iter().find(|i| i.label == "My Layout").cloned();
+        let entry = |app: &EffectwaraqApp| build(app).items().into_iter().find(|i| i.label == "My Layout").cloned();
         let it = entry(&app).expect("the saved workspace is listed");
         assert_eq!((it.command.as_str(), &it.params, it.checked), ("window.workspace", &json!({"name": "My Layout"}), Some(true)));
         crate::menus::invoke(&mut app, &ctx, "window.workspace", json!({"name": "Default"})).unwrap();
@@ -652,7 +652,7 @@ mod tests {
         if !cfg!(target_os = "macos") {
             return;
         }
-        let mut app = EffectcraftApp::new(effectcraft_engine::Session::default());
+        let mut app = EffectwaraqApp::new(effectwaraq_engine::Session::default());
         app.session.execute("prefs.set", json!({"key": "general.language", "value": "uk"})).unwrap();
         fn labels(nodes: &[NativeNode], out: &mut Vec<String>) {
             for node in nodes {
@@ -750,7 +750,7 @@ mod tests {
     fn window_menu_checks_the_panels_on_screen() {
         use crate::dock::PanelKind;
         let mut app = app();
-        let checked = |app: &EffectcraftApp, panel: &str| {
+        let checked = |app: &EffectwaraqApp, panel: &str| {
             build(app).items().into_iter().find(|i| i.command == "window.panel" && i.params["panel"] == panel).and_then(|i| i.checked)
         };
         assert_eq!(checked(&app, "timeline"), Some(true));
@@ -798,7 +798,7 @@ mod tests {
     fn a_changed_shortcut_changes_the_state_key() {
         let mut app = app();
         let script = json!({"name": "Rename Layers.jsx"});
-        let b = app.session.shortcuts().find(&effectcraft_engine::shortcuts::binding_key("file.runScript", &script)).cloned().unwrap();
+        let b = app.session.shortcuts().find(&effectwaraq_engine::shortcuts::binding_key("file.runScript", &script)).cloned().unwrap();
         app.session.keymaps.set(&b, &["Cmd+Alt+Shift+F7".to_string()]).unwrap();
         app.session.shortcuts_changed();
         let k0 = state_key(&app);
@@ -816,7 +816,7 @@ mod tests {
         use crate::dock::PanelKind;
         let mut app = app();
         let ctx = egui::Context::default();
-        let choose = |app: &mut EffectcraftApp| {
+        let choose = |app: &mut EffectwaraqApp| {
             let spec = build(app);
             let id = spec.items().into_iter().find(|i| i.command == "window.panel" && i.params["panel"] == "align").unwrap().id.clone();
             activate(app, &ctx, &spec, &id).unwrap();

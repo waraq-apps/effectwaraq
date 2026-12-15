@@ -1,7 +1,7 @@
 //! Paint and Puppet commands: undoable edits, options, rendering through the session.
 
-use effectcraft_render::RenderOpts;
-use effectcraft_time::Tick;
+use effectwaraq_render::RenderOpts;
+use effectwaraq_time::Tick;
 use serde_json::{Value, json};
 
 use crate::Session;
@@ -19,8 +19,8 @@ fn px(s: &Session, t: f64, x: i64, y: i64) -> [f32; 4] {
     s.render(cid, Tick::from_seconds_f64(t), RenderOpts::default()).get(x, y)
 }
 
-fn layer(s: &Session, id: u64) -> effectcraft_project::Layer {
-    s.active_comp().unwrap().layer(effectcraft_project::LayerId(id)).unwrap().clone()
+fn layer(s: &Session, id: u64) -> effectwaraq_project::Layer {
+    s.active_comp().unwrap().layer(effectwaraq_project::LayerId(id)).unwrap().clone()
 }
 
 #[test]
@@ -32,7 +32,7 @@ fn brush_stroke_is_an_undoable_effect() {
     let l = layer(&s, id);
     let g = l.props.find_group(fx).unwrap();
     assert_eq!(g.name, "Paint");
-    assert_eq!(effectcraft_effects::paint::strokes(g).count(), 1);
+    assert_eq!(effectwaraq_effects::paint::strokes(g).count(), 1);
     assert_eq!(g.groups().next().unwrap().name, "Brush 1");
     // Layer (10..90, 30) → comp (60..140, 50).
     assert_eq!(px(&s, 0.0, 100, 50), [1.0, 0.0, 0.0, 1.0]);
@@ -148,7 +148,7 @@ fn paint_options_and_presets() {
 
 fn pin_count(s: &Session, id: u64) -> usize {
     let l = layer(s, id);
-    l.effects().unwrap().groups().map(effectcraft_effects::puppet::pin_count).sum()
+    l.effects().unwrap().groups().map(effectwaraq_effects::puppet::pin_count).sum()
 }
 
 #[test]
@@ -241,7 +241,7 @@ fn a_pin_where_the_deformed_layer_is_empty_creates_nothing() {
     let (cid, t) = (s.active_comp_id().unwrap(), Tick::from_seconds_f64(1.0));
     let before = s.render(cid, t, RenderOpts::default());
     let revision = s.revision;
-    let lid = effectcraft_project::LayerId(id);
+    let lid = effectwaraq_project::LayerId(id);
     // The solid's top, which the pins have carried 40 px down; and well off it.
     for at in [[50, 10], [300, 300]] {
         assert!(!crate::commands::puppet::places_pin(&s, cid, lid, [at[0] as f64, at[1] as f64], t), "{at:?}");
@@ -351,7 +351,7 @@ fn puppet_pin_kinds_and_mesh_options() {
     let l = layer(&s, id);
     let names: Vec<String> = {
         let fx = l.effects().unwrap().groups().next().unwrap();
-        effectcraft_effects::puppet::meshes(fx).flat_map(|m| effectcraft_effects::puppet::pins(m).map(|p| p.name.clone())).collect()
+        effectwaraq_effects::puppet::meshes(fx).flat_map(|m| effectwaraq_effects::puppet::pins(m).map(|p| p.name.clone())).collect()
     };
     assert_eq!(names, ["Puppet Pin 1", "Starch 1", "Puppet Pin 2", "Overlap 1", "Puppet Pin 3"]);
     assert!(s.execute("puppet.movePin", json!({"layer": id, "pin": "Puppet Pin 2", "position": [1, 1]})).is_err(), "bend pins have no position");
@@ -360,7 +360,7 @@ fn puppet_pin_kinds_and_mesh_options() {
     s.execute("puppet.mesh", json!({"layer": id, "density": 80, "expansion": 5})).unwrap();
     let l = layer(&s, id);
     let fx = l.effects().unwrap().groups().next().unwrap();
-    let m = effectcraft_effects::puppet::meshes(fx).next().unwrap();
+    let m = effectwaraq_effects::puppet::meshes(fx).next().unwrap();
     assert_eq!(m.get("density").unwrap().value.as_f64(), 80.0);
     assert_eq!(m.get("expansion").unwrap().value.as_f64(), 5.0);
     // Renders, deterministically.
@@ -381,7 +381,7 @@ fn puppet_pins_select_and_delete_without_touching_the_layer() {
     // A new pin is selected: Delete removes it, and the layer stays.
     assert_eq!(s.execute("edit.clear", json!({})).unwrap(), json!({"removed": 1}));
     assert_eq!(pin_count(&s, id), 2);
-    assert!(s.active_comp().unwrap().layer(effectcraft_project::LayerId(id)).is_some());
+    assert!(s.active_comp().unwrap().layer(effectwaraq_project::LayerId(id)).is_some());
     // Click, Shift-click (toggle) and add by name.
     let sel = |s: &mut Session, q: Value| s.execute("puppet.selectPins", q).unwrap()["pins"].clone();
     assert_eq!(sel(&mut s, json!({"layer": id, "pins": [a, b]})), json!([a, b]));
@@ -469,8 +469,8 @@ fn expr_of(s: &Session, layer: u64, uid: u64) -> String {
     l.props.find(uid).and_then(|p| p.expr.as_ref()).map(|e| e.text.clone()).unwrap_or_default()
 }
 
-fn layer_of(s: &Session, id: u64) -> effectcraft_project::Layer {
-    s.active_comp().unwrap().layer(effectcraft_project::LayerId(id)).unwrap().clone()
+fn layer_of(s: &Session, id: u64) -> effectwaraq_project::Layer {
+    s.active_comp().unwrap().layer(effectwaraq_project::LayerId(id)).unwrap().clone()
 }
 
 #[test]
@@ -538,7 +538,7 @@ fn project_with_paint_and_puppet_round_trips() {
     s.execute("paint.stroke", json!({"layer": id, "points": [[10, 30, 0.5], [90, 30, 1.0]], "durationMode": "writeOn"})).unwrap();
     s.execute("puppet.addPin", json!({"layer": id, "position": [10, 30]})).unwrap();
     let j = s.project.to_json();
-    let back = effectcraft_project::Project::from_json(&j).unwrap();
+    let back = effectwaraq_project::Project::from_json(&j).unwrap();
     assert_eq!(&back, s.project.as_ref());
     let v: Value = serde_json::from_str(&j).unwrap();
     assert!(v.to_string().contains("ec.paint.paint") && v.to_string().contains("ec.distort.puppet"));
@@ -553,7 +553,7 @@ fn liquify_stroke_adds_the_effect_and_warps() {
     assert_eq!(r["strokes"], 1);
     let l = layer(&s, id);
     let fx = l.effects().unwrap().groups().next().unwrap().clone();
-    assert!(matches!(&fx.kind, effectcraft_project::GroupKind::Effect { effect } if effect == "ec.distort.liquify"));
+    assert!(matches!(&fx.kind, effectwaraq_project::GroupKind::Effect { effect } if effect == "ec.distort.liquify"));
     // The warp pulls transparent pixels from outside the layer over its left edge.
     assert!(px(&s, 0.0, 55, 50)[3] < 0.9, "{:?}", px(&s, 0.0, 55, 50));
     // A second stroke goes into the same effect.
@@ -626,7 +626,7 @@ fn puppet_pin_recording_makes_keys_at_the_frame_rate() {
 /// opening it again keeps that, and rigs made now get the current solve.
 #[test]
 fn a_puppet_rig_saved_before_the_solver_version_keeps_its_look() {
-    use effectcraft_effects::puppet::{SOLVER_CURRENT, SOLVER_ORIGINAL, SOLVER_VERSION};
+    use effectwaraq_effects::puppet::{SOLVER_CURRENT, SOLVER_ORIGINAL, SOLVER_VERSION};
     let (mut s, id) = setup();
     s.execute("puppet.addPin", json!({"layer": id, "position": [12, 31]})).unwrap();
     s.execute("puppet.addPin", json!({"layer": id, "position": [87, 33]})).unwrap();
@@ -644,9 +644,9 @@ fn a_puppet_rig_saved_before_the_solver_version_keeps_its_look() {
     let current_frame = s.render(cid, Tick::from_seconds_f64(1.0), RenderOpts::default());
 
     // The project as an earlier version saved it: no solver version.
-    let l = std::sync::Arc::make_mut(&mut s.project).comp_mut(cid).unwrap().layer_mut(effectcraft_project::LayerId(id)).unwrap();
+    let l = std::sync::Arc::make_mut(&mut s.project).comp_mut(cid).unwrap().layer_mut(effectwaraq_project::LayerId(id)).unwrap();
     let fx = l.props.sub_mut("effects").unwrap().children.iter_mut().find_map(|n| match n {
-        effectcraft_project::Node::Group(g) => Some(g),
+        effectwaraq_project::Node::Group(g) => Some(g),
         _ => None,
     });
     fx.unwrap().children.retain(|c| c.match_id() != SOLVER_VERSION);
@@ -687,7 +687,7 @@ fn dragged_rest_maps_only_starch_and_overlap_pins() {
     s.execute("puppet.addPin", json!({"layer": id, "position": [10, 30]})).unwrap();
     s.execute("puppet.addPin", json!({"layer": id, "position": [90, 30]})).unwrap();
     let (cid, t) = (s.active_comp_id().unwrap(), Tick::from_seconds_f64(0.0));
-    let lid = effectcraft_project::LayerId(id);
+    let lid = effectwaraq_project::LayerId(id);
     for (kind, maps) in [("position", false), ("advanced", false), ("bend", false), ("starch", true), ("overlap", true)] {
         let pin = s.execute("puppet.addPin", json!({"layer": id, "kind": kind, "position": [50, 30]})).unwrap()["pin"].as_u64().unwrap();
         let rest = crate::commands::puppet::dragged_rest(&s, cid, lid, pin, t, [60.0, 30.0]);
@@ -703,7 +703,7 @@ fn dragged_rest_maps_only_starch_and_overlap_pins() {
 /// as building and deforming every mesh without the pin.
 #[test]
 fn dragged_rest_solves_only_the_pins_own_mesh() {
-    use effectcraft_effects::puppet;
+    use effectwaraq_effects::puppet;
     let (mut s, id) = setup();
     for x in [[0, 30], [60, 100]] {
         s.execute("mask.new", json!({"layer": id, "vertices": [[x[0], 0], [x[1], 0], [x[1], 60], [x[0], 60]], "closed": true})).unwrap();
@@ -718,7 +718,7 @@ fn dragged_rest_solves_only_the_pins_own_mesh() {
     assert_eq!(mesh_count(&mut s, id), 2);
     let pin = s.execute("puppet.addPin", json!({"layer": id, "kind": "starch", "position": [15, 30]})).unwrap();
     let (starch, owner, fu) = (pin["pin"].as_u64().unwrap(), pin["mesh"].as_u64().unwrap(), pin["effect"].as_u64().unwrap());
-    let (cid, t, lid) = (s.active_comp_id().unwrap(), Tick::from_seconds_f64(0.0), effectcraft_project::LayerId(id));
+    let (cid, t, lid) = (s.active_comp_id().unwrap(), Tick::from_seconds_f64(0.0), effectwaraq_project::LayerId(id));
     let to = [22.0, 38.0];
     let rest = crate::commands::puppet::dragged_rest(&s, cid, lid, starch, t, to).unwrap();
     let (buf, params) = crate::commands::puppet::puppet_eval(&s, cid, lid, fu, t).unwrap();

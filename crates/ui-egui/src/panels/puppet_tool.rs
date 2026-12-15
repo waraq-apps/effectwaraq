@@ -5,16 +5,16 @@
 
 use std::sync::Arc;
 
-use effectcraft_engine::commands::puppet::PuppetSource;
-use effectcraft_engine::effects::puppet::{self, Mesh, Pin, PinKind};
-use effectcraft_engine::geom::vec2 as gv2;
-use effectcraft_engine::project::{ItemId, Layer, LayerId};
-use effectcraft_engine::render::EvalCtx;
-use effectcraft_engine::time::Tick;
+use effectwaraq_engine::commands::puppet::PuppetSource;
+use effectwaraq_engine::effects::puppet::{self, Mesh, Pin, PinKind};
+use effectwaraq_engine::geom::vec2 as gv2;
+use effectwaraq_engine::project::{ItemId, Layer, LayerId};
+use effectwaraq_engine::render::EvalCtx;
+use effectwaraq_engine::time::Tick;
 use egui::{Color32, Pos2, Stroke};
 
 use super::viewer::{ViewerMap, fx2c};
-use crate::EffectcraftApp;
+use crate::EffectwaraqApp;
 
 /// Deformed meshes of a layer's Puppet effect: (mesh uid, mesh, deformed vertices, pins).
 pub type Overlay = Arc<Vec<(u64, Arc<Mesh>, Vec<[f64; 2]>, Vec<Pin>)>>;
@@ -62,7 +62,7 @@ pub fn hit(hits: &[PinHit], p: Pos2) -> Option<(PinHit, PinPart)> {
 }
 
 /// What an overlay is evaluated for: (project revision, project epoch, comp, layer, effect, comp time).
-type OverlayKey = (u64, u64, u64, u64, effectcraft_engine::project::Uid, i64);
+type OverlayKey = (u64, u64, u64, u64, effectwaraq_engine::project::Uid, i64);
 
 /// How long a frame waits for a layer's first overlay evaluated off the UI thread: about a frame
 /// at 60 Hz, so a light precomp's pins show as soon as the tool is chosen.
@@ -108,7 +108,7 @@ impl OverlaySlot {
 /// every Position or Scale change anywhere re-rendered it on this thread and slowed the whole
 /// window (#2516). Until it lands the frame draws the layer's last overlay, and repaints when it
 /// does; with none yet (the tool just chosen), it waits up to [`OVERLAY_GRACE`] for it first.
-pub fn overlay(app: &EffectcraftApp, ctx: &egui::Context, cid: ItemId, layer: &Layer, t: Tick) -> Option<Overlay> {
+pub fn overlay(app: &EffectwaraqApp, ctx: &egui::Context, cid: ItemId, layer: &Layer, t: Tick) -> Option<Overlay> {
     let fx = layer.effects()?.groups().find(|g| puppet::is_puppet(g))?;
     let key = (app.session.revision, app.session.script_ui.project_epoch, cid.0, layer.id.0, fx.uid, t.0);
     let id = egui::Id::unique(("puppet-overlay", layer.id.0));
@@ -152,7 +152,7 @@ pub fn overlay(app: &EffectcraftApp, ctx: &egui::Context, cid: ItemId, layer: &L
 /// `puppet.setPin` writes an *absolute* value, so a drag seeded from a stale one overwrites the
 /// pin's current rotation or scale with the old one. The parameters are read without rendering the
 /// layer's input, so this costs nothing on the press.
-pub fn pin_now(app: &EffectcraftApp, cid: ItemId, layer: &Layer, pin: u64, t: Tick) -> Option<(f64, f64)> {
+pub fn pin_now(app: &EffectwaraqApp, cid: ItemId, layer: &Layer, pin: u64, t: Tick) -> Option<(f64, f64)> {
     let fx = layer.effects()?.groups().find(|g| puppet::is_puppet(g))?;
     let s = &app.session;
     let src = PuppetSource { project: &s.project, footage: &*s.footage, expr: s.expr.as_deref(), cache: &s.layer_cache };
@@ -162,7 +162,7 @@ pub fn pin_now(app: &EffectcraftApp, cid: ItemId, layer: &Layer, pin: u64, t: Ti
 }
 
 /// The overlay of the Puppet effect `fx` of layer `lid` (see [`overlay`]) from `src`.
-fn evaluate(src: PuppetSource<'_>, cid: ItemId, lid: LayerId, fx: effectcraft_engine::project::Uid, t: Tick) -> Option<Overlay> {
+fn evaluate(src: PuppetSource<'_>, cid: ItemId, lid: LayerId, fx: effectwaraq_engine::project::Uid, t: Tick) -> Option<Overlay> {
     let (buf, params) = src.eval(cid, lid, fx, t)?;
     Some(Arc::new(puppet::overlay(&buf, &params)))
 }
@@ -171,11 +171,11 @@ fn evaluate(src: PuppetSource<'_>, cid: ItemId, lid: LayerId, fx: effectcraft_en
 /// layer cache (inline on the web, where there are none, or when a spawn fails); `ctx` repaints
 /// when it is done.
 fn evaluate_off_thread(
-    app: &EffectcraftApp,
+    app: &EffectwaraqApp,
     ctx: &egui::Context,
     cid: ItemId,
     lid: LayerId,
-    fx: effectcraft_engine::project::Uid,
+    fx: effectwaraq_engine::project::Uid,
     t: Tick,
 ) -> std::sync::mpsc::Receiver<Option<Overlay>> {
     let s = &app.session;
@@ -215,17 +215,17 @@ pub fn target(ectx: &EvalCtx, layers: &[(&Layer, Overlay)], cpt: [f64; 2], on_ar
 
 /// Whether a press at comp point `cpt` places a pin on `layer`. Where it would not (the deformed
 /// layer is empty there) the press is on nothing: a click does nothing, a drag is a marquee (#2865).
-pub fn takes_pin(app: &EffectcraftApp, ectx: &EvalCtx, layer: &Layer, cpt: [f64; 2]) -> bool {
+pub fn takes_pin(app: &EffectwaraqApp, ectx: &EvalCtx, layer: &Layer, cpt: [f64; 2]) -> bool {
     let Some(inv) = fx2c(ectx, layer).inverse() else { return false };
     let p = inv.apply(gv2(cpt[0], cpt[1]));
-    effectcraft_engine::commands::puppet::places_pin(&app.session, ectx.comp_id, layer.id, [p.x, p.y], ectx.time)
+    effectwaraq_engine::commands::puppet::places_pin(&app.session, ectx.comp_id, layer.id, [p.x, p.y], ectx.time)
 }
 
 /// Add a `kind` pin to `layer` at comp point `cpt` (`puppet.addPin`), selecting it and keeping
 /// its Position in view. `merge` folds the add into the gesture's undo step: a press-drag that
 /// places the pin and then moves it is one step. Returns the new pin's uid and, when the add made
 /// a mesh for it, that mesh's uid; `None` (with the error in the status bar) when no pin was placed.
-pub fn add_pin(app: &mut EffectcraftApp, ectx: &EvalCtx, layer: &Layer, kind: &str, cpt: [f64; 2], merge: Option<&str>) -> Option<(u64, Option<u64>)> {
+pub fn add_pin(app: &mut EffectwaraqApp, ectx: &EvalCtx, layer: &Layer, kind: &str, cpt: [f64; 2], merge: Option<&str>) -> Option<(u64, Option<u64>)> {
     let inv = fx2c(ectx, layer).inverse()?;
     let lp = inv.apply(gv2(cpt[0], cpt[1]));
     let mut q = serde_json::json!({"layer": layer.id.0, "kind": kind, "position": [lp.x, lp.y]});
@@ -247,7 +247,7 @@ pub fn add_pin(app: &mut EffectcraftApp, ectx: &EvalCtx, layer: &Layer, kind: &s
 
 /// Keep a pin's keyframed Position in view in the Timeline after placing, moving or recording the
 /// pin in the viewer (#273).
-pub fn reveal_pin(app: &mut EffectcraftApp, layer: LayerId, pin: u64) {
+pub fn reveal_pin(app: &mut EffectwaraqApp, layer: LayerId, pin: u64) {
     let comp = app.session.active_comp();
     let pos = comp.and_then(|c| c.layer(layer)?.props.find_group(pin)?.get("position")).filter(|p| p.is_animated()).map(|p| p.uid);
     if let Some(pos) = pos {
@@ -363,14 +363,14 @@ pub fn draw(
 
 #[cfg(test)]
 mod overlay_tests {
-    use effectcraft_engine::Session;
+    use effectwaraq_engine::Session;
     use serde_json::json;
 
     use super::*;
 
     /// A comp holding `layer` (a solid, or precomposed when `precomp`), selected and pinned with
     /// two Position pins, and the app around it.
-    fn pinned(precomp: bool) -> (EffectcraftApp, ItemId, LayerId) {
+    fn pinned(precomp: bool) -> (EffectwaraqApp, ItemId, LayerId) {
         let mut s = Session::default();
         // Large enough that rendering the precomp takes longer than looking for the result.
         s.execute("comp.new", json!({"name": "Outer", "width": 2400, "height": 1600, "duration": 2})).unwrap();
@@ -383,15 +383,15 @@ mod overlay_tests {
         s.execute("puppet.addPin", json!({"layer": id.0, "position": [600, 700]})).unwrap();
         s.execute("puppet.addPin", json!({"layer": id.0, "position": [1800, 700]})).unwrap();
         let cid = s.active_comp_id().unwrap();
-        (EffectcraftApp::new(s), cid, id)
+        (EffectwaraqApp::new(s), cid, id)
     }
 
-    fn layer(app: &EffectcraftApp, cid: ItemId, id: LayerId) -> Layer {
+    fn layer(app: &EffectwaraqApp, cid: ItemId, id: LayerId) -> Layer {
         app.session.project.comp(cid).unwrap().layer(id).unwrap().clone()
     }
 
     /// The overlay, once evaluated for the project as it is (at most 30 s).
-    fn landed(app: &EffectcraftApp, ctx: &egui::Context, cid: ItemId, id: LayerId, not: Option<&Overlay>) -> Overlay {
+    fn landed(app: &EffectwaraqApp, ctx: &egui::Context, cid: ItemId, id: LayerId, not: Option<&Overlay>) -> Overlay {
         let t0 = std::time::Instant::now();
         loop {
             if let Some(ov) = overlay(app, ctx, cid, &layer(app, cid, id), Tick(0)).filter(|ov| not.is_none_or(|n| !Arc::ptr_eq(ov, n))) {

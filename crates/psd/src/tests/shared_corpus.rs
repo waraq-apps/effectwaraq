@@ -1,14 +1,14 @@
-//! The reader over craft-psd's generated corpus (every colour mode, depth, compression and PSB):
+//! The reader over waraq-psd's generated corpus (every colour mode, depth, compression and PSB):
 //! the model matches the shared reader's records and its channel ranges hold the stored bytes.
 
 use crate::*;
 
 #[test]
-fn every_generated_case_reads_like_craft_psd() {
+fn every_generated_case_reads_like_waraq_psd() {
     let mut decoded = 0;
-    for (i, case) in craft_psd::testgen::all_cases().into_iter().enumerate() {
+    for (i, case) in waraq_psd::testgen::all_cases().into_iter().enumerate() {
         let bytes = case.file.to_bytes().expect("write");
-        let shared = craft_psd::PsdFile::from_bytes(&bytes).expect("shared parse");
+        let shared = waraq_psd::PsdFile::from_bytes(&bytes).expect("shared parse");
         let p = match Psd::parse(bytes.clone()) {
             Ok(p) => p,
             // Modes this reader does not show are refused cleanly, never half-read.
@@ -46,7 +46,7 @@ fn every_generated_case_reads_like_craft_psd() {
 #[test]
 fn a_damaged_layer_section_keeps_the_merged_image() {
     let mut bytes = layered(|_| true);
-    let head = craft_psd::head::HeadView::from_bytes(&bytes).expect("head");
+    let head = waraq_psd::head::HeadView::from_bytes(&bytes).expect("head");
     // Overwrite the first layer record's signature.
     let at = head.layer_section_offset as usize + if head.header.version.is_psb() { 16 } else { 8 } + 2 + 16;
     let channels = usize::from(u16::from_be_bytes([bytes[at], bytes[at + 1]]));
@@ -60,20 +60,20 @@ fn a_damaged_layer_section_keeps_the_merged_image() {
 }
 
 /// The first generated case that is layered and passes `keep`, with its bytes.
-fn layered(keep: impl Fn(&craft_psd::PsdFile) -> bool) -> Vec<u8> {
-    [craft_psd::header::Version::Psd, craft_psd::header::Version::Psb]
+fn layered(keep: impl Fn(&waraq_psd::PsdFile) -> bool) -> Vec<u8> {
+    [waraq_psd::header::Version::Psd, waraq_psd::header::Version::Psb]
         .into_iter()
         .flat_map(|v| {
-            [craft_psd::header::ColorMode::Grayscale, craft_psd::header::ColorMode::Rgb, craft_psd::header::ColorMode::Cmyk, craft_psd::header::ColorMode::Lab]
+            [waraq_psd::header::ColorMode::Grayscale, waraq_psd::header::ColorMode::Rgb, waraq_psd::header::ColorMode::Cmyk, waraq_psd::header::ColorMode::Lab]
                 .into_iter()
                 .map(move |m| (v, m))
         })
         .flat_map(|(v, m)| {
-            craft_psd::testgen::mode_depths(m)
+            waraq_psd::testgen::mode_depths(m)
                 .iter()
                 .copied()
                 .filter(|&d| d >= 8)
-                .flat_map(move |d| craft_psd::compression::Compression::ALL.into_iter().map(move |c| craft_psd::testgen::layered(v, m, d, c)))
+                .flat_map(move |d| waraq_psd::compression::Compression::ALL.into_iter().map(move |c| waraq_psd::testgen::layered(v, m, d, c)))
         })
         .find(|f| f.layer_info.as_ref().is_some_and(|l| !l.layers.is_empty()) && keep(f))
         .expect("a layered case")
@@ -104,7 +104,7 @@ fn a_damaged_resource_keeps_the_layers() {
 
 #[test]
 fn a_damaged_16_bit_layer_block_is_reported() {
-    let intact = layered(|f| f.header.depth == 16 && matches!(f.layer_info_placement, craft_psd::LayerInfoPlacement::GlobalBlock { .. }));
+    let intact = layered(|f| f.header.depth == 16 && matches!(f.layer_info_placement, waraq_psd::LayerInfoPlacement::GlobalBlock { .. }));
     let want = Psd::parse(intact.clone()).expect("intact");
     assert!(want.merged_alpha, "the generated 16-bit cases carry merged alpha");
     let mut bytes = intact;
@@ -133,9 +133,9 @@ fn insert(bytes: &[u8], at: usize, insert: &[u8], fixes: &[(usize, usize)]) -> V
 /// A 16-bit layered case (layers in `Lr16`), its parse, the layer section offset, the length
 /// field width and the `Lr16` block's offset.
 fn deep() -> (Vec<u8>, Psd, usize, usize, usize) {
-    let bytes = layered(|f| f.header.depth == 16 && matches!(f.layer_info_placement, craft_psd::LayerInfoPlacement::GlobalBlock { .. }));
+    let bytes = layered(|f| f.header.depth == 16 && matches!(f.layer_info_placement, waraq_psd::LayerInfoPlacement::GlobalBlock { .. }));
     let want = Psd::parse(bytes.clone()).expect("intact");
-    let ls = craft_psd::head::HeadView::from_bytes(&bytes).expect("head").layer_section_offset as usize;
+    let ls = waraq_psd::head::HeadView::from_bytes(&bytes).expect("head").layer_section_offset as usize;
     let w = if want.psb { 8 } else { 4 };
     let at = bytes.windows(8).position(|x| x[4..] == *b"Lr16" && matches!(&x[..4], b"8BIM" | b"8B64")).expect("Lr16");
     (bytes, want, ls, w, at)

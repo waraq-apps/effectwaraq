@@ -1,5 +1,5 @@
 [package]
-name = "effectcraft-gpu"
+name = "effectwaraq-gpu"
 description = "The GPU compositor (wgpu compute): layer transforms, masks/mattes, the 38 blend modes, motion blur, bit-depth quantisation and GPU effects, with the CPU renderer as the reference"
 version.workspace = true
 edition.workspace = true
@@ -10,14 +10,14 @@ rust-version.workspace = true
 workspace = true
 
 [dependencies]
-effectcraft-time = { workspace = true }
-effectcraft-geom = { workspace = true }
-effectcraft-color = { workspace = true }
-effectcraft-project = { workspace = true }
-effectcraft-raster = { workspace = true }
-effectcraft-effects = { workspace = true }
-effectcraft-render = { workspace = true }
-effectcraft-keyframe = { workspace = true }
+effectwaraq-time = { workspace = true }
+effectwaraq-geom = { workspace = true }
+effectwaraq-color = { workspace = true }
+effectwaraq-project = { workspace = true }
+effectwaraq-raster = { workspace = true }
+effectwaraq-effects = { workspace = true }
+effectwaraq-render = { workspace = true }
+effectwaraq-keyframe = { workspace = true }
 wgpu = { workspace = true }
 bytemuck = { workspace = true }
 log = { workspace = true }

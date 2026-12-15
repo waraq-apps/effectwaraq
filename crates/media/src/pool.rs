@@ -5,13 +5,13 @@ use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Condvar, Mutex, OnceLock};
 
-use effectcraft_project::{AlphaMode, Footage, FootageKind, ItemId};
-use effectcraft_raster::channels3d::AuxNeed;
-use effectcraft_raster::{Image, Px};
-use effectcraft_render::disk_cache::Frame8;
-use effectcraft_render::reads::{FileStamp, ReadFile, ReadFiles, ReadLog};
-use effectcraft_render::{FloatCurve, FootageSource};
-use effectcraft_time::{FrameRate, TICKS_PER_SECOND, Tick};
+use effectwaraq_project::{AlphaMode, Footage, FootageKind, ItemId};
+use effectwaraq_raster::channels3d::AuxNeed;
+use effectwaraq_raster::{Image, Px};
+use effectwaraq_render::disk_cache::Frame8;
+use effectwaraq_render::reads::{FileStamp, ReadFile, ReadFiles, ReadLog};
+use effectwaraq_render::{FloatCurve, FootageSource};
+use effectwaraq_time::{FrameRate, TICKS_PER_SECOND, Tick};
 use image::metadata::Orientation;
 
 use crate::convert::{AlphaOp, dynamic_to_image, frame_to_image_in, frame_to_image_scaled, frame_to_rgba8, turned};
@@ -113,7 +113,7 @@ struct Entry {
     files: Arc<ReadFiles>,
     stamp: u64,
     bytes: usize,
-    /// When it was last used, for the memory accountant ([`effectcraft_render::memory::tick`]).
+    /// When it was last used, for the memory accountant ([`effectwaraq_render::memory::tick`]).
     used: u64,
     /// What decoding it took, in microseconds (a typical cost when not timed).
     cost_us: u64,
@@ -174,7 +174,7 @@ impl Lru {
         self.order.remove(&e.stamp);
         self.clock += 1;
         e.stamp = self.clock;
-        e.used = effectcraft_render::memory::tick();
+        e.used = effectwaraq_render::memory::tick();
         self.order.insert(e.stamp, k.clone());
         Some((e.img.clone(), e.files.clone()))
     }
@@ -186,9 +186,9 @@ impl Lru {
     /// typical cost).
     fn insert_took(&mut self, k: Key, img: Pixels, files: Arc<ReadFiles>, budget: usize, took: Option<u64>) {
         let bytes = img.bytes() + 64;
-        let cost_us = took.map_or_else(|| effectcraft_render::memory::default_cost(bytes, effectcraft_render::memory::DEFAULT_FRAME_US_PER_MB), |t| t.max(1));
+        let cost_us = took.map_or_else(|| effectwaraq_render::memory::default_cost(bytes, effectwaraq_render::memory::DEFAULT_FRAME_US_PER_MB), |t| t.max(1));
         self.clock += 1;
-        let used = effectcraft_render::memory::tick();
+        let used = effectwaraq_render::memory::tick();
         if let Some(old) = self.map.insert(k.clone(), Entry { img, files, stamp: self.clock, bytes, used, cost_us }) {
             self.order.remove(&old.stamp);
             self.bytes -= old.bytes;
@@ -331,7 +331,7 @@ struct Recent {
     bytes: usize,
     /// The frame cache's clock when it was kept.
     stamp: u64,
-    /// When it was kept ([`effectcraft_render::memory::tick`]).
+    /// When it was kept ([`effectwaraq_render::memory::tick`]).
     used: u64,
 }
 
@@ -382,7 +382,7 @@ impl CacheState {
             return;
         }
         let stamp = self.lru.clock;
-        self.recent.push_back(Recent { key, img, files, bytes, stamp, used: effectcraft_render::memory::tick() });
+        self.recent.push_back(Recent { key, img, files, bytes, stamp, used: effectwaraq_render::memory::tick() });
         self.trim_recent(budget);
     }
 
@@ -629,7 +629,7 @@ struct Opened {
 impl Opened {
     /// `src` with what its container says: `header` is an MP4/MOV's ftyp and moov (or the whole
     /// file), `file` the file for other containers' AAC configuration.
-    fn new(src: MediaSource, header: Option<&[u8]>, file: Option<&dyn craft_media::ByteSource>) -> Opened {
+    fn new(src: MediaSource, header: Option<&[u8]>, file: Option<&dyn waraq_media::ByteSource>) -> Opened {
         let turn = header.map_or(Orientation::NoTransforms, crate::probe::video_turn);
         Opened { order: channel_order(&src, header, file), src, turn }
     }
@@ -637,7 +637,7 @@ impl Opened {
 
 /// The order `src`'s audio channels decode in; multichannel AAC's by its configuration, where
 /// the container's header shows it ([`crate::aac::config`]).
-fn channel_order(src: &MediaSource, header: Option<&[u8]>, file: Option<&dyn craft_media::ByteSource>) -> Order {
+fn channel_order(src: &MediaSource, header: Option<&[u8]>, file: Option<&dyn waraq_media::ByteSource>) -> Order {
     match src.primary_audio() {
         Some((_, channels, codec)) if codec.contains("AAC") && channels > 2 => {
             crate::aac::config(header, file).map_or(Order::Aac, |asc| crate::downmix::aac_order(&asc))
@@ -658,7 +658,7 @@ struct Inner {
     files: Mutex<HashMap<String, Arc<[u8]>>>,
     /// Parsed 3D models by path (`None`: failed to load; not retried until `forget`), with the
     /// files read for them (the model's and the resources it names).
-    models: Mutex<HashMap<String, (Option<Arc<effectcraft_model::Model>>, Arc<ReadFiles>)>>,
+    models: Mutex<HashMap<String, (Option<Arc<effectwaraq_model::Model>>, Arc<ReadFiles>)>>,
     /// Decoded animated GIFs and WebPs by path, loaded by the first caller while the others wait (an
     /// `Err` is not retried until `forget`).
     gifs: Mutex<HashMap<Arc<str>, GifSlot>>,
@@ -723,10 +723,10 @@ impl AuxFootage {
     }
 }
 
-/// Decodes footage for the renderer: stills, image sequences and movies (FilmCraft codecs), plus
+/// Decodes footage for the renderer: stills, image sequences and movies (FilmWaraq codecs), plus
 /// audio. Thread-safe and cheap to clone (clones share decoders and cache).
 ///
-/// - One decoder per movie: FilmCraft's GOP cache keeps it positioned, so sequential frames
+/// - One decoder per movie: FilmWaraq's GOP cache keeps it positioned, so sequential frames
 ///   decode without re-seeking, and a seek decodes forward from the preceding sync sample.
 /// - Converted frames live in an LRU cache bounded by a byte budget ([`DEFAULT_BUDGET`]).
 /// - Sequential playback reads one frame ahead on a worker thread (native builds), so decoding
@@ -762,7 +762,7 @@ struct Loc {
 /// picture that never comes.
 struct Owner<'a> {
     inner: &'a Inner,
-    /// When the decode started ([`effectcraft_render::memory::tick`]: what it took is the frame's
+    /// When the decode started ([`effectwaraq_render::memory::tick`]: what it took is the frame's
     /// cost to the memory accountant).
     started: u64,
     key: Key,
@@ -789,7 +789,7 @@ impl Drop for Owner<'_> {
             && !c.stale(&self.key.path, self.generation)
         {
             if self.as_asked {
-                let took = effectcraft_render::memory::tick().saturating_sub(self.started);
+                let took = effectwaraq_render::memory::tick().saturating_sub(self.started);
                 let mut key = self.key.clone();
                 // (asked as 8-bit levels but not 8-bit: kept as the float frame it is, which the
                 // renderer asks for next)
@@ -809,7 +809,7 @@ impl Drop for Owner<'_> {
         drop(c);
         *lock(&self.flight.outcome) = Some(outcome);
         self.flight.ready.notify_all();
-        effectcraft_render::memory::Accountant::global().note_growth(grown);
+        effectwaraq_render::memory::Accountant::global().note_growth(grown);
     }
 }
 
@@ -820,11 +820,11 @@ impl MediaPool {
     }
 
     /// A pool whose frame cache holds at most `bytes` of decoded frames, in the common memory
-    /// budget ([`effectcraft_render::memory::Accountant`]).
+    /// budget ([`effectwaraq_render::memory::Accountant`]).
     pub fn with_budget(bytes: usize) -> Self {
         let pool = Self::unregistered(bytes);
-        let holder: Arc<dyn effectcraft_render::memory::MemoryHolder> = pool.inner.clone();
-        effectcraft_render::memory::Accountant::global().register(&holder);
+        let holder: Arc<dyn effectwaraq_render::memory::MemoryHolder> = pool.inner.clone();
+        effectwaraq_render::memory::Accountant::global().register(&holder);
         pool
     }
 
@@ -879,7 +879,7 @@ impl MediaPool {
 
     /// The frame cache as the memory accountant sees it (tests).
     #[cfg(test)]
-    pub(crate) fn memory_holder(&self) -> Arc<dyn effectcraft_render::memory::MemoryHolder> {
+    pub(crate) fn memory_holder(&self) -> Arc<dyn effectwaraq_render::memory::MemoryHolder> {
         self.inner.clone()
     }
 
@@ -1119,7 +1119,7 @@ impl MediaPool {
 
     /// [`MediaPool::audio_samples`] straight from the decoder. The source is read at its own
     /// rate and resampled here (linear, by absolute sample position, so a range comes out the
-    /// same however it is split into reads). FilmCraft's MP4 reader, asked for another rate,
+    /// same however it is split into reads). FilmWaraq's MP4 reader, asked for another rate,
     /// applied the edit list's priming offset twice and ramped the start of every read: AAC
     /// footage not at the mix rate stuttered in previews and exports (#274).
     fn decode_audio(&self, footage: &Footage, start: Tick, frames: usize, rate: u32) -> Vec<f32> {
@@ -1172,7 +1172,7 @@ impl MediaPool {
             return Ok((*img).clone());
         }
         let (tw, th) = (((w as f64 * s).round() as u32).max(1), ((h as f64 * s).round() as u32).max(1));
-        Ok(effectcraft_raster::resample(&img, tw, th))
+        Ok(effectwaraq_raster::resample(&img, tw, th))
     }
 }
 
@@ -1182,7 +1182,7 @@ impl Inner {
     }
 
     /// A 3D model file and its sibling resources (buffers, textures, MTL files), parsed once.
-    fn model(&self, path: &str) -> Option<Arc<effectcraft_model::Model>> {
+    fn model(&self, path: &str) -> Option<Arc<effectwaraq_model::Model>> {
         let found = lock(&self.models).get(path).cloned();
         if let Some((m, files)) = found {
             reads::note_all(&files);
@@ -1192,10 +1192,10 @@ impl Inner {
             self.read(path).map_err(|e| e.to_string()).and_then(|bytes| {
                 // Files the model names are read only when local or on the model's own network share.
                 let resolve = |uri: &str| -> Option<Vec<u8>> {
-                    let p = craft_docpath::resolve_absolute(uri, Some(std::path::Path::new(path))).ok()?;
+                    let p = waraq_docpath::resolve_absolute(uri, Some(std::path::Path::new(path))).ok()?;
                     self.read(&p.to_string_lossy()).ok().map(|b| b.to_vec())
                 };
-                effectcraft_model::load(path, &bytes, &resolve).map_err(|e| e.to_string())
+                effectwaraq_model::load(path, &bytes, &resolve).map_err(|e| e.to_string())
             })
         });
         let m = match loaded {
@@ -1381,7 +1381,7 @@ impl Inner {
                 let rate = footage.frame_rate;
                 let n = Self::frame_count(rate, footage.duration);
                 let i = Self::frame_index(rate, t, n, footage.loop_count);
-                // A quarter into the frame in the file's own timing: FilmCraft rounds a request to
+                // A quarter into the frame in the file's own timing: FilmWaraq rounds a request to
                 // the track's nearest timestamp unit (halves up), so the middle of a frame would
                 // land on the next one when the timescale is the frame rate; a quarter still
                 // tolerates timestamps rounded either way.
@@ -1550,7 +1550,7 @@ impl Inner {
         c.inflight.insert(source.key.clone(), flight.clone());
         drop(c);
         let mut owner =
-            Owner { inner: self, started: effectcraft_render::memory::tick(), key: source.key.clone(), flight, as_asked, generation, outcome: None };
+            Owner { inner: self, started: effectwaraq_render::memory::tick(), key: source.key.clone(), flight, as_asked, generation, outcome: None };
         let (decoded, files) = self.run_decode(&source, footage);
         let files = Arc::new(files);
         reads::note_all(&files);
@@ -1600,7 +1600,7 @@ impl Inner {
         }
         let grown = c.held_bytes().saturating_sub(had);
         drop(c);
-        effectcraft_render::memory::Accountant::global().note_growth(grown);
+        effectwaraq_render::memory::Accountant::global().note_growth(grown);
         img
     }
 
@@ -1624,7 +1624,7 @@ impl Inner {
             if let Some(o) = outcome.as_ref() {
                 break Waited::Got(o.clone());
             }
-            if filmcraft_media::cancel::cancelled() {
+            if filmwaraq_media::cancel::cancelled() {
                 break Waited::Cancelled;
             }
             let left = until.saturating_duration_since(std::time::Instant::now());
@@ -1691,7 +1691,7 @@ impl Inner {
         if w == 0 || h == 0 || smaller || (w, h) == (img.width, img.height) {
             return img;
         }
-        Arc::new(effectcraft_raster::resample(&img, w, h))
+        Arc::new(effectwaraq_raster::resample(&img, w, h))
     }
 
     /// Decode `loc`'s picture ([`Inner::decode_source`]) on the decode threads
@@ -1710,7 +1710,7 @@ impl Inner {
             let (tx, rx) = std::sync::mpsc::sync_channel(1);
             let (me, at, f) = (self.clone(), loc.clone(), footage.clone());
             // The request's cancel flag and decoding hints go with it (#329).
-            let hints = filmcraft_media::cancel::Context::current();
+            let hints = filmwaraq_media::cancel::Context::current();
             let slot = source.clone();
             let job = Box::new(move || {
                 #[cfg(not(test))]
@@ -1748,7 +1748,7 @@ impl Inner {
 
     /// Decode the picture `loc` names: a still whole, a movie frame at its size.
     fn decode_source(&self, loc: &Loc, footage: &Footage, source: Option<&SourceSlot>) -> Result<Pixels> {
-        if filmcraft_media::cancel::cancelled() {
+        if filmwaraq_media::cancel::cancelled() {
             return Err(MediaError::Cancelled);
         }
         self.decodes.fetch_add(1, Ordering::Relaxed);
@@ -1874,7 +1874,7 @@ impl Inner {
 /// The decoded frames in the common memory budget (#3271, #3298): each frame is worth what
 /// decoding it took, per byte; the whole stills kept to resample other sizes shortly after
 /// ([`CacheState::recent`]) are worth nothing.
-impl effectcraft_render::memory::MemoryHolder for Inner {
+impl effectwaraq_render::memory::MemoryHolder for Inner {
     fn name(&self) -> &'static str {
         "footage frames"
     }
@@ -1885,8 +1885,8 @@ impl effectcraft_render::memory::MemoryHolder for Inner {
     /// frames (#3271: whichever was used last goes first); a whole still is kept for a moment
     /// only, to resample other sizes, so it is offered as worth nothing. Recycled buffers of
     /// frames dropped go before either, at no cost.
-    fn oldest(&self) -> Option<effectcraft_render::memory::Candidate> {
-        use effectcraft_render::memory::Candidate;
+    fn oldest(&self) -> Option<effectwaraq_render::memory::Candidate> {
+        use effectwaraq_render::memory::Candidate;
         let c = lock(&self.cache);
         if let Some(b) = c.lru.spare.last() {
             return Some(Candidate { used: 0, bytes: b.len().saturating_mul(std::mem::size_of::<Px>()).max(1), cost_us: 0, protected: false });
@@ -1933,7 +1933,7 @@ impl FootageSource for MediaPool {
     fn set_conform_folder(&self, folder: Option<std::path::PathBuf>) {
         MediaPool::set_conform_folder(self, folder);
     }
-    fn model(&self, _item: ItemId, footage: &Footage) -> Option<Arc<effectcraft_model::Model>> {
+    fn model(&self, _item: ItemId, footage: &Footage) -> Option<Arc<effectwaraq_model::Model>> {
         if footage.missing || footage.kind != FootageKind::Model {
             return None;
         }
@@ -1959,7 +1959,7 @@ impl FootageSource for MediaPool {
     /// forward from the keyframe) once `cancel` is set: a scrub's superseded frames no longer
     /// hold the decoder the frame under the pointer waits for (#329).
     fn cancellable(&self, cancel: &Arc<AtomicBool>, f: &mut dyn FnMut()) {
-        filmcraft_media::cancel::with_cancel(cancel, f)
+        filmwaraq_media::cancel::with_cancel(cancel, f)
     }
     /// Every read of a file notes it (see [`crate::reads`]): a frame's image file or sequence
     /// frame, a movie, a model and the files it names, an EXR's channels, a movie's audio. A
@@ -1993,14 +1993,14 @@ impl FootageSource for MediaPool {
     }
 
     fn problem(&self, footage: &Footage) -> Option<String> {
-        if footage.missing || (footage.kind != FootageKind::Video && !effectcraft_render::is_vector_footage(footage)) {
+        if footage.missing || (footage.kind != FootageKind::Video && !effectwaraq_render::is_vector_footage(footage)) {
             return None;
         }
         lock(&self.inner.problems).get(footage.path.as_str()).cloned()
     }
 
     fn vector_frame(&self, _item: ItemId, footage: &Footage, scale: f64) -> Option<Arc<Image>> {
-        if footage.missing || !effectcraft_render::is_vector_footage(footage) {
+        if footage.missing || !effectwaraq_render::is_vector_footage(footage) {
             return None;
         }
         let bytes = self.inner.read(&footage.path).ok()?;
@@ -2029,15 +2029,15 @@ impl FootageSource for MediaPool {
         wanted.learned.clear();
     }
 
-    fn set_localizer(&self, config: Option<effectcraft_render::LocalizeConfig>) {
+    fn set_localizer(&self, config: Option<effectwaraq_render::LocalizeConfig>) {
         crate::localize::configure(config);
     }
 
-    fn localize_status(&self) -> Option<effectcraft_render::LocalizeReport> {
+    fn localize_status(&self) -> Option<effectwaraq_render::LocalizeReport> {
         crate::localize::status()
     }
 
-    fn set_disk_cache(&self, cache: Option<Arc<effectcraft_render::disk_cache::DiskCache>>) {
+    fn set_disk_cache(&self, cache: Option<Arc<effectwaraq_render::disk_cache::DiskCache>>) {
         crate::exr_planes::set_disk_cache(cache.as_ref());
     }
 
@@ -2052,17 +2052,17 @@ impl FootageSource for MediaPool {
 
     /// Every channel, the picture's too (no render asks for that: renders ask for what their
     /// effects read, [`FootageSource::aux_for`]).
-    fn aux(&self, _item: ItemId, footage: &Footage, t: Tick) -> Option<Arc<effectcraft_raster::AuxChannels>> {
+    fn aux(&self, _item: ItemId, footage: &Footage, t: Tick) -> Option<Arc<effectwaraq_raster::AuxChannels>> {
         let path = self.aux_path(footage, t)?;
         crate::exr_planes::every_channel(&path, &self.inner.exr_source(&path))
     }
 
-    fn aux_names(&self, _item: ItemId, footage: &Footage, t: Tick) -> Option<Arc<effectcraft_raster::AuxChannels>> {
+    fn aux_names(&self, _item: ItemId, footage: &Footage, t: Tick) -> Option<Arc<effectwaraq_raster::AuxChannels>> {
         let path = self.aux_path(footage, t)?;
         crate::exr_planes::names(&path, &self.inner.exr_source(&path))
     }
 
-    fn aux_for(&self, _item: ItemId, footage: &Footage, t: Tick, need: &AuxNeed) -> Option<Arc<effectcraft_raster::AuxChannels>> {
+    fn aux_for(&self, _item: ItemId, footage: &Footage, t: Tick, need: &AuxNeed) -> Option<Arc<effectwaraq_raster::AuxChannels>> {
         let path = self.aux_path(footage, t)?;
         {
             let mut wanted = lock(&self.inner.aux_footage);
@@ -2086,7 +2086,7 @@ impl FootageSource for MediaPool {
 }
 
 /// `frames` stereo sample frames (interleaved) of `src` from sample `s0` at `rate` Hz, which
-/// FilmCraft serves as decoded when it is the source's own rate. Mono is duplicated to both
+/// FilmWaraq serves as decoded when it is the source's own rate. Mono is duplicated to both
 /// channels, multichannel sources (channels in `order`) are downmixed ([`crate::downmix`]); silence before the start. An error where decoding fails.
 fn read_stereo(src: &MediaSource, order: &Order, s0: i64, frames: usize, rate: u32) -> std::result::Result<Vec<f32>, String> {
     let mut out = vec![0.0; frames * 2];
@@ -2720,7 +2720,7 @@ mod tests {
                 None => assert_eq!(img.data, whole.data),
                 Some((w, h)) => {
                     assert_eq!((img.width, img.height), (w, h));
-                    assert_eq!(img.data, effectcraft_raster::resample(&whole, w, h).data, "{w}×{h} as decoded alone");
+                    assert_eq!(img.data, effectwaraq_raster::resample(&whole, w, h).data, "{w}×{h} as decoded alone");
                 }
             }
         }
@@ -2742,8 +2742,8 @@ mod tests {
         let viewer = at((8, 4));
         let thumb = at((4, 2));
         assert_eq!(pool.stats().decodes, 1, "the thumbnail did not decode the file again");
-        assert_eq!(viewer.data, effectcraft_raster::resample(&whole, 8, 4).data);
-        assert_eq!(thumb.data, effectcraft_raster::resample(&whole, 4, 2).data, "as decoded alone");
+        assert_eq!(viewer.data, effectwaraq_raster::resample(&whole, 8, 4).data);
+        assert_eq!(thumb.data, effectwaraq_raster::resample(&whole, 4, 2).data, "as decoded alone");
         assert!(lock(&pool.inner.cache).lru.map.keys().all(|k| k.size != (0, 0)), "the whole picture is not in the frame cache");
         // Forgetting the file forgets its whole picture too.
         pool.forget("/plate.exr");
@@ -2856,24 +2856,24 @@ mod tests {
                 std::thread::sleep(std::time::Duration::from_millis(50));
                 cancel.store(true, Ordering::Relaxed);
             });
-            let got = filmcraft_media::cancel::with_cancel(&cancel, || pool.frame_at(&f, Tick::ZERO));
+            let got = filmwaraq_media::cancel::with_cancel(&cancel, || pool.frame_at(&f, Tick::ZERO));
             assert!(matches!(got, Err(MediaError::Cancelled)), "{:?}", got.err());
         });
         assert!(started.elapsed() < WAIT_LIMIT);
     }
 
-    /// #4195: the shared decoders poll `craft_media_source::cancel`; `cancellable` must install
-    /// that context too (FilmCraft re-exports the same flag, so this guards the aliasing).
+    /// #4195: the shared decoders poll `waraq_media_source::cancel`; `cancellable` must install
+    /// that context too (FilmWaraq re-exports the same flag, so this guards the aliasing).
     #[test]
     fn cancellable_sets_the_shared_decoder_cancel_context() {
         let pool = MediaPool::new();
         let cancel = Arc::new(AtomicBool::new(true));
-        let (mut film, mut craft) = (false, false);
+        let (mut film, mut waraq) = (false, false);
         pool.cancellable(&cancel, &mut || {
-            film = filmcraft_media::cancel::cancelled();
-            craft = craft_media_source::cancel::cancelled();
+            film = filmwaraq_media::cancel::cancelled();
+            waraq = waraq_media_source::cancel::cancelled();
         });
-        assert!(film && craft, "both names see the request's flag");
+        assert!(film && waraq, "both names see the request's flag");
     }
 
     /// #3269: a whole still kept for a second size is kept within its own cap, and not after

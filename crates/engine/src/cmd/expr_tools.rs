@@ -2,9 +2,9 @@
 //! Language menu (the ⓕ button next to an expression), written from the public Expression
 //! Language Reference.
 
-use effectcraft_project::{Comp, Expression, ItemId, Layer, Property};
-use effectcraft_render::EvalCtx;
-use effectcraft_time::Tick;
+use effectwaraq_project::{Comp, Expression, ItemId, Layer, Property};
+use effectwaraq_render::EvalCtx;
+use effectwaraq_time::Tick;
 use serde::Serialize;
 use serde_json::{Value, json};
 

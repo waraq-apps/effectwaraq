@@ -2,8 +2,8 @@
 //! mixed text and digits, lam-alef, diacritics). A separate test binary: turning Arabic on is
 //! global to the process.
 
-use effectcraft_engine::Session;
-use effectcraft_ui_egui::{Dialog, EffectcraftApp};
+use effectwaraq_engine::Session;
+use effectwaraq_ui_egui::{Dialog, EffectwaraqApp};
 use egui_kittest::Harness;
 use serde_json::json;
 
@@ -12,7 +12,7 @@ fn arabic_interface_renders() {
     let Ok(dir) = std::env::var("ARABIC_SHOTS_DIR") else { return };
     let out = std::path::PathBuf::from(dir);
     std::fs::create_dir_all(&out).unwrap();
-    effectcraft_ui_egui::enable_arabic();
+    effectwaraq_ui_egui::enable_arabic();
     let sample = "مؤثرات ورق 2026: لا إله، مَرْحَبًا (EffectWaraq 0.26)";
     let mut s = Session::default();
     s.execute("prefs.set", json!({"key":"general.language","value":"ar"})).unwrap();
@@ -21,8 +21,8 @@ fn arabic_interface_renders() {
     std::sync::Arc::make_mut(&mut s.project).settings.gpu_acceleration = false;
     let mut h = Harness::builder()
         .with_size(egui::vec2(1600.0, 1000.0))
-        .with_context_setup(effectcraft_ui_egui::framework::install_headless)
-        .build_eframe(|_| EffectcraftApp::new(s));
+        .with_context_setup(effectwaraq_ui_egui::framework::install_headless)
+        .build_eframe(|_| EffectwaraqApp::new(s));
     h.run_steps(6);
     h.render().unwrap().save(out.join("workspace.png")).unwrap();
     for (name, dialog) in [("about", Dialog::About), ("new-comp", Dialog::NewComp), ("preferences", Dialog::Settings)] {

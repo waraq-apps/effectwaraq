@@ -2,10 +2,10 @@
 //! the key's glyph, not when it reaches the key's center. The rows show what it selects as it
 //! moves, and the release selects that through the selection commands (#2858).
 
-use effectcraft_engine::Session;
-use effectcraft_engine::project::LayerId;
-use effectcraft_engine::time::Tick;
-use effectcraft_ui_egui::EffectcraftApp;
+use effectwaraq_engine::Session;
+use effectwaraq_engine::project::LayerId;
+use effectwaraq_engine::time::Tick;
+use effectwaraq_ui_egui::EffectwaraqApp;
 use egui::{Event, Modifiers, Pos2, Vec2, pos2, vec2};
 use egui_kittest::Harness;
 use serde_json::json;
@@ -14,7 +14,7 @@ use serde_json::json;
 const REACH: f32 = 5.5;
 
 /// A comp with one solid, its Opacity keys at 1 s and 2 s (linear) revealed.
-fn harness_for(duration: f64) -> (Harness<'static, EffectcraftApp>, u64) {
+fn harness_for(duration: f64) -> (Harness<'static, EffectwaraqApp>, u64) {
     let mut s = Session::default();
     s.execute("comp.new", json!({"name": "Box", "width": 320, "height": 180, "frameRate": 30, "duration": duration})).unwrap();
     let id = s.execute("layer.newSolid", json!({"name": "L", "color": "#e04020", "width": 80, "height": 80})).unwrap()["layer"].as_u64().unwrap();
@@ -24,21 +24,21 @@ fn harness_for(duration: f64) -> (Harness<'static, EffectcraftApp>, u64) {
     s.execute("layer.select", json!({"layers": [id]})).unwrap();
     let mut h = Harness::builder()
         .with_size(vec2(1600.0, 1000.0))
-        .with_context_setup(effectcraft_ui_egui::framework::install_headless)
-        .build_eframe(|_| EffectcraftApp::new(s));
+        .with_context_setup(effectwaraq_ui_egui::framework::install_headless)
+        .build_eframe(|_| EffectwaraqApp::new(s));
     h.run_steps(3);
     let ctx = h.ctx.clone();
-    effectcraft_ui_egui::menus::invoke(h.state_mut(), &ctx, "timeline.reveal.opacity", json!({})).unwrap();
+    effectwaraq_ui_egui::menus::invoke(h.state_mut(), &ctx, "timeline.reveal.opacity", json!({})).unwrap();
     h.run_steps(4);
     (h, id)
 }
 
-fn harness() -> (Harness<'static, EffectcraftApp>, u64) {
+fn harness() -> (Harness<'static, EffectwaraqApp>, u64) {
     harness_for(4.0)
 }
 
 /// The center of the key at `secs`: the middle of its hit rect, which is centered on the glyph.
-fn key_center(h: &Harness<'_, EffectcraftApp>, id: u64, secs: f64) -> Pos2 {
+fn key_center(h: &Harness<'_, EffectwaraqApp>, id: u64, secs: f64) -> Pos2 {
     let comp = h.state().session.active_comp().unwrap();
     let uid = comp.layer(LayerId(id)).unwrap().props.prop("transform/opacity").unwrap().uid;
     let key = format!("timeline.keyAt.{uid}.{}", Tick::from_seconds_f64(secs).0);
@@ -47,7 +47,7 @@ fn key_center(h: &Harness<'_, EffectcraftApp>, id: u64, secs: f64) -> Pos2 {
 }
 
 /// Draw a marquee from `from` to `to`, then report the selected keys' times in seconds.
-fn marquee(h: &mut Harness<'_, EffectcraftApp>, from: Pos2, to: Pos2) -> Vec<f64> {
+fn marquee(h: &mut Harness<'_, EffectwaraqApp>, from: Pos2, to: Pos2) -> Vec<f64> {
     let modifiers = Modifiers::default();
     h.input_mut().events.push(Event::PointerMoved(from));
     h.step();
@@ -84,7 +84,7 @@ fn a_box_selects_a_key_it_grazes_from_any_side_and_not_one_it_stops_short_of() {
 }
 
 /// Press at `from` with `modifiers` held, ready to drag.
-fn press_with(h: &mut Harness<'_, EffectcraftApp>, from: Pos2, modifiers: Modifiers) {
+fn press_with(h: &mut Harness<'_, EffectwaraqApp>, from: Pos2, modifiers: Modifiers) {
     h.event(Event::ModifiersChanged(modifiers));
     h.input_mut().events.push(Event::PointerMoved(from));
     h.step();
@@ -93,14 +93,14 @@ fn press_with(h: &mut Harness<'_, EffectcraftApp>, from: Pos2, modifiers: Modifi
 }
 
 /// Drag the pointer to `to` in a straight line from `from` (the button stays down).
-fn drag(h: &mut Harness<'_, EffectcraftApp>, from: Pos2, to: Pos2) {
+fn drag(h: &mut Harness<'_, EffectwaraqApp>, from: Pos2, to: Pos2) {
     for i in 1..=8 {
         h.input_mut().events.push(Event::PointerMoved(from + (to - from) * (i as f32 / 8.0)));
         h.step();
     }
 }
 
-fn release_with(h: &mut Harness<'_, EffectcraftApp>, at: Pos2, modifiers: Modifiers) {
+fn release_with(h: &mut Harness<'_, EffectwaraqApp>, at: Pos2, modifiers: Modifiers) {
     h.input_mut().events.push(Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed: false, modifiers });
     h.step();
     h.event(Event::ModifiersChanged(Modifiers::NONE));
@@ -109,7 +109,7 @@ fn release_with(h: &mut Harness<'_, EffectcraftApp>, at: Pos2, modifiers: Modifi
 
 /// The keys the rows show as selected (seconds): the box's preview while one is dragged, else
 /// the engine's selection.
-fn selected(h: &Harness<'_, EffectcraftApp>) -> Vec<f64> {
+fn selected(h: &Harness<'_, EffectwaraqApp>) -> Vec<f64> {
     let st = h.state();
     let keys = st.ui.timeline.marquee_preview.as_ref().map_or(&st.session.state.selected_keys, |p| &p.keys);
     let mut times: Vec<f64> = keys.iter().map(|k| k.time.seconds()).collect();
@@ -118,7 +118,7 @@ fn selected(h: &Harness<'_, EffectcraftApp>) -> Vec<f64> {
 }
 
 /// The layers the rows show as selected, as [`selected`] does keys.
-fn shown_layers(h: &Harness<'_, EffectcraftApp>) -> Vec<LayerId> {
+fn shown_layers(h: &Harness<'_, EffectwaraqApp>) -> Vec<LayerId> {
     let st = h.state();
     st.ui.timeline.marquee_preview.as_ref().map_or(&st.session.state.selected_layers, |p| &p.layers).clone()
 }
@@ -126,7 +126,7 @@ fn shown_layers(h: &Harness<'_, EffectcraftApp>) -> Vec<LayerId> {
 /// A selection (layers, properties, keys, mask vertices) in a comparable order.
 type Selection = (Vec<u64>, Vec<(u64, u64)>, Vec<(u64, u64, i64)>, Vec<(u64, u64, usize)>);
 
-fn selection(st: &effectcraft_engine::EditorState) -> Selection {
+fn selection(st: &effectwaraq_engine::EditorState) -> Selection {
     let mut s = (
         st.selected_layers.iter().map(|l| l.0).collect::<Vec<_>>(),
         st.selected_props.iter().map(|(l, p)| (l.0, *p)).collect::<Vec<_>>(),
@@ -141,9 +141,9 @@ fn selection(st: &effectcraft_engine::EditorState) -> Selection {
 }
 
 /// The preview the rows show, in [`selection`]'s order (it has no mask vertices).
-fn preview(h: &Harness<'_, EffectcraftApp>) -> Option<Selection> {
+fn preview(h: &Harness<'_, EffectwaraqApp>) -> Option<Selection> {
     let p = h.state().ui.timeline.marquee_preview.as_ref()?;
-    let mut st = effectcraft_engine::EditorState::default();
+    let mut st = effectwaraq_engine::EditorState::default();
     st.selected_layers.clone_from(&p.layers);
     st.selected_props.clone_from(&p.props);
     st.selected_keys.clone_from(&p.keys);
@@ -152,7 +152,7 @@ fn preview(h: &Harness<'_, EffectcraftApp>) -> Option<Selection> {
 
 /// Replay the live session's command journal on a fresh document and return its selection, as an
 /// agent that recorded the session would get it back.
-fn replayed(h: &Harness<'_, EffectcraftApp>) -> Selection {
+fn replayed(h: &Harness<'_, EffectwaraqApp>) -> Selection {
     let mut fresh = Session::default();
     for (cmd, params) in &h.state().session.journal {
         fresh.execute(cmd, params.clone()).unwrap_or_else(|e| panic!("replaying {cmd} {params}: {e}"));
@@ -161,7 +161,7 @@ fn replayed(h: &Harness<'_, EffectcraftApp>) -> Selection {
 }
 
 /// Select the key at `secs` as a click on it does: its property and layer too.
-fn select_key(h: &mut Harness<'_, EffectcraftApp>, id: u64, secs: f64) {
+fn select_key(h: &mut Harness<'_, EffectwaraqApp>, id: u64, secs: f64) {
     let keys = json!([{"layer": id, "path": "transform/opacity", "time": secs}]);
     h.state_mut().session.execute("keys.select", json!({"keys": keys, "selectProperties": true})).unwrap();
     h.run_steps(2);
@@ -259,7 +259,7 @@ fn escape_puts_back_the_selection_from_before_the_box() {
     h.input_mut().events.push(Event::Key { key: egui::Key::Escape, physical_key: None, pressed: true, repeat: false, modifiers: Modifiers::NONE });
     h.input_mut().events.push(Event::Key { key: egui::Key::Escape, physical_key: None, pressed: false, repeat: false, modifiers: Modifiers::NONE });
     h.step();
-    let after = |h: &Harness<'_, EffectcraftApp>| {
+    let after = |h: &Harness<'_, EffectwaraqApp>| {
         let st = &h.state().session.state;
         (st.selected_keys.clone(), st.selected_props.clone(), st.selected_layers.clone())
     };
@@ -358,11 +358,11 @@ fn a_box_dragged_across_the_outline_and_the_graph_selects_rows_and_keys() {
     s.execute("layer.select", json!({"layers": ids})).unwrap();
     let mut h = Harness::builder()
         .with_size(vec2(1600.0, 1000.0))
-        .with_context_setup(effectcraft_ui_egui::framework::install_headless)
-        .build_eframe(|_| EffectcraftApp::new(s));
+        .with_context_setup(effectwaraq_ui_egui::framework::install_headless)
+        .build_eframe(|_| EffectwaraqApp::new(s));
     h.run_steps(3);
     let ctx = h.ctx.clone();
-    effectcraft_ui_egui::menus::invoke(h.state_mut(), &ctx, "timeline.reveal.opacity", json!({})).unwrap();
+    effectwaraq_ui_egui::menus::invoke(h.state_mut(), &ctx, "timeline.reveal.opacity", json!({})).unwrap();
     h.run_steps(4);
     h.state_mut().session.execute("edit.deselectAll", json!({})).unwrap();
     h.run_steps(2);
@@ -371,7 +371,7 @@ fn a_box_dragged_across_the_outline_and_the_graph_selects_rows_and_keys() {
     let outline = h.state().auto.find("timeline.layerMarquee").expect("the outline's empty area").rect;
     let below = pos2(outline[0] + 60.0, bottom.y + 40.0);
     assert!(below.x < top.x && below.y < outline[1] + outline[3], "the start is in the outline, below the rows");
-    let selected = |h: &Harness<'_, EffectcraftApp>| {
+    let selected = |h: &Harness<'_, EffectwaraqApp>| {
         let st = &h.state().session.state;
         let mut layers: Vec<u64> = st.selected_layers.iter().map(|l| l.0).collect();
         let mut keyed: Vec<u64> = st.selected_keys.iter().map(|k| k.layer.0).collect();
@@ -394,7 +394,7 @@ fn a_box_dragged_across_the_outline_and_the_graph_selects_rows_and_keys() {
 }
 
 /// Thirty expanded layers force row virtualization and leave room for wheel and edge scrolling.
-fn rows_harness() -> (Harness<'static, EffectcraftApp>, Vec<u64>) {
+fn rows_harness() -> (Harness<'static, EffectwaraqApp>, Vec<u64>) {
     let mut s = Session::default();
     s.execute("comp.new", json!({"name": "Rows", "width": 320, "height": 180, "frameRate": 30, "duration": 4})).unwrap();
     let mut ids = vec![];
@@ -406,11 +406,11 @@ fn rows_harness() -> (Harness<'static, EffectcraftApp>, Vec<u64>) {
     s.execute("layer.select", json!({"layers": ids})).unwrap();
     let mut h = Harness::builder()
         .with_size(vec2(1600.0, 1000.0))
-        .with_context_setup(effectcraft_ui_egui::framework::install_headless)
-        .build_eframe(|_| EffectcraftApp::new(s));
+        .with_context_setup(effectwaraq_ui_egui::framework::install_headless)
+        .build_eframe(|_| EffectwaraqApp::new(s));
     h.run_steps(3);
     let ctx = h.ctx.clone();
-    effectcraft_ui_egui::menus::invoke(h.state_mut(), &ctx, "timeline.reveal.opacity", json!({})).unwrap();
+    effectwaraq_ui_egui::menus::invoke(h.state_mut(), &ctx, "timeline.reveal.opacity", json!({})).unwrap();
     h.run_steps(4);
     (h, ids)
 }
@@ -444,7 +444,7 @@ fn scrolling_rows_during_a_marquee_keeps_offscreen_keys_in_the_box() {
     assert!(selected.contains(&top), "the key on layer {top} scrolled offscreen but remains inside the content-anchored marquee; actual layers {selected:?}");
 }
 
-fn press(h: &mut Harness<'_, EffectcraftApp>, from: Pos2, to: Pos2) {
+fn press(h: &mut Harness<'_, EffectwaraqApp>, from: Pos2, to: Pos2) {
     h.event(Event::PointerMoved(from));
     h.step();
     h.event(Event::PointerButton { pos: from, button: egui::PointerButton::Primary, pressed: true, modifiers: Modifiers::NONE });
@@ -453,12 +453,12 @@ fn press(h: &mut Harness<'_, EffectcraftApp>, from: Pos2, to: Pos2) {
     h.run_steps(2);
 }
 
-fn release(h: &mut Harness<'_, EffectcraftApp>, to: Pos2) {
+fn release(h: &mut Harness<'_, EffectwaraqApp>, to: Pos2) {
     h.event(Event::PointerButton { pos: to, button: egui::PointerButton::Primary, pressed: false, modifiers: Modifiers::NONE });
     h.run_steps(2);
 }
 
-fn wheel(h: &mut Harness<'_, EffectcraftApp>, delta: Vec2) {
+fn wheel(h: &mut Harness<'_, EffectwaraqApp>, delta: Vec2) {
     h.event(Event::MouseWheel {
         unit: egui::MouseWheelUnit::Point,
         delta,
@@ -469,7 +469,7 @@ fn wheel(h: &mut Harness<'_, EffectcraftApp>, delta: Vec2) {
     h.run_steps(20);
 }
 
-fn times(h: &Harness<'_, EffectcraftApp>) -> Vec<f64> {
+fn times(h: &Harness<'_, EffectwaraqApp>) -> Vec<f64> {
     h.state().session.state.selected_keys.iter().map(|k| k.time.seconds()).collect()
 }
 

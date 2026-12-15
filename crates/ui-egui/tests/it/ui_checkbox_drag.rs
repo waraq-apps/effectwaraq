@@ -1,7 +1,7 @@
 //! #1190: the shared drag gesture also reaches real dialog controls.
 use crate::support::pointer;
-use effectcraft_engine::Session;
-use effectcraft_ui_egui::{EffectcraftApp, menus};
+use effectwaraq_engine::Session;
+use effectwaraq_ui_egui::{EffectwaraqApp, menus};
 use egui::vec2;
 use egui_kittest::{Harness, kittest::Queryable as _};
 use serde_json::json;
@@ -15,8 +15,8 @@ fn view_options_drag_checks_and_unchecks_neighbours() {
     session.execute("comp.new", json!({"width":32,"height":32,"duration":1})).unwrap();
     let mut h = Harness::builder()
         .with_size(vec2(1200.0, 900.0))
-        .with_context_setup(effectcraft_ui_egui::framework::install_headless)
-        .build_eframe(|_| EffectcraftApp::new(session));
+        .with_context_setup(effectwaraq_ui_egui::framework::install_headless)
+        .build_eframe(|_| EffectwaraqApp::new(session));
     h.state_mut().ui.viewer.rulers = false;
     h.state_mut().ui.viewer.guides = true;
     h.state_mut().ui.viewer.grid = false;

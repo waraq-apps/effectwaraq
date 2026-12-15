@@ -1,5 +1,5 @@
 //! The video helper protocol end to end: a stand-in helper and the gate tests. The stand-in is
-//! this binary again, started with `--effectcraft-helper` and `EC_FAKE_VIDEO=<scenario>`; it
+//! this binary again, started with `--effectwaraq-helper` and `EC_FAKE_VIDEO=<scenario>`; it
 //! "encodes" with a delay of one frame and answers each frame with a packet that holds the first
 //! sample of each plane of the picture it read, so the tests can see that the planes arrived.
 
@@ -10,10 +10,10 @@ use std::path::Path;
 use std::process::Command;
 use std::time::{Duration, Instant};
 
-use effectcraft_helper_host::blocklist;
-use effectcraft_helper_host::protocol::HELPER_ARG;
-use effectcraft_helper_host::video::client::{EncodeParams, EncodedPacket, Options, Picture, VideoError, VideoHelper};
-use effectcraft_helper_host::video::wire::{
+use effectwaraq_helper_host::blocklist;
+use effectwaraq_helper_host::protocol::HELPER_ARG;
+use effectwaraq_helper_host::video::client::{EncodeParams, EncodedPacket, Options, Picture, VideoError, VideoHelper};
+use effectwaraq_helper_host::video::wire::{
     Codec, Colour, ColourRange, Device, EncodeCaps, ErrorCode, MAGIC, PacketRef, Region, Slot, VideoHello, VideoReply, VideoRequest,
 };
 
@@ -298,7 +298,7 @@ pub fn run_checks(exe: &Path) -> bool {
     );
     drop(h);
 
-    // A helper that doesn't fit this EffectCraft is not used, and the message names its version.
+    // A helper that doesn't fit this EffectWaraq is not used, and the message names its version.
     for scenario in ["hello_video_v2", "hello_old_app", "hello_no_video"] {
         let r = start(exe, scenario, 20_000);
         all &= check(
@@ -307,7 +307,7 @@ pub fn run_checks(exe: &Path) -> bool {
             r.as_ref().err(),
         );
     }
-    let missing = VideoHelper::start(Path::new("/no/such/effectcraft-helper-video"));
+    let missing = VideoHelper::start(Path::new("/no/such/effectwaraq-helper-video"));
     all &= check("video: a missing helper is an error", missing.is_err(), missing.as_ref().err());
 
     // Crashes, hangs and broken replies stop the helper and fail the export.

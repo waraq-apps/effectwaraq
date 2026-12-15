@@ -1,14 +1,14 @@
 //! Text layers ↔ Lottie text data (`t`: document keys `d`, animators `a`, more options `m`),
 //! and text converted to glyph shapes.
 
-use craft_lottie::model::{
+use waraq_lottie::model::{
     Font, Map, Path, Shape, ShapeKind, TextAlign, TextData, TextDocKey, TextDocs, TextDocument, TextFollowPath, TextRange, TextSelector, TextStyle,
 };
-use craft_lottie::{Animated, Json};
-use effectcraft_keyframe::{Justify, TextDoc, Value};
-use effectcraft_project::build::{self, Ids};
-use effectcraft_project::{Layer, Node, PropGroup};
-use effectcraft_time::Tick;
+use waraq_lottie::{Animated, Json};
+use effectwaraq_keyframe::{Justify, TextDoc, Value};
+use effectwaraq_project::build::{self, Ids};
+use effectwaraq_project::{Layer, Node, PropGroup};
+use effectwaraq_time::Tick;
 use serde_json::json;
 
 use crate::anim::{self, Ex, Im, export_prop, import_prop};
@@ -381,7 +381,7 @@ pub(crate) fn import_text(im: &mut Im, ids: &mut Ids, t: &TextData, tg: &mut Pro
         }
         if docs.len() > 1 {
             // Moved into the keys, not cloned: the documents are not kept twice.
-            st.keys = docs.into_iter().map(|(f, d)| effectcraft_keyframe::Keyframe::new(im.tb.tick(f), Value::Text(Box::new(d))).hold()).collect();
+            st.keys = docs.into_iter().map(|(f, d)| effectwaraq_keyframe::Keyframe::new(im.tb.tick(f), Value::Text(Box::new(d))).hold()).collect();
         }
     }
     if let Some(m) = &t.alignment
@@ -482,11 +482,11 @@ pub(crate) fn glyph_shapes(ex: &mut Ex, layer: &Layer) -> Vec<Shape> {
     if st.keys.len() > 1 || tg.sub("animators").is_some_and(|a| !a.children.is_empty()) {
         ex.warn(format!("{}: text exported as static glyph shapes (Source Text keys and animators are baked at time 0)", layer.name));
     }
-    let lay = effectcraft_text::layout_doc(&doc);
+    let lay = effectwaraq_text::layout_doc(&doc);
     let mut items = vec![];
     for g in &lay.glyphs {
         let p = kurbo::Affine::translate((g.origin.x, g.origin.y)) * g.path.clone();
-        for sp in effectcraft_path::from_kurbo(&p) {
+        for sp in effectwaraq_path::from_kurbo(&p) {
             let path = Path { direction: Some(1), path: Some(fixed(shapes::shape_json(&sp))), closed: None };
             items.push(Shape { name: Some(g.ch.to_string()), kind: ShapeKind::Path(path), ..Default::default() });
         }
@@ -494,7 +494,7 @@ pub(crate) fn glyph_shapes(ex: &mut Ex, layer: &Layer) -> Vec<Shape> {
     let col = |c: [f32; 4]| fixed(json!([c[0] as f64, c[1] as f64, c[2] as f64, 1.0]));
     let stroke = (doc.apply_stroke && doc.stroke_width > 0.0).then(|| Shape {
         name: Some("Stroke".into()),
-        kind: ShapeKind::Stroke(craft_lottie::model::Stroke {
+        kind: ShapeKind::Stroke(waraq_lottie::model::Stroke {
             color: Some(col(doc.stroke)),
             opacity: Some(fixed(json!(100))),
             width: Some(fixed(json!(doc.stroke_width))),
@@ -507,7 +507,7 @@ pub(crate) fn glyph_shapes(ex: &mut Ex, layer: &Layer) -> Vec<Shape> {
     });
     let fill = doc.apply_fill.then(|| Shape {
         name: Some("Fill".into()),
-        kind: ShapeKind::Fill(craft_lottie::model::Fill { color: Some(col(doc.fill)), opacity: Some(fixed(json!(100))), rule: Some(1) }),
+        kind: ShapeKind::Fill(waraq_lottie::model::Fill { color: Some(col(doc.fill)), opacity: Some(fixed(json!(100))), rule: Some(1) }),
         ..Default::default()
     });
     // Items above draw on top: stroke over fill puts the stroke first.
@@ -519,7 +519,7 @@ pub(crate) fn glyph_shapes(ex: &mut Ex, layer: &Layer) -> Vec<Shape> {
         items.extend(stroke);
     }
     let n = items.len() + 1;
-    let tr = craft_lottie::model::Transform {
+    let tr = waraq_lottie::model::Transform {
         anchor: Some(fixed(json!([0, 0]))),
         position: Some(fixed(json!([0, 0]))),
         scale: Some(fixed(json!([100, 100]))),
@@ -528,6 +528,6 @@ pub(crate) fn glyph_shapes(ex: &mut Ex, layer: &Layer) -> Vec<Shape> {
         ..Default::default()
     };
     items.push(Shape { kind: ShapeKind::Transform(Box::new(tr)), ..Default::default() });
-    let group = craft_lottie::model::Group { count: Some(n as f64), items: Some(items) };
+    let group = waraq_lottie::model::Group { count: Some(n as f64), items: Some(items) };
     vec![Shape { name: Some(layer.name.clone()), kind: ShapeKind::Group(group), ..Default::default() }]
 }

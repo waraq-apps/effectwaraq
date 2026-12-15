@@ -183,19 +183,19 @@ impl AuxChannels {
     /// The layers of the channels (OpenEXR layers: the name before the last `.`; `""` for the
     /// unnamed layer), in channel order.
     pub fn layers(&self) -> Vec<&str> {
-        craft_exr::channels::layers(self.channels.iter().map(|(n, _)| n.as_str()))
+        waraq_exr::channels::layers(self.channels.iter().map(|(n, _)| n.as_str()))
     }
 
     /// A layer's channels as the names to show in red, green, blue and alpha (`""` = none):
     /// its R, G, B, A channels (or red / green / blue / alpha, X / Y / Z, U / V); a layer of one
     /// channel (depth, an ID) shows it in all three colours.
     pub fn layer_rgba(&self, layer: &str) -> [String; 4] {
-        craft_exr::channels::layer_rgba(self.channels.iter().map(|(n, _)| n.as_str()), layer)
+        waraq_exr::channels::layer_rgba(self.channels.iter().map(|(n, _)| n.as_str()), layer)
             .map(|i| i.and_then(|i| self.channels.get(i)).map_or(String::new(), |(n, _)| n.clone()))
     }
 }
 
-pub use craft_exr::channels::split_channel;
+pub use waraq_exr::channels::split_channel;
 
 /// The Cryptomatte layer a channel name's first rank `R` belongs to (`CryptoObject00.R` →
 /// `CryptoObject`), any case of the component letter.
@@ -409,7 +409,7 @@ pub fn crypto_layer_name(aux: &AuxChannels, index: usize) -> Option<String> {
     crypto_layer_menu(Some(aux), index).1
 }
 
-pub use craft_exr::cryptomatte::{hash as crypto_hash, murmur3_32};
+pub use waraq_exr::cryptomatte::{hash as crypto_hash, murmur3_32};
 
 /// The ID float stored in Cryptomatte channels for a hash.
 pub fn crypto_float(hash: u32) -> f32 {

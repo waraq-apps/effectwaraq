@@ -1,7 +1,7 @@
 //! OpenEXR sequence frames: one single-part scan-line file per frame, RGBA, with the Output
 //! Module's compression and sample type (#2911).
 //!
-//! Scan lines, not tiles: `image`'s encoder wrote 64×64 RLE tiles, which FilmCraft and other
+//! Scan lines, not tiles: `image`'s encoder wrote 64×64 RLE tiles, which FilmWaraq and other
 //! scan-line readers refuse (#2805). Each compression keeps its own block height (1 line for
 //! None, RLE and ZIPS; 16 for ZIP and PXR24; 32 for PIZ, B44, B44A and DWAA; 256 for DWAB) and the
 //! `exr` crate's default levels for ZIP and DWA. Half-float samples are rounded from the 32-bit
@@ -12,10 +12,10 @@
 
 use std::io::{Seek, Write};
 
-use craft_exr::decode::{Compression, Result, SampleDepth};
-use effectcraft_project::render_queue::{ExrBitDepth, ExrCompression};
+use waraq_exr::decode::{Compression, Result, SampleDepth};
+use effectwaraq_project::render_queue::{ExrBitDepth, ExrCompression};
 
-/// The `craft-exr` compression for an Output Module setting.
+/// The `waraq-exr` compression for an Output Module setting.
 pub fn compression(c: ExrCompression) -> Compression {
     match c {
         ExrCompression::None => Compression::None,
@@ -48,7 +48,7 @@ pub fn write_rgba<W: Write + Seek>(
         ExrBitDepth::Float => SampleDepth::Float,
         ExrBitDepth::Half => SampleDepth::Half,
     };
-    craft_exr::decode::write_rgba(file, data, w as u32, h as u32, sample_depth, compression(c), chroma)
+    waraq_exr::decode::write_rgba(file, data, w as u32, h as u32, sample_depth, compression(c), chroma)
 }
 
 #[cfg(test)]

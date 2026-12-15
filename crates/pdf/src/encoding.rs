@@ -1,9 +1,9 @@
 //! Simple-font encodings (ISO 32000-1 §9.6.6 and Annex D): StandardEncoding, WinAnsiEncoding
 //! and MacRomanEncoding as code → Unicode, and the Latin glyph names those encodings use (with
 //! `uniXXXX` / `uXXXX[XX]` names for everything else). The tables come from
-//! `craft_pdf::fonts::encodings`; this module keeps where the app decodes differently.
+//! `waraq_pdf::fonts::encodings`; this module keeps where the app decodes differently.
 
-use craft_pdf::fonts::encodings::{MAC_ROMAN, NAMES, STANDARD, WIN_ANSI};
+use waraq_pdf::fonts::encodings::{MAC_ROMAN, NAMES, STANDARD, WIN_ANSI};
 
 /// Glyph names of MacRoman's symbols, which the library's Latin set lacks.
 const EXTRA_NAMES: &[(&str, u32)] = &[
@@ -123,7 +123,7 @@ mod tests {
         assert_eq!(unicode_to_name('中'), "uni4E2D");
     }
 
-    /// Where the app decodes differently from `craft_pdf::fonts::encodings`, and the glyph names
+    /// Where the app decodes differently from `waraq_pdf::fonts::encodings`, and the glyph names
     /// it adds.
     #[test]
     fn overrides_of_the_library_tables() {

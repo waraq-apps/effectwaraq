@@ -1,12 +1,12 @@
 # Pinned After Effects test corpus for `crates/aep` (read by `cargo xtask aep-corpus`).
 #
-#   repo      where the corpus lives (override: EFFECTCRAFT_AEP_CORPUS_REPO, e.g. a local clone)
+#   repo      where the corpus lives (override: EFFECTWARAQ_AEP_CORPUS_REPO, e.g. a local clone)
 #   commit    the exact commit to fetch (40 hex digits; a branch or tag name is not accepted)
 #   <sha256>  <path>   the SHA-256 of every file the tests use, relative to the corpus root
 #
 # The hashes are kept here, not read from the fetched repository, so a changed corpus
 # cannot vouch for itself. To move the pin: change `commit`, then copy the new SHA256SUMS lines.
-repo https://github.com/storytold/effectcraft-corpus.git
+repo https://github.com/waraq-apps/effectwaraq-corpus.git
 commit 97262276f625afdeeb61787e4cbb74b3f17af510
 
 4a51318c4b37fa95e2c02682183d3982fdfbe1870dc50ba729b776d1826f982e  aep/3d.aep

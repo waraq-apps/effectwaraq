@@ -1,14 +1,14 @@
-//! Software updates, background check at startup, and startup prompt modal, as craft-update's
-//! dialogs on the app's [`DialogHost`](craft_ui::dialog::DialogHost).
+//! Software updates, background check at startup, and startup prompt modal, as waraq-update's
+//! dialogs on the app's [`DialogHost`](waraq_ui::dialog::DialogHost).
 
-use crate::EffectcraftApp;
+use crate::EffectwaraqApp;
 
 #[cfg(not(target_arch = "wasm32"))]
-use craft_ui::dialog::DialogResult;
+use waraq_ui::dialog::DialogResult;
 #[cfg(not(target_arch = "wasm32"))]
-use craft_update::stack_dialogs::{CheckChoice, UpdateCheckDialog};
+use waraq_update::stack_dialogs::{CheckChoice, UpdateCheckDialog};
 #[cfg(not(target_arch = "wasm32"))]
-use craft_update::updater::{Action, Status, Updater};
+use waraq_update::updater::{Action, Status, Updater};
 
 pub(crate) struct Runtime {
     #[cfg(not(target_arch = "wasm32"))]
@@ -39,7 +39,7 @@ impl Default for Runtime {
     }
 }
 
-impl EffectcraftApp {
+impl EffectwaraqApp {
     /// Whether the app asks for a newer release when it starts (off until the desktop app turns it on).
     #[cfg(not(target_arch = "wasm32"))]
     pub fn set_startup_update_check(&mut self, on: bool) {
@@ -67,11 +67,11 @@ pub(crate) fn restart_to_update(rt: &mut Runtime, ctx: &egui::Context, clean: bo
     ctx.send_viewport_cmd(egui::ViewportCommand::Close);
 }
 
-pub(crate) fn check(app: &mut EffectcraftApp) {
-    // A Nightly session is replaced by ArtCraft Launcher, never by the stable release feed: a
+pub(crate) fn check(app: &mut EffectwaraqApp) {
+    // A Nightly session is replaced by Waraq Hub, never by the stable release feed: a
     // "restart to update" there would install stable over the nightly build.
     if !crate::channel::stable_services_allowed() {
-        app.ui.status = "Updates come with the ArtCraft Launcher's Nightly channel.".into();
+        app.ui.status = "Updates come with the Waraq Hub's Nightly channel.".into();
         return;
     }
     #[cfg(not(target_arch = "wasm32"))]
@@ -86,7 +86,7 @@ pub(crate) fn check(app: &mut EffectcraftApp) {
     }
 }
 
-pub(crate) fn tick(app: &mut EffectcraftApp, ctx: &egui::Context) {
+pub(crate) fn tick(app: &mut EffectwaraqApp, ctx: &egui::Context) {
     #[cfg(not(target_arch = "wasm32"))]
     {
         let rt = &mut app.updates_rt;
@@ -113,7 +113,7 @@ pub(crate) fn result_window_open(open: bool, status: &Status, check_requested: b
 /// One pass of the update flow, before the dialog host runs: answers the result dialog closed in
 /// the last pass, drives the update prompt, and keeps the result dialog open and current while it
 /// answers Help ▸ Check for Updates or the updater has something to report.
-pub(crate) fn show(app: &mut EffectcraftApp, ctx: &egui::Context) {
+pub(crate) fn show(app: &mut EffectwaraqApp, ctx: &egui::Context) {
     #[cfg(not(target_arch = "wasm32"))]
     {
         // The restart helper is scheduled before the app closes, so no update starts over unsaved work.

@@ -1,6 +1,6 @@
 //! Background caching benchmark: how fast the RAM preview fills a comp, and where the time goes.
 //!
-//! `cargo run --release -p effectcraft-ui-egui --example cache_bench -- [options]`
+//! `cargo run --release -p effectwaraq-ui-egui --example cache_bench -- [options]`
 //!
 //! Without `--project` it builds a comp like a typical edit: eight 1080p30 H.264 clips one after
 //! another (encoded once into `target/cache-bench/media` with the Render Queue, no committed
@@ -26,10 +26,10 @@
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use effectcraft_engine::Session;
-use effectcraft_engine::project::ItemId;
-use effectcraft_engine::render::RenderOpts;
-use effectcraft_ui_egui::frames::{FrameKey, Frames, RenderSource, opts_hash};
+use effectwaraq_engine::Session;
+use effectwaraq_engine::project::ItemId;
+use effectwaraq_engine::render::RenderOpts;
+use effectwaraq_ui_egui::frames::{FrameKey, Frames, RenderSource, opts_hash};
 use serde_json::{Value, json};
 
 fn arg(name: &str) -> Option<String> {
@@ -53,7 +53,7 @@ fn clips(dir: &std::path::Path) -> Vec<String> {
     let first = media.join("clip0.mp4");
     if !first.exists() {
         eprintln!("encoding the source clip (once)…");
-        let mut s = effectcraft_host::session();
+        let mut s = effectwaraq_host::session();
         run(&mut s, "comp.new", json!({"name": "Src", "width": 1920, "height": 1080, "frameRate": 30, "duration": 4.25}));
         let l = run(&mut s, "layer.newSolid", json!({"color": "#808080"}))["layer"].clone();
         run(&mut s, "effect.apply", json!({"layers": [l], "effect": "Fractal Noise"}));
@@ -75,8 +75,8 @@ fn clips(dir: &std::path::Path) -> Vec<String> {
 
 fn main() {
     let dir = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../target/cache-bench");
-    let mut s = effectcraft_host::session();
-    let pool = Arc::new(effectcraft_media::MediaPool::new());
+    let mut s = effectwaraq_host::session();
+    let pool = Arc::new(effectwaraq_media::MediaPool::new());
     s.footage = pool.clone();
     if std::env::args().any(|a| a == "--disk") {
         let disk = dir.join("disk");
@@ -114,7 +114,7 @@ fn main() {
                 let l = run(&mut s, "layer.addItem", json!({"item": item}))["layer"].as_u64().expect("layer");
                 let c = Arc::make_mut(&mut s.project).comp_mut(cid).expect("comp");
                 let fr = c.frame_rate;
-                let l = c.layer_mut(effectcraft_engine::project::LayerId(l)).expect("layer");
+                let l = c.layer_mut(effectwaraq_engine::project::LayerId(l)).expect("layer");
                 let at = fr.tick_of(i as i64 * 1275 / 10);
                 (l.start_time, l.in_point, l.out_point) = (at, at, fr.tick_of((i as i64 + 1) * 1275 / 10));
             }
@@ -140,7 +140,7 @@ fn main() {
     let slots: usize = arg("--slots").and_then(|v| v.parse().ok()).map(|n: usize| n.max(1)).unwrap_or(frames.lanes());
     // Room for every frame: this measures speed, not eviction.
     frames.set_budget(64 << 30);
-    use effectcraft_engine::render::Backend;
+    use effectwaraq_engine::render::Backend;
     let backend = match arg("--backend").as_deref() {
         Some("cpu") => Backend::Cpu,
         Some("gpu") => Backend::Gpu,
@@ -148,7 +148,7 @@ fn main() {
     };
     let opts = RenderOpts { scale, motion_blur: true, backend, ..Default::default() };
     let gpu = std::env::args().any(|a| a == "--gpu").then(|| {
-        effectcraft_gpu::Gpu::headless().unwrap_or_else(|| {
+        effectwaraq_gpu::Gpu::headless().unwrap_or_else(|| {
             eprintln!("--gpu: no usable GPU adapter");
             std::process::exit(2)
         })
@@ -179,7 +179,7 @@ fn main() {
         frames.lanes(),
         if src.gpu.is_some() { " on the GPU" } else { "" }
     );
-    let (gop0, t0) = (effectcraft_media::gop_stats(), Instant::now());
+    let (gop0, t0) = (effectwaraq_media::gop_stats(), Instant::now());
     let mut next = 0;
     loop {
         while next < n && frames.inflight() < slots {
@@ -192,7 +192,7 @@ fn main() {
         std::thread::sleep(Duration::from_millis(1));
     }
     let secs = t0.elapsed().as_secs_f64();
-    let gop = effectcraft_media::gop_stats();
+    let gop = effectwaraq_media::gop_stats();
     let cached = frames.cached_frames(&series).len();
     println!("frames cached     {cached}/{n} in {secs:.2} s: {:.1} frames/s, {:.1} ms each", cached as f64 / secs, secs * 1000.0 / cached.max(1) as f64);
     println!(
@@ -203,8 +203,8 @@ fn main() {
         gop.hits - gop0.hits
     );
     if let Some(g) = &src.gpu
-        && let Some(p) = effectcraft_engine::render::Accelerator::auto_pick(g)
-        && let Some(a) = p.stats(effectcraft_engine::render::AutoKey::new(cid, scale, false))
+        && let Some(p) = effectwaraq_engine::render::Accelerator::auto_pick(g)
+        && let Some(a) = p.stats(effectwaraq_engine::render::AutoKey::new(cid, scale, false))
     {
         let ms = |v: Option<f64>| v.map_or("–".into(), |v| format!("{v:.1} ms"));
         println!("auto (Mercury)    GPU {} over {} frames, CPU {} over {} frames", ms(a.gpu_ms), a.gpu_frames, ms(a.cpu_ms), a.cpu_frames);
@@ -222,25 +222,25 @@ fn main() {
 }
 
 /// `--play`: a first playback of `cid` in the app, as someone pressing play in it would see.
-fn play(session: effectcraft_engine::Session, cid: ItemId, secs: f64, gpu: bool) {
-    use effectcraft_ui_egui::{ControlRequest, EffectcraftApp};
+fn play(session: effectwaraq_engine::Session, cid: ItemId, secs: f64, gpu: bool) {
+    use effectwaraq_ui_egui::{ControlRequest, EffectwaraqApp};
     let (tx, rx) = std::sync::mpsc::channel::<ControlRequest>();
     let builder = egui_kittest::Harness::builder()
         .with_size(egui::vec2(1920.0, 1200.0))
         .with_pixels_per_point(1.0)
-        .with_context_setup(effectcraft_ui_egui::framework::install_headless);
+        .with_context_setup(effectwaraq_ui_egui::framework::install_headless);
     let builder = if gpu { builder.wgpu() } else { builder };
-    let mut h = builder.build_eframe(move |_| EffectcraftApp::new(session).with_control(rx));
+    let mut h = builder.build_eframe(move |_| EffectwaraqApp::new(session).with_control(rx));
     {
         let app = h.state_mut();
         if let Some(w) = lane_width() {
-            app.frames = effectcraft_ui_egui::frames::Frames::with_lane_width(w);
+            app.frames = effectwaraq_ui_egui::frames::Frames::with_lane_width(w);
         }
         let _ = app.session.execute("comp.open", json!({"comp": cid.0}));
         app.ui.viewer.zoom = Some(1.0);
         app.ui.cache_when_idle = false;
         if let (Some(n), Some(c)) = (arg("--res").and_then(|v| v.parse().ok()), Arc::make_mut(&mut app.session.project).comp_mut(cid)) {
-            c.resolution = effectcraft_engine::project::Resolution::from_factor(n);
+            c.resolution = effectwaraq_engine::project::Resolution::from_factor(n);
         }
     }
     // Let the UI settle (fonts, the GPU compositor's pipelines) before the clock starts.

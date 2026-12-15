@@ -46,7 +46,7 @@ aggregate results file (like `keyframe-ease.json`) and the comparison script may
 ## Metrics (per frame, then mean / worst)
 
 - **IoU against After Effects**: binarize both mattes at alpha 0.5, then intersection over
-  union. This is the headline number. `effectcraft_track::roto::iou` computes it, and
+  union. This is the headline number. `effectwaraq_track::roto::iou` computes it, and
   `roto.status` already reports it for Roto Brush through `compareTo`; Object Matte needs the
   same for exported mattes.
 - **IoU against ground truth** for the synthetic clips, for both applications. It tells

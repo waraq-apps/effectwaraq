@@ -56,9 +56,9 @@ impl Session {
         let mut st = self.state.clone();
         f(&mut p, &mut st)?;
         // Layer styles: one Global Light per comp, whichever layer edited it.
-        effectcraft_project::styles::sync_global_light(&before, &mut p);
+        effectwaraq_project::styles::sync_global_light(&before, &mut p);
         // Essential Properties of precomp layers follow their comps' Essential Graphics.
-        effectcraft_project::essential::sync_project(&before, &mut p);
+        effectwaraq_project::essential::sync_project(&before, &mut p);
         // Warp Stabilizer analyses made from other frames are cleared (and queued again).
         for w in warp::invalidate(&before, &mut p) {
             if !self.warp_pending.contains(&w) {
@@ -124,8 +124,8 @@ impl Session {
 
     /// Set a comp's Resolution. As in After Effects it is saved with the project (which becomes
     /// modified) but is no undo step, and it changes no pixels: the comp's cached frames stay
-    /// valid ([`effectcraft_project::Comp::same_pixels`]).
-    pub fn set_resolution(&mut self, comp: ItemId, r: effectcraft_project::Resolution) -> Result<()> {
+    /// valid ([`effectwaraq_project::Comp::same_pixels`]).
+    pub fn set_resolution(&mut self, comp: ItemId, r: effectwaraq_project::Resolution) -> Result<()> {
         if self.script_ui.render_host.is_some() {
             return Err(EngineError::Other(crate::scriptui::RENDER_WAIT_MESSAGE.into()));
         }
@@ -140,7 +140,7 @@ impl Session {
     /// Keep what lives outside the undo history (each comp's Resolution) as it is in `from`, the
     /// project before undo, redo or a history jump restored another state.
     pub(crate) fn keep_view_settings(&mut self, from: &Project) {
-        let keep: Vec<(ItemId, effectcraft_project::Resolution)> =
+        let keep: Vec<(ItemId, effectwaraq_project::Resolution)> =
             self.project.comps().filter_map(|(id, c)| from.comp(*id).map(|f| (*id, f.resolution)).filter(|(_, r)| *r != c.resolution)).collect();
         if keep.is_empty() {
             return;
@@ -296,27 +296,27 @@ impl Session {
 
 /// Bring effect instances saved by earlier versions up to date with the effect registry
 /// (renamed / regrouped / added parameters, reordered popups; see
-/// [`effectcraft_effects::migrate`]), and a project from before
-/// [`effectcraft_project::SCHEMA_EFFECT_SPACE`] into effect space
-/// ([`effectcraft_effects::migrate::to_effect_space`]). Shape path operations get the
-/// properties added since ([`effectcraft_project::build::upgrade_shape_contents`]). Stamps the
+/// [`effectwaraq_effects::migrate`]), and a project from before
+/// [`effectwaraq_project::SCHEMA_EFFECT_SPACE`] into effect space
+/// ([`effectwaraq_effects::migrate::to_effect_space`]). Shape path operations get the
+/// properties added since ([`effectwaraq_project::build::upgrade_shape_contents`]). Stamps the
 /// current schema. Channel-selection parameters are made static
-/// ([`effectcraft_effects::migrate::static_channel_params`]); returns what lost its animation
+/// ([`effectwaraq_effects::migrate::static_channel_params`]); returns what lost its animation
 /// (`Layer: Effect: Parameter`).
 #[must_use = "what lost its animation is reported to the user"]
 pub fn upgrade_effects(p: &mut Project) -> Vec<String> {
     let mut lost = vec![];
-    let to_effect_space = p.schema < effectcraft_project::SCHEMA_EFFECT_SPACE;
+    let to_effect_space = p.schema < effectwaraq_project::SCHEMA_EFFECT_SPACE;
     // Effect bounds per layer: (size, top-left in layer coordinates).
     let mut bounds = std::collections::HashMap::new();
     for (cid, c) in p.comps() {
         for l in &c.layers {
-            bounds.insert((*cid, l.id), effectcraft_render::effect_bounds(p, c, l));
+            bounds.insert((*cid, l.id), effectwaraq_render::effect_bounds(p, c, l));
         }
     }
     let mut next = p.next_id;
     for (cid, it) in p.items.iter_mut() {
-        let effectcraft_project::ItemKind::Comp(c) = &mut it.kind else { continue };
+        let effectwaraq_project::ItemKind::Comp(c) = &mut it.kind else { continue };
         for l in &mut std::sync::Arc::make_mut(c).layers {
             let (size, origin) = bounds.get(&(*cid, l.id)).copied().unwrap_or(([100.0, 100.0], [0.0; 2]));
             // Effect space starts at the bounds' top-left: positions move by minus that corner.
@@ -324,22 +324,22 @@ pub fn upgrade_effects(p: &mut Project) -> Vec<String> {
             let shift = |o: [f64; 2]| [-o[0], -o[1]];
             let d = if l.switches.adjustment { [0.0; 2] } else { shift(origin) };
             let clone_d = |src: Option<u64>| match src {
-                Some(id) => bounds.get(&(*cid, effectcraft_project::LayerId(id))).map_or([0.0; 2], |b| shift(b.1)),
+                Some(id) => bounds.get(&(*cid, effectwaraq_project::LayerId(id))).map_or([0.0; 2], |b| shift(b.1)),
                 None => d,
             };
             if let Some(contents) = l.props.sub_mut("contents") {
-                effectcraft_project::build::upgrade_shape_contents(&mut effectcraft_project::build::Ids(&mut next), contents);
+                effectwaraq_project::build::upgrade_shape_contents(&mut effectwaraq_project::build::Ids(&mut next), contents);
             }
             let Some(fx) = l.props.sub_mut("effects") else { continue };
             for n in &mut fx.children {
-                let effectcraft_project::Node::Group(g) = n else { continue };
-                let effectcraft_project::GroupKind::Effect { effect } = &g.kind else { continue };
-                if let Some(spec) = effectcraft_effects::find(effect) {
-                    effectcraft_effects::migrate::upgrade_instance(spec, g, &mut effectcraft_project::build::Ids(&mut next), size);
+                let effectwaraq_project::Node::Group(g) = n else { continue };
+                let effectwaraq_project::GroupKind::Effect { effect } = &g.kind else { continue };
+                if let Some(spec) = effectwaraq_effects::find(effect) {
+                    effectwaraq_effects::migrate::upgrade_instance(spec, g, &mut effectwaraq_project::build::Ids(&mut next), size);
                     if to_effect_space {
-                        effectcraft_effects::migrate::to_effect_space(spec, g, size, d, &clone_d);
+                        effectwaraq_effects::migrate::to_effect_space(spec, g, size, d, &clone_d);
                     }
-                    for name in effectcraft_effects::migrate::static_channel_params(spec, g) {
+                    for name in effectwaraq_effects::migrate::static_channel_params(spec, g) {
                         lost.push(format!("{}: {}: {name}", l.name, g.name));
                     }
                 }
@@ -347,6 +347,6 @@ pub fn upgrade_effects(p: &mut Project) -> Vec<String> {
         }
     }
     p.next_id = next;
-    p.schema = effectcraft_project::SCHEMA_VERSION;
+    p.schema = effectwaraq_project::SCHEMA_VERSION;
     lost
 }

@@ -1,15 +1,15 @@
 //! Sizes, frame rates and motion-blur samples stay within the project limits when a project is
 //! opened and when a command sets them (#788).
 
-use effectcraft_project::{ItemKind, limits};
-use effectcraft_render::RenderOpts;
-use effectcraft_time::{FrameRate, Tick};
+use effectwaraq_project::{ItemKind, limits};
+use effectwaraq_render::RenderOpts;
+use effectwaraq_time::{FrameRate, Tick};
 use serde_json::{Value, json};
 
 use crate::{Event, Session};
 
 fn tmp(name: &str) -> String {
-    let d = std::env::temp_dir().join(format!("effectcraft-limits-tests-{}", std::process::id()));
+    let d = std::env::temp_dir().join(format!("effectwaraq-limits-tests-{}", std::process::id()));
     std::fs::create_dir_all(&d).unwrap();
     d.join(name).to_string_lossy().to_string()
 }
@@ -74,7 +74,7 @@ fn a_project_within_the_limits_opens_unchanged() {
     let mut s = Session::default();
     s.execute("comp.new", json!({"name": "Main", "width": 64, "height": 32, "frameRate": 24, "duration": 2})).unwrap();
     let text = s.project.to_file_json().unwrap();
-    let (p, notes) = effectcraft_project::Project::from_json_repaired(&text).unwrap();
+    let (p, notes) = effectwaraq_project::Project::from_json_repaired(&text).unwrap();
     assert!(notes.is_empty(), "{notes:?}");
     assert_eq!(p, *s.project);
 }
@@ -136,7 +136,7 @@ fn a_project_with_a_precomp_cycle_opens_adds_and_renders_without_running_out_of_
         let proj = std::sync::Arc::make_mut(&mut s.project);
         for (outer, inner) in [(a, b), (b, a)] {
             let comp = proj.comp(outer).unwrap().clone();
-            let l = effectcraft_project::build::layer(proj, &comp, "pre", effectcraft_project::LayerSource::Comp { item: inner }, (32, 32), None);
+            let l = effectwaraq_project::build::layer(proj, &comp, "pre", effectwaraq_project::LayerSource::Comp { item: inner }, (32, 32), None);
             let ItemKind::Comp(cc) = &mut proj.item_mut(outer).unwrap().kind else { panic!("comp") };
             std::sync::Arc::make_mut(cc).layers.push(l);
         }

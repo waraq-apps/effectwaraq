@@ -1,10 +1,10 @@
 use std::io::Cursor;
 use std::sync::Arc;
 
-use craft_media::avi::{AudioSpec, AviWriter, MuxOptions, StreamSpec, VideoSpec};
-use effectcraft_media::{MediaPool, probe, probe_bytes};
-use effectcraft_project::FootageKind;
-use effectcraft_time::{FrameRate, Tick};
+use waraq_media::avi::{AudioSpec, AviWriter, MuxOptions, StreamSpec, VideoSpec};
+use effectwaraq_media::{MediaPool, probe, probe_bytes};
+use effectwaraq_project::FootageKind;
+use effectwaraq_time::{FrameRate, Tick};
 use image::{ExtendedColorType, codecs::jpeg::JpegEncoder};
 
 const SIDE: u32 = 16;

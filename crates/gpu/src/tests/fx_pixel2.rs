@@ -5,12 +5,12 @@
 //! oracle): direct on a buffer at full and half resolution, as adjustment, and composited at 8
 //! and 32 bpc. Also the helpers for effects that read masks, other layers and audio.
 
-use effectcraft_effects::{Buf, EffectEnv, EffectHost, LayerPixels, MaskShape};
-use effectcraft_keyframe::{ShapePath, Value};
-use effectcraft_project::build::{self, Ids};
-use effectcraft_project::{BitDepth, MaskMode};
-use effectcraft_render::RenderOpts;
-use effectcraft_time::Tick;
+use effectwaraq_effects::{Buf, EffectEnv, EffectHost, LayerPixels, MaskShape};
+use effectwaraq_keyframe::{ShapePath, Value};
+use effectwaraq_project::build::{self, Ids};
+use effectwaraq_project::{BitDepth, MaskMode};
+use effectwaraq_render::RenderOpts;
+use effectwaraq_time::Tick;
 
 use crate::tests::{Scene, allow_llvmpipe_boundary_flips, c, check, compare_at, diff, effect_case, gpu, n, opts, pattern, set};
 
@@ -73,9 +73,9 @@ impl EffectHost for Host {
 /// `allow` = fraction of pixels allowed over 1e-3.
 pub(crate) fn direct_env(id: &str, vals: &[(&str, Value)], allow: f64) {
     let Some(g) = gpu() else { return };
-    let spec = effectcraft_effects::find(id).unwrap();
+    let spec = effectwaraq_effects::find(id).unwrap();
     let mut params =
-        effectcraft_effects::Params { values: spec.params.iter().map(|ps| (ps.id.to_string(), effectcraft_effects::default_value(ps, SIZE))).collect() };
+        effectwaraq_effects::Params { values: spec.params.iter().map(|ps| (ps.id.to_string(), effectwaraq_effects::default_value(ps, SIZE))).collect() };
     for (k, v) in vals {
         assert!(params.values.contains_key(*k), "{id}: no {k}");
         params.values.insert(k.to_string(), v.clone());
@@ -94,10 +94,10 @@ pub(crate) fn direct_env(id: &str, vals: &[(&str, Value)], allow: f64) {
                 buf.pad(3);
             }
             let env = EffectEnv { masks: &masks, host: Some(&host), comp_time: 0.25, frame_rate: 30.0, ..Default::default() };
-            let ctx = || effectcraft_effects::EffectCtx { params: &params, time: 0.25, layer_size: SIZE, seed: 11, adjustment, env };
+            let ctx = || effectwaraq_effects::EffectCtx { params: &params, time: 0.25, layer_size: SIZE, seed: 11, adjustment, env };
             let cpu = (spec.render)(&ctx(), buf.clone());
             let out =
-                effectcraft_render::Accelerator::effects(g, &[effectcraft_render::FxStep { spec, ctx: ctx() }], &buf, None).expect("the GPU runs the effect");
+                effectwaraq_render::Accelerator::effects(g, &[effectwaraq_render::FxStep { spec, ctx: ctx() }], &buf, None).expect("the GPU runs the effect");
             assert_eq!((out.offset, out.scale), (cpu.offset, cpu.scale), "{id}: geometry");
             let d = diff(&cpu.img, &out.img, 1e-3);
             assert!(
@@ -272,16 +272,16 @@ fn cineon_version_2_paths_match_cpu() {
         env_case_allow("ec.utility.cineon", vals, 0.005);
     }
     let Some(g) = gpu() else { return };
-    let spec = effectcraft_effects::find("ec.utility.cineon").unwrap();
+    let spec = effectwaraq_effects::find("ec.utility.cineon").unwrap();
     let mut params =
-        effectcraft_effects::Params { values: spec.params.iter().map(|ps| (ps.id.to_string(), effectcraft_effects::default_value(ps, [1.0, 1.0]))).collect() };
+        effectwaraq_effects::Params { values: spec.params.iter().map(|ps| (ps.id.to_string(), effectwaraq_effects::default_value(ps, [1.0, 1.0]))).collect() };
     params.values.insert("gamma".into(), n(1.7));
     params.values.insert("highlightRolloff".into(), n(0.0));
-    let mut img = effectcraft_raster::Image::new(1, 1);
+    let mut img = effectwaraq_raster::Image::new(1, 1);
     img.set(0, 0, [400.0 / 1023.0, 400.0 / 1023.0, 400.0 / 1023.0, 1.0]);
     let buf = Buf { img, offset: [0.0; 2], scale: 1.0 };
-    let ctx = effectcraft_effects::EffectCtx { params: &params, time: 0.0, layer_size: [1.0, 1.0], seed: 0, adjustment: false, env: EffectEnv::default() };
-    let out = effectcraft_render::Accelerator::effects(g, &[effectcraft_render::FxStep { spec, ctx }], &buf, None).expect("the GPU runs the effect");
+    let ctx = effectwaraq_effects::EffectCtx { params: &params, time: 0.0, layer_size: [1.0, 1.0], seed: 0, adjustment: false, env: EffectEnv::default() };
+    let out = effectwaraq_render::Accelerator::effects(g, &[effectwaraq_render::FxStep { spec, ctx }], &buf, None).expect("the GPU runs the effect");
     let got = (out.img.get(0, 0)[0].clamp(0.0, 1.0) * 255.0).round() as i32;
     assert!((got - 57).abs() <= 1, "code 400: {got} vs 57");
 }

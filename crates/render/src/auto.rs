@@ -21,7 +21,7 @@
 use std::collections::HashMap;
 use std::sync::Mutex;
 
-use effectcraft_project::ItemId;
+use effectwaraq_project::ItemId;
 
 /// Which frames share timing history: one comp at one output scale on one path.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]

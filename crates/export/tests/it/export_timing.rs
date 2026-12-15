@@ -2,12 +2,12 @@
 
 use std::sync::{Arc, Mutex};
 
-use effectcraft_color::Label;
-use effectcraft_export::render_queue::{OutputFormat, OutputModule, RenderLog, RenderSettings, TimeSpan};
-use effectcraft_export::{Job, JobOptions, Sink, export};
-use effectcraft_project::{Comp, ItemId, ItemKind, LayerSource, Project, Solid, build};
-use effectcraft_render::NoFootage;
-use effectcraft_time::{FrameRate, Tick};
+use effectwaraq_color::Label;
+use effectwaraq_export::render_queue::{OutputFormat, OutputModule, RenderLog, RenderSettings, TimeSpan};
+use effectwaraq_export::{Job, JobOptions, Sink, export};
+use effectwaraq_project::{Comp, ItemId, ItemKind, LayerSource, Project, Solid, build};
+use effectwaraq_render::NoFootage;
+use effectwaraq_time::{FrameRate, Tick};
 
 fn project() -> (Project, ItemId) {
     let mut p = Project::default();
@@ -127,7 +127,7 @@ fn gif_and_webm_time_the_stages_they_have() {
 /// for a sink, a share or a slow disk it is where the time goes. The sink here takes 200 ms.
 #[test]
 fn a_slow_sink_counts_as_writing_time_in_both_webm_paths() {
-    use effectcraft_export::render_queue::WebmVideoCodec;
+    use effectwaraq_export::render_queue::WebmVideoCodec;
     let (p, cid) = project();
     let settings = RenderSettings { time_span: TimeSpan::LengthOfComp, ..Default::default() };
     let sink: &Sink = &|_: &str, _: Vec<u8>| std::thread::sleep(std::time::Duration::from_millis(200));
@@ -208,7 +208,7 @@ fn a_failed_write_keeps_its_time_in_the_log() {
 
 #[test]
 fn a_stopped_export_has_a_summary_without_a_frame_count() {
-    let t = effectcraft_export::render_queue::RenderTiming {
+    let t = effectwaraq_export::render_queue::RenderTiming {
         wall_seconds: 2.0,
         render_seconds: 1.5,
         renderer: "GPU Acceleration (x)".into(),

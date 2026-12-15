@@ -3,11 +3,11 @@
 //! system font scan has not run yet, but other tests in this binary scan, so the test runs its
 //! body in a fresh child process of this same test binary.
 
-use effectcraft_text::fonts::{DirectorySource, FontSource, families, system_scanned};
+use effectwaraq_text::fonts::{DirectorySource, FontSource, families, system_scanned};
 use std::process::Command;
 
 /// Set in the child process, which runs the check itself.
-const CHILD: &str = "EFFECTCRAFT_TEXT_FONT_MENU_CHILD";
+const CHILD: &str = "EFFECTWARAQ_TEXT_FONT_MENU_CHILD";
 
 #[test]
 fn families_include_installed_fonts_without_a_prior_scan() {

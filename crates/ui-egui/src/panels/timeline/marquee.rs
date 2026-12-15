@@ -2,15 +2,15 @@
 
 use std::sync::Arc;
 
-use effectcraft_engine::project::Comp;
+use effectwaraq_engine::project::Comp;
 use egui::{Id, Pos2, Rect, Stroke, StrokeKind, pos2};
 use serde_json::json;
 
-use effectcraft_engine::KeyRef;
-use effectcraft_engine::project::LayerId;
+use effectwaraq_engine::KeyRef;
+use effectwaraq_engine::project::LayerId;
 
 use super::{Row, RowKind, Rw, TMap, edge_scroll_speed, keys_in_box, row_height};
-use crate::EffectcraftApp;
+use crate::EffectwaraqApp;
 use crate::state::SelectionPreview;
 
 #[derive(Clone)]
@@ -55,7 +55,7 @@ fn id() -> Id {
 /// Capture on press, before wheel handling, even if the drag threshold is not crossed yet. While a
 /// box is dragged the rows show its preview (#2858); a box that ends any way but its release
 /// (Escape, losing the pointer, the comp or rows changing) drops the preview and selects nothing.
-pub(super) fn prepare(app: &mut EffectcraftApp, ui: &egui::Ui, g: &mut Rw) {
+pub(super) fn prepare(app: &mut EffectwaraqApp, ui: &egui::Ui, g: &mut Rw) {
     let ctx = g.tl.ctx.clone();
     let (pressed, down, released, escape, focused) =
         ctx.input(|i| (i.pointer.primary_pressed(), i.pointer.primary_down(), i.pointer.primary_released(), i.key_pressed(egui::Key::Escape), i.focused));
@@ -110,7 +110,7 @@ pub(super) fn prepare(app: &mut EffectcraftApp, ui: &egui::Ui, g: &mut Rw) {
 }
 
 /// Only the marquee owner scrolls, with the same bounded edge speed as a pick whip.
-pub(super) fn scroll(app: &mut EffectcraftApp, g: &Rw) {
+pub(super) fn scroll(app: &mut EffectwaraqApp, g: &Rw) {
     let ctx = &g.tl.ctx;
     if let Some(drag) = ctx.data(|d| d.get_temp::<Marquee>(id()))
         && ctx.dragged_id() == Some(drag.owner)
@@ -158,7 +158,7 @@ pub(super) fn targets(
     rh: f32,
     paint: Rect,
     selection: &SelectionBox,
-) -> (Vec<u64>, Vec<effectcraft_engine::KeyRef>) {
+) -> (Vec<u64>, Vec<effectwaraq_engine::KeyRef>) {
     let mut layers = vec![];
     let mut y = top;
     for row in rows {
@@ -178,7 +178,7 @@ pub(super) fn targets(
 
 /// Preview what the box touches as it is dragged (#2858) and paint it; the release selects it
 /// through the selection commands, so automation and replays see one selection, not each frame's.
-pub(super) fn finish(app: &mut EffectcraftApp, ui: &egui::Ui, g: &mut Rw) {
+pub(super) fn finish(app: &mut EffectwaraqApp, ui: &egui::Ui, g: &mut Rw) {
     let ctx = g.tl.ctx.clone();
     let Some(drag) = ctx.data(|d| d.get_temp::<Marquee>(id())) else { return };
     let released = ctx.input(|i| i.pointer.primary_released());
@@ -216,7 +216,7 @@ pub(super) fn finish(app: &mut EffectcraftApp, ui: &egui::Ui, g: &mut Rw) {
 /// `layer.select` (adding with Shift or Cmd/Ctrl, else replacing the layers and dropping the
 /// properties and keys), then, when the box holds keys, `keys.select` adding the unlocked ones
 /// with their properties and layers.
-fn preview(st: &effectcraft_engine::EditorState, comp: &Comp, layers: &[u64], keys: &[KeyRef], add: bool) -> SelectionPreview {
+fn preview(st: &effectwaraq_engine::EditorState, comp: &Comp, layers: &[u64], keys: &[KeyRef], add: bool) -> SelectionPreview {
     fn push<T: PartialEq>(v: &mut Vec<T>, x: T) {
         if !v.contains(&x) {
             v.push(x);

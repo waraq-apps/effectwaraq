@@ -1,18 +1,18 @@
-//! EffectCraft's panels in craft-ui's shared docking. craft-ui's `DockArea` draws the frames,
+//! EffectWaraq's panels in waraq-ui's shared docking. waraq-ui's `DockArea` draws the frames,
 //! tab strips (the Timeline's comp tabs included, as its panel's documents), stacked panels,
 //! floating windows, dividers and drop previews and owns the gestures (drag a tab onto a group to
 //! tab it there or split it off to a side; hold Cmd/Ctrl at the release, or drop outside every
-//! group, to float it). EffectCraft draws the panel bodies and the viewer lock and ≡ panel menu in
+//! group, to float it). EffectWaraq draws the panel bodies and the viewer lock and ≡ panel menu in
 //! each group header, and runs every layout change through its command path
 //! (`window.dockAction`), so pointer, menu and control-channel changes share one route.
 
 use std::sync::Arc;
 
-use craft_behavior::dock::{Action, Floating};
-use craft_ui::contract::{Bind, BodyCx, PlainData, Tracked};
-use craft_ui::docking::{DividerKind, DockConfig, DockEvent, DockPanels, DockSource, FloatSpace, PanelDocument, PanelSpec, PanelSpecs, SourceKind};
-use craft_ui::patterns::dock::{DockArea, DockAreaOutput, WindowFiles};
-use craft_ui::runtime::windows::ResizeEdge;
+use waraq_behavior::dock::{Action, Floating};
+use waraq_ui::contract::{Bind, BodyCx, PlainData, Tracked};
+use waraq_ui::docking::{DividerKind, DockConfig, DockEvent, DockPanels, DockSource, FloatSpace, PanelDocument, PanelSpec, PanelSpecs, SourceKind};
+use waraq_ui::patterns::dock::{DockArea, DockAreaOutput, WindowFiles};
+use waraq_ui::runtime::windows::ResizeEdge;
 use egui::{Rect, Sense, Stroke, StrokeKind, Ui, vec2};
 use serde_json::{Value, json};
 
@@ -20,7 +20,7 @@ use crate::dock::{self, PanelKind, Permissions, Workspace, WorkspaceExt as _};
 use crate::dock_command::DockCommand;
 use crate::icons::{self, Icon};
 use crate::theme::Tokens;
-use crate::{EffectcraftApp, panels};
+use crate::{EffectwaraqApp, panels};
 
 /// Width of the ≡ panel menu button in each group header.
 const MENU_W: f32 = 26.0;
@@ -50,7 +50,7 @@ fn check_raw_action(action: &Action<PanelKind>) -> Result<(), String> {
 
 /// The docking commands: `window.dockAction {action}`, the `window.panel.*` commands, `ui.dock`
 /// and `ui.dock.reset`. `None` for any other id.
-pub(crate) fn route(app: &mut EffectcraftApp, ctx: &egui::Context, id: &str, params: &Value) -> Option<Result<Value, String>> {
+pub(crate) fn route(app: &mut EffectwaraqApp, ctx: &egui::Context, id: &str, params: &Value) -> Option<Result<Value, String>> {
     match id {
         "window.dockAction" => Some((|| {
             let value = params.get("action").cloned().ok_or("missing docking action")?;
@@ -72,7 +72,7 @@ pub(crate) fn route(app: &mut EffectcraftApp, ctx: &egui::Context, id: &str, par
         _ if DockCommand::IDS.contains(&id) => Some((|| {
             let mut params = if params.is_object() { params.clone() } else { json!({}) };
             if let Some(fields) = params.as_object_mut() {
-                // EffectCraft's panel names ("Effect Controls") as well as the serialized ids.
+                // EffectWaraq's panel names ("Effect Controls") as well as the serialized ids.
                 for key in ["panel", "anchor", "before"] {
                     if let Some(name) = fields.get(key).and_then(Value::as_str) {
                         let panel = PanelKind::from_name(name).ok_or(format!("unknown panel `{name}`"))?;
@@ -97,7 +97,7 @@ pub(crate) fn route(app: &mut EffectcraftApp, ctx: &egui::Context, id: &str, par
     }
 }
 
-impl EffectcraftApp {
+impl EffectwaraqApp {
     /// A layout action from the dock area or a menu, through the command path the control
     /// channel uses.
     pub(crate) fn dock_command(&mut self, ctx: &egui::Context, action: Action<PanelKind>) -> Result<(), String> {
@@ -106,7 +106,7 @@ impl EffectcraftApp {
     }
 
     /// Run a docking command on the current workspace, all or nothing. Named workspaces and
-    /// Reset are EffectCraft's own (`window.workspace`, `window.resetWorkspace`).
+    /// Reset are EffectWaraq's own (`window.workspace`, `window.resetWorkspace`).
     pub(crate) fn run_dock_command(&mut self, ctx: &egui::Context, command: DockCommand) -> Result<(), String> {
         if let Some(action) = command.raw_action() {
             check_raw_action(action)?;
@@ -114,7 +114,7 @@ impl EffectcraftApp {
         if let DockCommand::Window { panel, native } = command {
             return self.set_panel_window(ctx, panel, native.or(Some(true))).map(drop);
         }
-        // A closed panel opens through EffectCraft's own path, which puts it in its usual place
+        // A closed panel opens through EffectWaraq's own path, which puts it in its usual place
         // and runs the viewer and ScriptUI lifecycles.
         if let Some(panel) = command.shown().filter(|panel| !self.ui.dock.is_open(*panel)) {
             self.show_panel(panel);
@@ -215,7 +215,7 @@ impl EffectcraftApp {
                 panels.into_iter().find(|panel| *panel != p)
             });
             let actions = match anchor {
-                Some(anchor) => vec![Action::move_beside(p, anchor, craft_behavior::dock::DockPlacement::tab(None))],
+                Some(anchor) => vec![Action::move_beside(p, anchor, waraq_behavior::dock::DockPlacement::tab(None))],
                 // Nothing is docked: the panel becomes the docked layout.
                 None => vec![Action::close(p), Action::open(p, None)],
             };
@@ -243,7 +243,7 @@ impl EffectcraftApp {
     fn tab_titles(&self) -> Vec<(PanelKind, String)> {
         let mut out = Vec::new();
         // ScriptUI panels are named after their script.
-        for w in self.session.script_ui.windows.iter().filter(|w| w.kind == effectcraft_engine::scriptui::WindowKind::Panel) {
+        for w in self.session.script_ui.windows.iter().filter(|w| w.kind == effectwaraq_engine::scriptui::WindowKind::Panel) {
             if let Some(t) = panels::scriptui_view::panel_title(self, w.id) {
                 out.push((PanelKind::ScriptPanel(w.id), t));
             }
@@ -266,9 +266,9 @@ impl EffectcraftApp {
     }
 
     /// A comp's label colour as a tab swatch; `None` without a label (the theme's empty swatch).
-    fn comp_swatch(&self, cid: effectcraft_engine::project::ItemId) -> Option<egui::Color32> {
+    fn comp_swatch(&self, cid: effectwaraq_engine::project::ItemId) -> Option<egui::Color32> {
         match self.session.project.item(cid).map(|i| i.label) {
-            Some(l) if l != effectcraft_engine::color::Label::None => Some(self.tokens.label(l)),
+            Some(l) if l != effectwaraq_engine::color::Label::None => Some(self.tokens.label(l)),
             _ => None,
         }
     }
@@ -295,7 +295,7 @@ impl EffectcraftApp {
             v.push((panels::viewers::panel(id), swatch));
         }
         if let Some(l) = self.session.active_comp().and_then(|c| self.session.state.selected_layers.first().and_then(|id| c.layer(*id)))
-            && l.label != effectcraft_engine::color::Label::None
+            && l.label != effectwaraq_engine::color::Label::None
         {
             v.push((PanelKind::EffectControls, Some(self.tokens.label(l.label))));
             if self.session.prefs.appearance.use_label_color_for_tabs {
@@ -378,7 +378,7 @@ impl EffectcraftApp {
         self.dialog.is_some() || panels::dialogs::modal_open(ctx) || file_dialog
     }
 
-    /// Draw the Home screen or workspace in `body`. craft-ui's `DockArea` owns the dock tree,
+    /// Draw the Home screen or workspace in `body`. waraq-ui's `DockArea` owns the dock tree,
     /// group chrome, tab dragging and floating native windows; this adapter keeps the panels'
     /// specs, draws their bodies and headers, and applies the returned actions and events.
     pub(crate) fn dock_area(&mut self, ui: &mut egui::Ui, body: Rect) {
@@ -399,7 +399,7 @@ impl EffectcraftApp {
         let locked = self.ui.dock_locked;
         let raise = self.pending_panel_raise.take();
         let ime = NativeIme::new(&shown.layout().floating, &self.live_dock.windows, &self.unpublished_viewports);
-        let mut child = ui.new_child(egui::UiBuilder::new().max_rect(body).id_salt("effectcraft-dock-area"));
+        let mut child = ui.new_child(egui::UiBuilder::new().max_rect(body).id_salt("effectwaraq-dock-area"));
         child.set_clip_rect(body.intersect(ui.clip_rect()));
         let mut panels = EffectPanels { app: &mut *self, tokens: t, locks: Vec::new(), menu: None, bodies: Vec::new(), ime, focused_windows: Vec::new() };
         let output = {
@@ -468,7 +468,7 @@ impl EffectcraftApp {
                 }
             }
         } else {
-            craft_ui::runtime::drag::cancel(&ctx, craft_behavior::CancelReason::HostChanged);
+            waraq_ui::runtime::drag::cancel(&ctx, waraq_behavior::CancelReason::HostChanged);
         }
         for p in locks {
             if p == PanelKind::EffectControls {
@@ -492,7 +492,7 @@ impl EffectcraftApp {
     }
 
     /// Keys, clipboard events and dropped files that reach a floating panel's own OS window go to
-    /// the main window's next frame ([`crate::EffectcraftApp::raw_input_hook`]), so its shortcuts
+    /// the main window's next frame ([`crate::EffectwaraqApp::raw_input_hook`]), so its shortcuts
     /// and file import handle them. No key or clipboard event goes from a window of `focused`
     /// (one of its widgets has the keyboard), or while a text field has the keyboard.
     fn forward_window_input(
@@ -535,7 +535,7 @@ impl EffectcraftApp {
             let entry = match &source.kind {
                 SourceKind::Tab(panel) => (format!("panel.tab.{}", panel.id()), title(panel)),
                 SourceKind::Document(panel, document) => {
-                    let name = self.session.project.item(effectcraft_engine::project::ItemId(*document)).map_or_else(String::new, |item| item.name.clone());
+                    let name = self.session.project.item(effectwaraq_engine::project::ItemId(*document)).map_or_else(String::new, |item| item.name.clone());
                     (format!("panel.tab.{}.{document}", panel.id()), name)
                 }
                 SourceKind::GroupBar(panel) => (format!("panel.drag.{}", panel.id()), "Move panel group".into()),
@@ -593,8 +593,8 @@ fn rgba(color: egui::Color32) -> [u8; 4] {
 }
 
 /// A kept colour as a tab swatch.
-fn srgba([r, g, b, a]: [u8; 4]) -> craft_theme::Srgba {
-    craft_theme::Srgba::from(egui::Color32::from_rgba_unmultiplied(r, g, b, a))
+fn srgba([r, g, b, a]: [u8; 4]) -> waraq_theme::Srgba {
+    waraq_theme::Srgba::from(egui::Color32::from_rgba_unmultiplied(r, g, b, a))
 }
 
 /// What the dock area keeps between frames: the workspace it shows, the panels' specs, and what
@@ -654,7 +654,7 @@ impl PanelSpecs<PanelKind> for DockSpecs {
     fn spec(&self, panel: &PanelKind) -> PanelSpec {
         let id = panel.id();
         let Some(row) = self.rows.iter().find(|row| row.panel == id) else { return PanelSpec::new(panel.title()).host_body() };
-        // Every panel body is EffectCraft's own egui code: the dock runs it with the window's style.
+        // Every panel body is EffectWaraq's own egui code: the dock runs it with the window's style.
         let mut spec = PanelSpec::new(row.label.clone()).host_body();
         if let Some(swatch) = row.swatch {
             spec = spec.swatch(swatch.map(srgba));
@@ -683,16 +683,16 @@ fn has_lock(panel: PanelKind) -> bool {
 
 /// Whether `panel`'s tab lock is on. Effect Controls keeps the layer it is locked to
 /// (`UiState::effect_controls_lock`), the others are in `UiState::locked_tabs`.
-fn is_locked(app: &EffectcraftApp, panel: PanelKind) -> bool {
+fn is_locked(app: &EffectwaraqApp, panel: PanelKind) -> bool {
     match panel {
         PanelKind::EffectControls => app.ui.effect_controls_lock.is_some(),
         _ => app.ui.locked_tabs.contains(&panel.id()),
     }
 }
 
-/// EffectCraft's side of the dock area for one frame.
+/// EffectWaraq's side of the dock area for one frame.
 struct EffectPanels<'a> {
-    app: &'a mut EffectcraftApp,
+    app: &'a mut EffectwaraqApp,
     tokens: Tokens,
     /// Viewer locks clicked.
     locks: Vec<PanelKind>,
@@ -773,7 +773,7 @@ impl DockPanels<PanelKind> for EffectPanels<'_> {
 /// A file dropped on a floating panel's OS window, handed to the main window's file import.
 #[cfg(not(target_arch = "wasm32"))]
 #[derive(Debug)]
-struct WindowFile(craft_ui::runtime::drag::OsFile);
+struct WindowFile(waraq_ui::runtime::drag::OsFile);
 
 #[cfg(not(target_arch = "wasm32"))]
 impl egui::DroppedFile for WindowFile {

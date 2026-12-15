@@ -1,9 +1,9 @@
 //! Noise & Grain effects: film grain, median-family filters, denoising and procedural noise.
 
-use effectcraft_color::{hsl_to_rgb, luminance, rgb_to_hsl};
-use effectcraft_keyframe::Value;
-use effectcraft_project::ParamUi;
-use effectcraft_raster::{Image, Px};
+use effectwaraq_color::{hsl_to_rgb, luminance, rgb_to_hsl};
+use effectwaraq_keyframe::Value;
+use effectwaraq_project::ParamUi;
+use effectwaraq_raster::{Image, Px};
 use rayon::prelude::*;
 
 use crate::generate::value_noise;
@@ -510,7 +510,7 @@ fn grain_level(img: &Image, boxes: &[(usize, usize, usize)]) -> f32 {
 }
 
 /// Remove Grain's measured grain level for buffer `b` without Temporal Filtering (the GPU
-/// kernels' spatial pass, effectcraft-gpu `fx_noise`), sampled at Sampling ▸ Source Frame.
+/// kernels' spatial pass, effectwaraq-gpu `fx_noise`), sampled at Sampling ▸ Source Frame.
 pub fn remove_grain_level(ctx: &EffectCtx, b: &Buf) -> f32 {
     let other = crate::grain_shared::own_sample_frame(ctx, b);
     let img = other.as_ref().unwrap_or(&b.img);

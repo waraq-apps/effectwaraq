@@ -24,7 +24,7 @@ Guide):
 | Allow Scripts to Write Files and Access Network | Settings ▸ Scripting & Expressions | Same |
 
 The settings folder is `~/Library/Application Support/EffectWaraq` on macOS, `%APPDATA%\EffectWaraq`
-on Windows and `$XDG_CONFIG_HOME/effectcraft` (or `~/.config/effectcraft`) on Linux
+on Windows and `$XDG_CONFIG_HOME/effectwaraq` (or `~/.config/effectwaraq`) on Linux
 ([preferences.md](preferences.md)); the web app keeps it in browser storage.
 
 ## Scripts
@@ -32,7 +32,7 @@ on Windows and `$XDG_CONFIG_HOME/effectcraft` (or `~/.config/effectcraft`) on Li
 Scripts use After Effects' scripting object model (`app`, `app.project`, `CompItem`, layers,
 `Property` with keyframes and eases, `app.beginUndoGroup`…), so most scripts written for After
 Effects' documented API run unchanged. Every edit a script makes is an engine command: undoable,
-journaled and the same as the UI's action. The `effectcraft-script` crate's docs
+journaled and the same as the UI's action. The `effectwaraq-script` crate's docs
 (`crates/script/src/lib.rs`) list the object model.
 
 * Run one: File ▸ Scripts ▸ Run Script File…, the Script Console panel, `effectwaraq-cli script
@@ -162,10 +162,10 @@ There are two ways to write one:
 
 | | WebAssembly plug-in | Rust plug-in |
 |---|---|---|
-| What | a `.wasm` (or `.wat`) module | a type implementing `effectcraft_effects::plugin::EffectPlugin` |
+| What | a `.wasm` (or `.wat`) module | a type implementing `effectwaraq_effects::plugin::EffectPlugin` |
 | Loaded by | Effect ▸ Install Effect Plug-in… (copied into the `Plug-ins` folder next to the settings and loaded on every start-up), Effect ▸ Load Effect Plug-in… / `effect.plugins.load {path \| folder}` (loads in this session only), the `Plug-ins` folder next to the settings at start-up, or `effect.plugins.install {path \| folder}` | `register_plugin(Arc::new(MyEffect))` in an app that links EffectWaraq's crates |
 | Sandbox | yes: no imports (no files, clock or network), fuel-limited, at most 1 GiB of memory, deterministic floats | none (it is your code) |
-| Platforms | desktop and CLI (the wasmi interpreter, crate feature `effectcraft-plugin/wasm`); not the web build | everywhere |
+| Platforms | desktop and CLI (the wasmi interpreter, crate feature `effectwaraq-plugin/wasm`); not the web build | everywhere |
 
 `effect.plugins.list` lists what is loaded: `{api, wasm, plugins: [{id, name, category, version,
 author, source, params}]}`.
@@ -191,7 +191,7 @@ Every plug-in describes itself with a JSON manifest:
 ```json
 {
   "api": 1,
-  "id": "org.effectcraft.example.posterize-bands",
+  "id": "org.effectwaraq.example.posterize-bands",
   "name": "Posterize Bands",
   "category": "Stylize",
   "version": "1.0.0",
@@ -316,7 +316,7 @@ has no imports. `crates/plugin/src/tests.rs` has a plug-in written directly in W
 
 ```rust
 use std::sync::Arc;
-use effectcraft_effects::plugin::*;
+use effectwaraq_effects::plugin::*;
 
 struct Swap(PluginManifest);
 
@@ -385,7 +385,7 @@ the app. Only WebAssembly effects are listed: they run in the same sandbox as an
 package can't read files, open the network or crash the app.
 
 * **One reviewed catalog.** The list comes from one `index.json` in the
-  `storytold/effectcraft-plugins` repository;
+  `waraq-apps/effectwaraq-plugins` repository;
   packages are added by pull request and reviewed there. The app has no field for another
   catalog; `library.refresh {catalog}` (for plug-in authors testing an entry) takes an `index.json`
   on GitHub or a local file, and the page then says it shows a test catalog until Refresh. A file

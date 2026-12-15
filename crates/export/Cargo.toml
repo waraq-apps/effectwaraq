@@ -1,6 +1,6 @@
 [package]
-name = "effectcraft-export"
-description = "Render Queue jobs and output modules: H.264 MP4 (+AAC), ProRes and uncompressed MOV (+PCM) , HEVC / AV1 MP4 (+AAC) and WebM (VP9 or AV1) via craft-libs codecs, Opus via craft-audio, PNG/JPEG/TIFF/EXR/Targa sequences, animated GIF, WAV/AIFF"
+name = "effectwaraq-export"
+description = "Render Queue jobs and output modules: H.264 MP4 (+AAC), ProRes and uncompressed MOV (+PCM) , HEVC / AV1 MP4 (+AAC) and WebM (VP9 or AV1) via waraq-libs codecs, Opus via waraq-audio, PNG/JPEG/TIFF/EXR/Targa sequences, animated GIF, WAV/AIFF"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -10,16 +10,16 @@ rust-version.workspace = true
 workspace = true
 
 [dependencies]
-effectcraft-time = { workspace = true }
-effectcraft-project = { workspace = true }
-effectcraft-raster = { workspace = true }
-effectcraft-render = { workspace = true }
-craft-video = { workspace = true }
-craft-audio = { workspace = true }
-craft-media = { workspace = true }
-craft-gif = { workspace = true }
-craft-tga = { workspace = true }
-craft-exr = { workspace = true, features = ["decode"] }
+effectwaraq-time = { workspace = true }
+effectwaraq-project = { workspace = true }
+effectwaraq-raster = { workspace = true }
+effectwaraq-render = { workspace = true }
+waraq-video = { workspace = true }
+waraq-audio = { workspace = true }
+waraq-media = { workspace = true }
+waraq-gif = { workspace = true }
+waraq-tga = { workspace = true }
+waraq-exr = { workspace = true, features = ["decode"] }
 image = { workspace = true, features = ["png", "jpeg", "tiff", "exr", "tga"] }
 rayon = { workspace = true }
 web-time = { workspace = true }
@@ -30,9 +30,9 @@ log = { workspace = true }
 exr = { workspace = true }
 gif = { workspace = true }
 tempfile = { workspace = true }
-effectcraft-media = { workspace = true }
-effectcraft-effects = { workspace = true }
-effectcraft-color = { workspace = true }
+effectwaraq-media = { workspace = true }
+effectwaraq-effects = { workspace = true }
+effectwaraq-color = { workspace = true }
 # The decoders that check the VP9, HEVC and AV1 encoders round-trip (av1 is already on).
-craft-video = { workspace = true, features = ["vp9-decode", "hevc-decode"] }
-effectcraft-keyframe = { workspace = true }
+waraq-video = { workspace = true, features = ["vp9-decode", "hevc-decode"] }
+effectwaraq-keyframe = { workspace = true }

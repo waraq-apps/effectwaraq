@@ -6,16 +6,16 @@
 
 use crate::support::click;
 use crate::support::key;
-use effectcraft_engine::Session;
-use effectcraft_ui_egui::EffectcraftApp;
-use effectcraft_ui_egui::dock::PanelKind;
+use effectwaraq_engine::Session;
+use effectwaraq_ui_egui::EffectwaraqApp;
+use effectwaraq_ui_egui::dock::PanelKind;
 use egui::accesskit::Role;
 use egui::{Key, Modifiers};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::json;
 
-fn harness() -> Harness<'static, EffectcraftApp> {
+fn harness() -> Harness<'static, EffectwaraqApp> {
     let mut s = Session::default();
     for name in ["Alpha", "Beta", "Gamma"] {
         let comp = s.execute("comp.new", json!({"name": name, "width": 320, "height": 180, "duration": 4})).unwrap()["comp"].as_u64().unwrap();
@@ -23,22 +23,22 @@ fn harness() -> Harness<'static, EffectcraftApp> {
     }
     let mut h = Harness::builder()
         .with_size(egui::vec2(1600.0, 1000.0))
-        .with_context_setup(effectcraft_ui_egui::framework::install_headless)
-        .build_eframe(|_| EffectcraftApp::new(s));
+        .with_context_setup(effectwaraq_ui_egui::framework::install_headless)
+        .build_eframe(|_| EffectwaraqApp::new(s));
     h.state_mut().show_panel(PanelKind::RenderQueue);
     h.run_steps(4);
     h
 }
 
-fn focused(h: &Harness<'_, EffectcraftApp>) -> Option<(Role, String)> {
+fn focused(h: &Harness<'_, EffectwaraqApp>) -> Option<(Role, String)> {
     h.root().children_recursive().find(|n| n.is_focused()).map(|n| (n.accesskit_node().role(), n.accesskit_node().label().unwrap_or_default()))
 }
 
-fn queue_len(h: &Harness<'_, EffectcraftApp>) -> usize {
+fn queue_len(h: &Harness<'_, EffectwaraqApp>) -> usize {
     h.state().session.project.render_queue.len()
 }
 
-fn row_name(h: &Harness<'_, EffectcraftApp>, n: usize) -> String {
+fn row_name(h: &Harness<'_, EffectwaraqApp>, n: usize) -> String {
     h.query_all_by_role(Role::TreeItem).map(|r| r.accesskit_node().label().unwrap_or_default()).find(|l| l.starts_with(&format!("{n}. "))).unwrap_or_default()
 }
 
@@ -77,7 +77,7 @@ fn arrows_home_end_right_left_enter_and_delete_work_the_rows() {
     h.get_by_role_and_label(Role::TreeItem, &row_name(&h, 1)).focus();
     h.run_steps(3);
     assert_eq!(focused(&h).map(|f| f.1), Some(row_name(&h, 1)));
-    let selected = |h: &Harness<'_, EffectcraftApp>| {
+    let selected = |h: &Harness<'_, EffectwaraqApp>| {
         h.query_all_by_role(Role::TreeItem)
             .filter(|n| n.accesskit_node().is_selected() == Some(true))
             .map(|n| n.accesskit_node().label().unwrap_or_default())
@@ -166,7 +166,7 @@ fn the_check_box_and_the_buttons_work_from_the_keyboard() {
 fn the_templates_dialog_is_named() {
     let mut h = harness();
     let ctx = h.ctx.clone();
-    effectcraft_ui_egui::menus::invoke(h.state_mut(), &ctx, "app.templates", json!({"kind": "renderSettings"})).unwrap();
+    effectwaraq_ui_egui::menus::invoke(h.state_mut(), &ctx, "app.templates", json!({"kind": "renderSettings"})).unwrap();
     h.run_steps(4);
     assert!(h.query_by_role_and_label(Role::ComboBox, "Settings Name").is_some());
     assert!(h.query_by_role_and_label(Role::TextInput, "template name").is_some());

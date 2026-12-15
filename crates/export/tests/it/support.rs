@@ -4,10 +4,10 @@ use std::path::{Path, PathBuf};
 #[cfg(not(target_arch = "wasm32"))]
 use std::sync::Arc;
 
-use effectcraft_color::Label;
-use effectcraft_project::{Comp, ItemId, ItemKind, LayerSource, Project, Solid, build};
-use effectcraft_raster::Image;
-use effectcraft_time::{FrameRate, Tick};
+use effectwaraq_color::Label;
+use effectwaraq_project::{Comp, ItemId, ItemKind, LayerSource, Project, Solid, build};
+use effectwaraq_raster::Image;
+use effectwaraq_time::{FrameRate, Tick};
 
 /// 16-bit stereo 48 kHz WAV: a 440 Hz sine at 0.5 on the left, silence on the right.
 pub(crate) fn write_tone(path: &Path, secs: f64) {
@@ -56,7 +56,7 @@ pub(crate) fn project(audio: Option<&Path>) -> (Project, ItemId) {
     l.in_point = comp.frame_rate.tick_of(5);
     comp.layers.push(l);
     if let Some(path) = audio {
-        let f = effectcraft_media::probe(path).expect("probe wav");
+        let f = effectwaraq_media::probe(path).expect("probe wav");
         let fid = p.add_item("tone.wav", Label::SeaFoam, None, ItemKind::Footage(f));
         let l = build::layer(&mut p, &comp, "tone", LayerSource::Footage { item: fid }, (0, 0), None);
         comp.layers.push(l);

@@ -14,7 +14,7 @@
 
 use std::collections::{BTreeMap, HashMap, VecDeque};
 
-pub use effectcraft_geom::signed_area;
+pub use effectwaraq_geom::signed_area;
 
 /// A triangle mesh in layer space. Triangles are counter-clockwise in the (x right, y down)
 /// layer coordinates, i.e. `cross(b - a, c - a) > 0`.

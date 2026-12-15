@@ -13,11 +13,11 @@
 
 use std::f64::consts::PI;
 
-use effectcraft_color::space::mul as mm;
-use effectcraft_color::{BlendMode, blend_pixel, luminance};
-use effectcraft_keyframe::Value;
-use effectcraft_project::ParamUi;
-use effectcraft_raster::{Image, Px};
+use effectwaraq_color::space::mul as mm;
+use effectwaraq_color::{BlendMode, blend_pixel, luminance};
+use effectwaraq_keyframe::Value;
+use effectwaraq_project::ParamUi;
+use effectwaraq_raster::{Image, Px};
 use rayon::prelude::*;
 
 use crate::generate::value_noise;
@@ -204,13 +204,13 @@ fn per_eye_fov(ctx: &EffectCtx, img: &Image, f: impl Fn(&Image, usize, f64) -> I
         let c = fov_canvas(e.width, e.height, hf, vf);
         let small;
         let src = if c.k < 1.0 {
-            small = effectcraft_raster::warp::resample(e, c.eye.0, c.eye.1);
+            small = effectwaraq_raster::warp::resample(e, c.eye.0, c.eye.1);
             &small
         } else {
             e
         };
         let out = f(&src.crop(-c.at.0, -c.at.1, c.canvas.0, c.canvas.1), i, c.k).crop(c.at.0, c.at.1, c.eye.0, c.eye.1);
-        if c.k < 1.0 { effectcraft_raster::warp::resample(&out, e.width, e.height) } else { out }
+        if c.k < 1.0 { effectwaraq_raster::warp::resample(&out, e.width, e.height) } else { out }
     })
 }
 
@@ -229,8 +229,8 @@ fn per_eye_fov_crop(ctx: &EffectCtx, img: &Image, f: impl Fn(&Image, usize, f64,
         }
         let c = fov_canvas(e.width, e.height, hf, vf);
         if c.k < 1.0 {
-            let small = effectcraft_raster::warp::resample(e, c.eye.0, c.eye.1);
-            effectcraft_raster::warp::resample(&f(&small, i, c.k, c.canvas, c.at), e.width, e.height)
+            let small = effectwaraq_raster::warp::resample(e, c.eye.0, c.eye.1);
+            effectwaraq_raster::warp::resample(&f(&small, i, c.k, c.canvas, c.at), e.width, e.height)
         } else {
             f(e, i, c.k, c.canvas, c.at)
         }
@@ -1050,7 +1050,7 @@ fn vr_plane_to_sphere(ctx: &EffectCtx, mut b: Buf) -> Buf {
         match c {
             Some(c) => {
                 let out = out.crop(c.at.0, c.at.1, c.eye.0, c.eye.1);
-                if c.k < 1.0 { effectcraft_raster::warp::resample(&out, src.width, src.height) } else { out }
+                if c.k < 1.0 { effectwaraq_raster::warp::resample(&out, src.width, src.height) } else { out }
             }
             None => out,
         }

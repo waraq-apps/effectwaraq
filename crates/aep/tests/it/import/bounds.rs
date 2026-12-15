@@ -6,9 +6,9 @@
 //! arrives; the bounds themselves are pinned by the unit tests next to the code
 //! (`import::build`, `import::effects`).
 
-use effectcraft_aep::import::{ImportOptions, ImportResult, LossCategory, import};
-use effectcraft_aep::{AepFile, Body, Chunk, parse, write};
-use effectcraft_project::{ItemKind, LayerId, LayerSource, Project};
+use effectwaraq_aep::import::{ImportOptions, ImportResult, LossCategory, import};
+use effectwaraq_aep::{AepFile, Body, Chunk, parse, write};
+use effectwaraq_project::{ItemKind, LayerId, LayerSource, Project};
 
 const SYNTHETIC: &[u8] = include_bytes!("../../fixtures/synthetic.aep");
 /// The item id of composition `C` and the layer id of its solid layer.
@@ -121,7 +121,7 @@ fn precomp_chain_with(n: u32, c_uses_d: bool, null_back_edge: bool) -> Vec<u8> {
     write(&file).unwrap()
 }
 
-fn comp_named<'p>(p: &'p Project, name: &str) -> &'p effectcraft_project::Comp {
+fn comp_named<'p>(p: &'p Project, name: &str) -> &'p effectwaraq_project::Comp {
     p.items.values().find_map(|i| if let ItemKind::Comp(c) = &i.kind { (i.name == name).then_some(&**c) } else { None }).unwrap_or_else(|| panic!("no {name}"))
 }
 

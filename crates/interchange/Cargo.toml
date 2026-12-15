@@ -1,6 +1,6 @@
 [package]
-name = "effectcraft-interchange"
-description = "Premiere Pro interop through timeline interchange: Final Cut Pro 7 XML (xmeml), FCPXML, OpenTimelineIO and CMX 3600 EDL sequences to and from compositions (via filmcraft-interchange)"
+name = "effectwaraq-interchange"
+description = "Premiere Pro interop through timeline interchange: Final Cut Pro 7 XML (xmeml), FCPXML, OpenTimelineIO and CMX 3600 EDL sequences to and from compositions (via filmwaraq-interchange)"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -10,15 +10,15 @@ rust-version.workspace = true
 workspace = true
 
 [dependencies]
-craft-timeline = { workspace = true }
-effectcraft-time = { workspace = true }
-effectcraft-color = { workspace = true }
-effectcraft-keyframe = { workspace = true }
-effectcraft-project = { workspace = true }
-filmcraft-interchange = { workspace = true }
-filmcraft-project = { workspace = true }
-filmcraft-media = { workspace = true }
-filmcraft-time = { workspace = true }
-filmcraft-geom = { workspace = true }
+waraq-timeline = { workspace = true }
+effectwaraq-time = { workspace = true }
+effectwaraq-color = { workspace = true }
+effectwaraq-keyframe = { workspace = true }
+effectwaraq-project = { workspace = true }
+filmwaraq-interchange = { workspace = true }
+filmwaraq-project = { workspace = true }
+filmwaraq-media = { workspace = true }
+filmwaraq-time = { workspace = true }
+filmwaraq-geom = { workspace = true }
 serde = { workspace = true }
 thiserror = { workspace = true }

@@ -1,7 +1,7 @@
 //! The OpenEXR reader (#3271): where a file's bytes come from ([`ExrSource`], its identity and
 //! how it is opened) and the app's side of a read ([`ReadRequest`] of the index's channels, the
 //! memory one read may take, cancellation and the errors shown). The reading itself is
-//! `craft-exr`'s ([`craft_exr::seek`]):
+//! `waraq-exr`'s ([`waraq_exr::seek`]):
 //!
 //! - **No whole-file read.** A request reads the headers it is given ([`ExrIndex`]) and then
 //!   exactly the bytes of the chunks it needs; a multi-part file's other parts are never read.
@@ -9,7 +9,7 @@
 //!   column). With one scan line per chunk (NONE, RLE, ZIPS) a chunk is a line and the lines not
 //!   needed are not read or decompressed; with larger chunks (ZIP, PIZ, DWA, tiles) whole chunks
 //!   are skipped and the rows within a chunk are only skipped when converting.
-//! - **Cancellable** while chunks are read ([`filmcraft_media::cancel::cancelled`]).
+//! - **Cancellable** while chunks are read ([`filmwaraq_media::cancel::cancelled`]).
 //! - **Bit-identical** to the high-level reader: the same decompression, each line clipped to
 //!   the display window, the fill value outside the data window, `u32` samples as `f32`.
 
@@ -17,8 +17,8 @@ use std::io::{Read, Seek};
 use std::ops::Range;
 use std::sync::Arc;
 
-use craft_exr::seek;
-use effectcraft_render::reads::FileStamp;
+use waraq_exr::seek;
+use effectwaraq_render::reads::FileStamp;
 
 use crate::exr_index::ExrIndex;
 
@@ -179,7 +179,7 @@ pub(crate) struct ReadRequest {
     /// Every 2^level-th row and column of the display window (0: full resolution).
     pub(crate) level: u32,
     /// The most bytes of planes the read may allocate (the caller's own limit; `usize::MAX`: only
-    /// the system's, [`effectcraft_render::memory::decode_limit`]).
+    /// the system's, [`effectwaraq_render::memory::decode_limit`]).
     pub(crate) max_bytes: usize,
     /// The fixed limit the system's memory may raise ([`MAX_DECODE_BYTES`]).
     pub(crate) floor: usize,
@@ -223,7 +223,7 @@ pub(crate) enum ReadError {
 /// The most bytes of planes one read allocates at least (every requested channel is a
 /// display-window plane of f32): a header can ask for far more than the file holds, and a file's
 /// size on disk says nothing about it. With more memory in the machine the limit is higher
-/// ([`effectcraft_render::memory::decode_limit`], #3749).
+/// ([`effectwaraq_render::memory::decode_limit`], #3749).
 #[cfg(target_pointer_width = "64")]
 pub(crate) const MAX_DECODE_BYTES: usize = 8 << 30;
 #[cfg(not(target_pointer_width = "64"))]
@@ -234,7 +234,7 @@ pub(crate) const MAX_DECODE_BYTES: usize = 512 << 20;
 #[cfg(test)]
 pub(crate) static LIMIT_TESTS: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
-/// What a failed `craft-exr` read means here. Memory the system refused just now is
+/// What a failed `waraq-exr` read means here. Memory the system refused just now is
 /// [`ReadError::OutOfMemory`]: the plane store doesn't remember it (another request may
 /// succeed), but doesn't read it again at once nor fall back to decoding the whole file
 /// either; a file too large is remembered until the file or the limit changes.
@@ -270,7 +270,7 @@ pub(crate) fn level_size(size: (usize, usize), level: u32) -> (usize, usize) {
 /// Read `req` from `src` (the file `index` describes): one plane per requested channel, in
 /// request order, covering the display window at the request's level (the channel's fill value
 /// where the file has no samples or the request no rows). The stats are a failed read's
-/// defaults: `craft-exr` reports none for it.
+/// defaults: `waraq-exr` reports none for it.
 pub(crate) fn read_planes(src: &mut dyn ReadSeek, index: &ExrIndex, req: &ReadRequest) -> (Result<Vec<Vec<f32>>, ReadError>, ReadStats) {
     match read(src, index, req) {
         Ok((planes, stats)) => (Ok(planes), stats),
@@ -289,10 +289,10 @@ fn too_large(w: usize, h: usize, need: usize, most: usize) -> ReadError {
 /// Refuse a request whose planes together, those already in hand (held in memory or read back
 /// from the disk cache) and those still to read, `planes` of a `w` × `h` display window, need
 /// more memory than one file may use: the limit is for what a file's request ends with, not
-/// for the part of it read just now ([`effectcraft_render::memory::decode_limit`], #3749).
+/// for the part of it read just now ([`effectwaraq_render::memory::decode_limit`], #3749).
 pub(crate) fn check_total(w: usize, h: usize, planes: usize, max_bytes: usize) -> Result<(), ReadError> {
     let need = w.saturating_mul(h).saturating_mul(planes).saturating_mul(std::mem::size_of::<f32>());
-    let most = max_bytes.min(effectcraft_render::memory::decode_limit(MAX_DECODE_BYTES, need));
+    let most = max_bytes.min(effectwaraq_render::memory::decode_limit(MAX_DECODE_BYTES, need));
     if need > most {
         return Err(too_large(w, h, need, most));
     }
@@ -304,10 +304,10 @@ fn read(src: &mut dyn ReadSeek, index: &ExrIndex, req: &ReadRequest) -> Result<(
     let (ow, oh) = seek::level_size((w, h), req.level.min(16));
     let n = ow.checked_mul(oh).ok_or_else(|| ReadError::Unreadable("display window".into()))?;
     let need = n.saturating_mul(req.channels.len()).saturating_mul(std::mem::size_of::<f32>());
-    // (the limit is decided here and handed to `craft-exr` as the read's `max_bytes`: the planes
+    // (the limit is decided here and handed to `waraq-exr` as the read's `max_bytes`: the planes
     // it reserves, fallibly, follow it; one decompressed block stays at the fixed floor however
     // much memory the machine has, see `MAX_BLOCK_BYTES`)
-    let most = req.max_bytes.min(effectcraft_render::memory::decode_limit(req.floor, need));
+    let most = req.max_bytes.min(effectwaraq_render::memory::decode_limit(req.floor, need));
     if need > most {
         return Err(too_large(w, h, need, most));
     }
@@ -323,11 +323,11 @@ fn read(src: &mut dyn ReadSeek, index: &ExrIndex, req: &ReadRequest) -> Result<(
     request.rows = req.rows.clone();
     request.level = req.level;
     request.max_block_bytes = Some(MAX_BLOCK_BYTES);
-    // craft-exr decompresses on threads of its own, started for this read, beside the decode
+    // waraq-exr decompresses on threads of its own, started for this read, beside the decode
     // pool the caller runs on: a few at most, and none for a small file (its chunks are
     // decompressed on the calling thread).
     request.workers = Some(if index.file.file_len() < SMALL_FILE { 0 } else { rayon::current_num_threads().min(READ_WORKERS) });
-    let planes = seek::read_planes(src, &index.file, &request, &filmcraft_media::cancel::cancelled).map_err(read_error)?;
+    let planes = seek::read_planes(src, &index.file, &request, &filmwaraq_media::cancel::cancelled).map_err(read_error)?;
     let stats = ReadStats { chunks: planes.stats.chunks, bytes: planes.stats.bytes, lines: planes.stats.lines };
     Ok((planes.planes, stats))
 }

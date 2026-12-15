@@ -9,11 +9,11 @@ Expressions) with OK, Cancel, Previous and Next. Older page names still open the
 (`prefs.open {"page": "Auto-Save"}` opens Project, `Media & Disk Cache` opens Disk, `Memory &
 Performance` opens Memory & CPU).
 
-The model is `effectcraft_engine::prefs::Prefs`: serde, versioned (`version`), addressed by dotted
+The model is `effectwaraq_engine::prefs::Prefs`: serde, versioned (`version`), addressed by dotted
 keys (`general.undoLevels`, `autoSave.intervalMinutes`, `labels.3.name`). It is stored as
 `prefs.json` through the session's `ConfigStore` (the desktop app uses the platform config
 directory: `~/Library/Application Support/EffectWaraq` on macOS, `%APPDATA%\EffectWaraq` on
-Windows, `$XDG_CONFIG_HOME/effectcraft` on Linux, or `EffectWaraqData` beside the executable when a
+Windows, `$XDG_CONFIG_HOME/effectwaraq` on Linux, or `EffectWaraqData` beside the executable when a
 `portable.txt` sits there, as in the Windows portable zip; the web app keeps it in browser storage: the
 Origin Private File System, or IndexedDB where OPFS can't write, see [web.md](web.md)). Loading migrates older layouts, keeps unknown keys (from newer versions) and
 falls back to defaults for values that don't parse.
@@ -94,31 +94,31 @@ Commands (CLI, MCP, control channel):
   frames the Render Queue renders on the GPU at once. Auto measures the GPU memory after the
   job's first GPU frame and fits up to 3 frames into the GPU memory cap (by default a
   conservative 3 GiB on a discrete card, less when its memory is known, 2 GiB on an integrated
-  one; `EFFECTCRAFT_GPU_MEMCAP_MB` sets it), keeping room for the upload cache to fill (the
+  one; `EFFECTWARAQ_GPU_MEMCAP_MB` sets it), keeping room for the upload cache to fill (the
   textures of uploaded layers: 1.5 GiB, or three eighths of the card's memory where it is
   known: on Linux with amdgpu, on Windows, and on NVIDIA cards through `nvidia-smi`; the
   default cap grows with it, never above
-  three quarters of the card, and a cap above 0 set with `EFFECTCRAFT_GPU_MEMCAP_MB` can only
+  three quarters of the card, and a cap above 0 set with `EFFECTWARAQ_GPU_MEMCAP_MB` can only
   lower the default budget: to at most the larger of half that cap and 1.5 GiB, so a smaller
-  default, like the 768 MiB of a 2 GiB card, stays; `EFFECTCRAFT_GPU_UPLOAD_MB` sets the budget
+  default, like the 768 MiB of a 2 GiB card, stays; `EFFECTWARAQ_GPU_UPLOAD_MB` sets the budget
   in whole MiB, 0 = default, and a budget set there is kept). It
   renders one frame at a time where the memory can't be measured (Metal, WebGPU, GL, or the
   cap turned off) and once frames have had to wait for memory. The render log names the count.
-  `EFFECTCRAFT_GPU_INFLIGHT` overrides it. CPU renders have no such setting. A job on GPU
+  `EFFECTWARAQ_GPU_INFLIGHT` overrides it. CPU renders have no such setting. A job on GPU
   Acceleration that renders on the CPU (it measured the CPU faster, or the GPU stopped) fits
   its CPU frames in flight into half the memory the system has free, at the size a GPU frame
   measured, from 1 to one per thread; the app log names the count. Other CPU renders (Software
   Rendering projects) keep one frame per thread in flight, so their memory grows with the core
-  count. Set `EFFECTCRAFT_CPU_INFLIGHT` to a whole number of frames (at least 1) to cap the
+  count. Set `EFFECTWARAQ_CPU_INFLIGHT` to a whole number of frames (at least 1) to cap the
   frames in flight of every Render Queue render and export, `effectwaraq-cli render` included
 ; previews don't read it. One
   exception: while a job on GPU Acceleration times both compositors on its first frames, it
   renders them under the cap but keeps them all (up to 12) until it has chosen. That timing
   picks the compositor that a job of 12 frames or more renders every frame on (the render log
-  names it and why). `EFFECTCRAFT_RQ_RENDERER` set to `gpu` or `cpu` skips it and renders on
+  names it and why). `EFFECTWARAQ_RQ_RENDERER` set to `gpu` or `cpu` skips it and renders on
   that compositor; `auto` (the default) measures. A queue item's later output modules reuse its
   first one's choice, and Software Rendering projects always render on the CPU.
-  When a job ends, the log target `effectcraft_export` gets one timing line, and the render log
+  When a job ends, the log target `effectwaraq_export` gets one timing line, and the render log
   gets it as a `Timing:` line when its Log setting writes a log for that outcome (under the
   default Errors Only, failed jobs only; a failed job's line says how long it ran and what ran
   before it stopped): the wall time, the busy time of rendering, the encoder and writing the file
@@ -169,7 +169,7 @@ Commands (CLI, MCP, control channel):
   to the front, the desktop app compares each footage file's size and modification time with what
   they were, on a worker thread that only wakes the interface when something changed, and reloads
   what another app saved: a
-  Photoshop file edited in PhotoCraft or Photoshop shows its new pixels without File ▸ Reload
+  Photoshop file edited in PhotoWaraq or Photoshop shows its new pixels without File ▸ Reload
   Footage. It is not an undo step and doesn't modify the project; a layer item stays on its layer
   (found again by name), and a file that can't be read yet (still being written) is tried again once it changes again.
   `footage.reloadChanged` runs the same check once (CLI, agents)
@@ -341,9 +341,9 @@ Commands: `file.autoSave` (now), `file.recoveryInfo`, `file.openRecent {index? |
 
 ## Logs
 
-The desktop app writes its log records to standard error and to `Logs/effectcraft.log` in the
-config directory. Each launch moves the previous log to `effectcraft.1.log` (and that one to
-`effectcraft.2.log`), so the log of a run that crashed survives the next start; a log stops
+The desktop app writes its log records to standard error and to `Logs/effectwaraq.log` in the
+config directory. Each launch moves the previous log to `effectwaraq.1.log` (and that one to
+`effectwaraq.2.log`), so the log of a run that crashed survives the next start; a log stops
 growing at 16 MiB. A launch from the Dock, the Start menu or a launcher has no terminal, so
 attach these files to a bug report. Help ▸ Reveal Logging File shows this run's log (or Help ▸
 Enable Logging's `EffectWaraq Log.txt` while that is on, which keeps every EffectWaraq record
@@ -351,4 +351,4 @@ across launches).
 
 By default the log has `info` records from EffectWaraq and warnings and errors from everything
 else. `RUST_LOG` replaces that with env_logger-style directives: `debug`,
-`warn,effectcraft_render=trace`, `wgpu_core=info`. The control-channel token is never logged.
+`warn,effectwaraq_render=trace`, `wgpu_core=info`. The control-channel token is never logged.

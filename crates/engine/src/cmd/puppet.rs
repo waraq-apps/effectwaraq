@@ -10,13 +10,13 @@
 //! Position / Advanced pins get a Position keyframe at the current time, as in After Effects. Off
 //! every mesh a pin starts a new mesh, unless its art already has one (#2865).
 
-use effectcraft_effects::puppet::{self, MeshOpts, PinKind};
-use effectcraft_effects::{Buf, Params};
-use effectcraft_keyframe::{Keyframe, Value as KV};
-use effectcraft_project::build::Ids;
-use effectcraft_project::{ItemId, Layer, LayerId, Node, PropGroup, Uid};
-use effectcraft_render::{EvalCtx, RenderOpts, Renderer};
-use effectcraft_time::Tick;
+use effectwaraq_effects::puppet::{self, MeshOpts, PinKind};
+use effectwaraq_effects::{Buf, Params};
+use effectwaraq_keyframe::{Keyframe, Value as KV};
+use effectwaraq_project::build::Ids;
+use effectwaraq_project::{ItemId, Layer, LayerId, Node, PropGroup, Uid};
+use effectwaraq_render::{EvalCtx, RenderOpts, Renderer};
+use effectwaraq_time::Tick;
 use serde_json::{Value, json};
 
 use super::paint::pt;
@@ -40,13 +40,13 @@ pub fn puppet_eval(s: &Session, cid: ItemId, lid: LayerId, fx_uid: Uid, t: Tick)
 #[derive(Clone, Copy)]
 pub struct PuppetSource<'a> {
     /// The project whose layer is evaluated.
-    pub project: &'a effectcraft_project::Project,
+    pub project: &'a effectwaraq_project::Project,
     /// Where the layer's source pixels come from.
-    pub footage: &'a dyn effectcraft_render::FootageSource,
+    pub footage: &'a dyn effectwaraq_render::FootageSource,
     /// Evaluates expressions on the layer's properties; `None` without an expression engine.
-    pub expr: Option<&'a dyn effectcraft_render::ExprHost>,
+    pub expr: Option<&'a dyn effectwaraq_render::ExprHost>,
     /// The layer cache the input is looked up in and stored to.
-    pub cache: &'a effectcraft_render::LayerCache,
+    pub cache: &'a effectwaraq_render::LayerCache,
 }
 
 impl PuppetSource<'_> {
@@ -55,7 +55,7 @@ impl PuppetSource<'_> {
         self.with_input(cid, lid, fx_uid, t, |r, ctx, layer, index| {
             let buf = r.layer_input(ctx, layer, index)?;
             let g = layer.effects()?.groups().nth(index)?;
-            let params = effectcraft_effects::flatten_params(g, &mut |p| ctx.value(layer, p));
+            let params = effectwaraq_effects::flatten_params(g, &mut |p| ctx.value(layer, p));
             Some((buf, params))
         })
     }
@@ -66,7 +66,7 @@ impl PuppetSource<'_> {
     pub fn params(self, cid: ItemId, lid: LayerId, fx_uid: Uid, t: Tick) -> Option<Params> {
         self.with_input(cid, lid, fx_uid, t, |_, ctx, layer, index| {
             let g = layer.effects()?.groups().nth(index)?;
-            Some(effectcraft_effects::flatten_params(g, &mut |p| ctx.value(layer, p)))
+            Some(effectwaraq_effects::flatten_params(g, &mut |p| ctx.value(layer, p)))
         })
     }
 
@@ -223,7 +223,7 @@ fn add_pin(s: &mut Session, p: &Value) -> Result<Value> {
     let size = {
         let comp = s.project.comp(cid).ok_or(EngineError::NoComp)?;
         let l = comp.layer(lid).ok_or(EngineError::NoComp)?;
-        effectcraft_render::effect_bounds(&s.project, comp, l).0
+        effectwaraq_render::effect_bounds(&s.project, comp, l).0
     };
     let label = match kind {
         PinKind::Starch => "Add Starch Pin",
@@ -240,8 +240,8 @@ fn add_pin(s: &mut Session, p: &Value) -> Result<Value> {
         let fx_uid = match fx_uid {
             Some(u) => u,
             None => {
-                let spec = effectcraft_effects::find(puppet::ID).ok_or_else(|| EngineError::Other("Puppet effect missing".into()))?;
-                let g = effectcraft_effects::instantiate(spec, &mut ids, "Puppet", size);
+                let spec = effectwaraq_effects::find(puppet::ID).ok_or_else(|| EngineError::Other("Puppet effect missing".into()))?;
+                let g = effectwaraq_effects::instantiate(spec, &mut ids, "Puppet", size);
                 let u = g.uid;
                 fxg.children.push(g.into());
                 u

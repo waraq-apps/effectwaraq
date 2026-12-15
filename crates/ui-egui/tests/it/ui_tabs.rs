@@ -3,17 +3,17 @@
 //! close comps, and a dragged tab lands where its insertion mark shows.
 
 use crate::support::click_n;
-use effectcraft_engine::Session;
-use effectcraft_engine::project::ItemId;
-use effectcraft_ui_egui::EffectcraftApp;
-use effectcraft_ui_egui::dock::WorkspaceExt as _;
-use effectcraft_ui_egui::dock::{Node, PanelKind, SplitSize, Workspace};
+use effectwaraq_engine::Session;
+use effectwaraq_engine::project::ItemId;
+use effectwaraq_ui_egui::EffectwaraqApp;
+use effectwaraq_ui_egui::dock::WorkspaceExt as _;
+use effectwaraq_ui_egui::dock::{Node, PanelKind, SplitSize, Workspace};
 use egui::{Event, Pos2, pos2};
 use egui_kittest::Harness;
 use serde_json::json;
 
 /// "Pre" and "Main" (Main holds Pre); only Main is open.
-fn harness() -> (Harness<'static, EffectcraftApp>, u64, u64) {
+fn harness() -> (Harness<'static, EffectwaraqApp>, u64, u64) {
     let mut s = Session::default();
     let pre = s.execute("comp.new", json!({"name": "Pre", "width": 320, "height": 180, "duration": 4})).unwrap()["comp"].as_u64().unwrap();
     let main = s.execute("comp.new", json!({"name": "Main", "width": 320, "height": 180, "duration": 4})).unwrap()["comp"].as_u64().unwrap();
@@ -22,13 +22,13 @@ fn harness() -> (Harness<'static, EffectcraftApp>, u64, u64) {
     s.state.active_comp = Some(ItemId(main));
     let mut h = Harness::builder()
         .with_size(egui::vec2(1600.0, 1000.0))
-        .with_context_setup(effectcraft_ui_egui::framework::install_headless)
-        .build_eframe(|_| EffectcraftApp::new(s));
+        .with_context_setup(effectwaraq_ui_egui::framework::install_headless)
+        .build_eframe(|_| EffectwaraqApp::new(s));
     h.run_steps(3);
     (h, pre, main)
 }
 
-fn rect(h: &Harness<'_, EffectcraftApp>, id: &str) -> egui::Rect {
+fn rect(h: &Harness<'_, EffectwaraqApp>, id: &str) -> egui::Rect {
     let e = h.state().auto.previous.iter().chain(h.state().auto.elements.iter()).find(|e| e.id == id).cloned().unwrap_or_else(|| {
         let have: Vec<&String> = h.state().auto.elements.iter().map(|e| &e.id).filter(|i| i.starts_with("panel.") || i.starts_with("project.")).collect();
         panic!("no element {id}; have {have:?}")
@@ -38,12 +38,12 @@ fn rect(h: &Harness<'_, EffectcraftApp>, id: &str) -> egui::Rect {
 
 /// The rect of the accessibility node named `label`, such as a tab's close button ("Close Main")
 /// or the tab strip's overflow button ("More tabs").
-fn named(h: &Harness<'_, EffectcraftApp>, label: &str) -> egui::Rect {
+fn named(h: &Harness<'_, EffectwaraqApp>, label: &str) -> egui::Rect {
     use egui_kittest::kittest::Queryable;
     h.get_by_label(label).rect()
 }
 
-fn drag(h: &mut Harness<'_, EffectcraftApp>, from: Pos2, to: Pos2) {
+fn drag(h: &mut Harness<'_, EffectwaraqApp>, from: Pos2, to: Pos2) {
     h.event(Event::PointerMoved(from));
     h.step();
     h.event(Event::PointerButton { pos: from, button: egui::PointerButton::Primary, pressed: true, modifiers: Default::default() });
@@ -58,7 +58,7 @@ fn drag(h: &mut Harness<'_, EffectcraftApp>, from: Pos2, to: Pos2) {
     h.run_steps(2);
 }
 
-fn open_comps(h: &Harness<'_, EffectcraftApp>) -> Vec<u64> {
+fn open_comps(h: &Harness<'_, EffectwaraqApp>) -> Vec<u64> {
     h.state().session.state.open_comps.iter().map(|c| c.0).collect()
 }
 
@@ -87,7 +87,7 @@ fn project_double_click_opens_a_comp_as_its_own_timeline_tab() {
 #[test]
 fn dragged_tabs_land_where_the_insertion_mark_is() {
     let (mut h, _, _) = harness();
-    let dock = |h: &Harness<'_, EffectcraftApp>| h.state().ui.dock.clone();
+    let dock = |h: &Harness<'_, EffectwaraqApp>| h.state().ui.dock.clone();
     assert_eq!(group_of(&dock(&h), PanelKind::Timeline), Some(vec![PanelKind::Timeline, PanelKind::RenderQueue]));
     // Reorder within the group: Render Queue dropped on the left half of the Timeline tab goes
     // before it.
@@ -145,7 +145,7 @@ fn double_clicking_a_precomp_bar_opens_its_comp() {
 #[test]
 fn panels_dock_beside_others_and_gutters_resize_them() {
     let (mut h, _, _) = harness();
-    let dock = |h: &Harness<'_, EffectcraftApp>| h.state().ui.dock.clone();
+    let dock = |h: &Harness<'_, EffectwaraqApp>| h.state().ui.dock.clone();
     let tab = rect(&h, "panel.tab.EffectControls");
     let tl = rect(&h, "panel.Timeline");
     // Inside the Timeline body's left drop zone, a few points in from its edge.
@@ -174,7 +174,7 @@ fn panels_dock_beside_others_and_gutters_resize_them() {
 
 /// The divider below the Preview frame: the horizontal gutter between it and the Properties
 /// frame.
-fn preview_divider(h: &Harness<'_, EffectcraftApp>) -> egui::Rect {
+fn preview_divider(h: &Harness<'_, EffectwaraqApp>) -> egui::Rect {
     let (preview, props) = (rect(h, "panel.Preview"), rect(h, "panel.Properties"));
     h.state()
         .auto
@@ -191,7 +191,7 @@ fn preview_divider(h: &Harness<'_, EffectcraftApp>) -> egui::Rect {
 #[test]
 fn the_default_preview_frame_is_short_and_properties_takes_the_rest() {
     let (mut h, _, _) = harness();
-    let body = |h: &Harness<'_, EffectcraftApp>| rect(h, "panel.Preview").height();
+    let body = |h: &Harness<'_, EffectwaraqApp>| rect(h, "panel.Preview").height();
     assert!((body(&h) - 46.0).abs() < 1.5, "Preview {}", body(&h));
     let props = rect(&h, "panel.Properties");
     assert!(props.height() > 300.0, "Properties {props:?}");
@@ -229,7 +229,7 @@ fn the_preview_frame_divider_resizes_it() {
     assert!((q2.max.y - props.max.y).abs() < 1.0, "the column stays filled");
     // The frame keeps a fixed height, 150 points more.
     let Some(SplitSize::FixedFirst(size)) = preview_size(&h.state().ui.dock) else { panic!("{:?}", preview_size(&h.state().ui.dock)) };
-    assert!((size - effectcraft_ui_egui::dock::PREVIEW_FRAME - 150.0).abs() < 2.0, "{size}");
+    assert!((size - effectwaraq_ui_egui::dock::PREVIEW_FRAME - 150.0).abs() < 2.0, "{size}");
     // Dragged up to Preview's top, it stops at its minimum.
     let gap = preview_divider(&h);
     let top = rect(&h, "panel.Preview").min.y;
@@ -288,7 +288,7 @@ impl egui::DroppedFile for Dropped {
 #[test]
 fn project_empty_area_double_click_and_dropped_files_import() {
     let (mut h, _, _) = harness();
-    let png = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/app-icon/hicolor/16x16/apps/ai.storyteller.effectcraft.png");
+    let png = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/app-icon/hicolor/16x16/apps/com.waraqapps.effectwaraq.png");
     let png = std::fs::canonicalize(png).unwrap().to_string_lossy().to_string();
     let asked = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
     let (a, p) = (asked.clone(), png.clone());
@@ -296,7 +296,7 @@ fn project_empty_area_double_click_and_dropped_files_import() {
         a.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         vec![p.clone()]
     }));
-    let imports = |h: &Harness<'_, EffectcraftApp>| h.state().session.journal.iter().filter(|(c, p)| c == "file.import" && p["paths"] == json!([png])).count();
+    let imports = |h: &Harness<'_, EffectwaraqApp>| h.state().session.journal.iter().filter(|(c, p)| c == "file.import" && p["paths"] == json!([png])).count();
     let last = rect(&h, "project.item.2");
     let empty = rect(&h, "project.empty");
     click_n(&mut h, pos2(empty.center().x, (last.max.y + empty.max.y) / 2.0), 2);
@@ -314,7 +314,7 @@ fn dragging_the_viewer_timeline_divider_far_up_does_not_crash() {
     let (mut h, _, _) = harness();
     // The horizontal gutter right above the Timeline.
     let tl = rect(&h, "panel.Timeline");
-    let gutter = |h: &Harness<'_, EffectcraftApp>| {
+    let gutter = |h: &Harness<'_, EffectwaraqApp>| {
         h.state()
             .auto
             .previous
@@ -339,11 +339,11 @@ fn dragging_the_viewer_timeline_divider_far_up_does_not_crash() {
 #[test]
 fn a_double_click_on_a_stacked_panels_bar_toggles_it() {
     let (mut h, _, _) = harness();
-    use effectcraft_ui_egui::dock;
+    use effectwaraq_ui_egui::dock;
     let stack = dock::stack(&[(PanelKind::Preview, true, Some(46.0)), (PanelKind::Properties, true, None)]);
     h.state_mut().ui.dock = dock::docked(dock::hsplit(SplitSize::FixedSecond(300.0), dock::tabs(&[PanelKind::Composition], 0), stack));
     h.run_steps(3);
-    let open = |h: &Harness<'_, EffectcraftApp>| h.state().ui.dock.is_visible(PanelKind::Preview);
+    let open = |h: &Harness<'_, EffectwaraqApp>| h.state().ui.dock.is_visible(PanelKind::Preview);
     assert!(open(&h));
     let bar = rect(&h, "panel.drag.Preview");
     click_n(&mut h, bar.center(), 2);
@@ -358,7 +358,7 @@ fn a_double_click_on_a_stacked_panels_bar_toggles_it() {
 #[test]
 fn a_tab_dropped_on_a_frame_joins_it() {
     let (mut h, _, _) = harness();
-    let dock = |h: &Harness<'_, EffectcraftApp>| h.state().ui.dock.clone();
+    let dock = |h: &Harness<'_, EffectwaraqApp>| h.state().ui.dock.clone();
     let fx = rect(&h, "panel.tab.EffectControls");
     let props = rect(&h, "panel.Properties");
     drag(&mut h, fx.center(), props.center());
@@ -391,7 +391,7 @@ fn group_of(w: &Workspace, p: PanelKind) -> Option<Vec<PanelKind>> {
     Some(w.group_of(p)).filter(|g| !g.is_empty())
 }
 
-fn has(h: &Harness<'_, EffectcraftApp>, id: &str) -> bool {
+fn has(h: &Harness<'_, EffectwaraqApp>, id: &str) -> bool {
     h.state().auto.previous.iter().chain(h.state().auto.elements.iter()).any(|e| e.id == id)
 }
 
@@ -407,8 +407,8 @@ fn open_comps_are_tabs_in_the_timeline_row_and_the_rest_are_in_its_overflow_menu
     s.state.active_comp = Some(ItemId(comps[0]));
     let mut h = Harness::builder()
         .with_size(egui::vec2(700.0, 800.0))
-        .with_context_setup(effectcraft_ui_egui::framework::install_headless)
-        .build_eframe(|_| EffectcraftApp::new(s));
+        .with_context_setup(effectwaraq_ui_egui::framework::install_headless)
+        .build_eframe(|_| EffectwaraqApp::new(s));
     h.run_steps(3);
     h.state_mut().session.state.open_comps = comps.iter().map(|c| ItemId(*c)).collect();
     h.run_steps(3);

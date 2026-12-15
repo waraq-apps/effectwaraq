@@ -10,10 +10,10 @@ use serde_json::{Value, json};
 
 use crate::Session;
 use crate::render::RenderOpts;
-use effectcraft_project::ItemId;
-use effectcraft_render::disk_cache::{DiskCache, comp_content_key, frame_key};
-use effectcraft_render::reads::ReadLog;
-use effectcraft_time::Tick;
+use effectwaraq_project::ItemId;
+use effectwaraq_render::disk_cache::{DiskCache, comp_content_key, frame_key};
+use effectwaraq_render::reads::ReadLog;
+use effectwaraq_time::Tick;
 
 /// Every input to black, or to white (1D, two entries: the same size, so only the modification
 /// time tells the two apart).
@@ -96,10 +96,10 @@ fn an_edited_lut_file_renders_again_from_warm_caches() {
     assert!(files.get(&lut.to_string_lossy()).is_some(), "the render notes the LUT file: {files:?}");
     frames.put_frame_now(key, 1, 1, &[0; 4], &files);
     assert!(frames.get_frame(key, None).is_some());
-    let generation = effectcraft_effects::lut_generation();
+    let generation = effectwaraq_effects::lut_generation();
     write(&lut, WHITE, 2_000);
     assert_all(colours(&s, comps), 1.0);
-    assert!(effectcraft_effects::lut_generation() > generation, "the viewer's frames made before are dropped");
+    assert!(effectwaraq_effects::lut_generation() > generation, "the viewer's frames made before are dropped");
     assert!(frames.get_frame(key, None).is_none(), "the frame on disk made with the old file");
 }
 
@@ -218,10 +218,10 @@ fn ocio_files_render_again_from_warm_caches() {
     assert_all(colours(&s, file), 0.0);
     assert_all(colours(&s, custom), 0.0);
     assert_eq!(s.layer_cache.stats().misses, misses, "unchanged files keep the cached layers");
-    let generation = effectcraft_effects::lut_generation();
+    let generation = effectwaraq_effects::lut_generation();
     write(&lut, WHITE, 2_000);
     assert_all(colours(&s, file), 1.0);
     write(&grade, WHITE, 2_000);
     assert_all(colours(&s, custom), 1.0);
-    assert!(effectcraft_effects::lut_generation() > generation, "the viewer's frames made before are dropped");
+    assert!(effectwaraq_effects::lut_generation() > generation, "the viewer's frames made before are dropped");
 }

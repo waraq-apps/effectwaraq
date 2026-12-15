@@ -68,7 +68,7 @@ fn pg_params(current_x: f64) -> Params {
 /// Production-shaped Particle Playground parameters, including the positional aliases that
 /// [`crate::flatten_params`] adds for grouped controls.
 fn pg_production_params(current_x: f64) -> Params {
-    use effectcraft_project::build::Ids;
+    use effectwaraq_project::build::Ids;
     let spec = crate::find("ec.sim.particleplayground").unwrap();
     let mut next = 1;
     let mut group = crate::instantiate(spec, &mut Ids(&mut next), spec.name, [80.0, 60.0]);

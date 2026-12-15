@@ -1,11 +1,11 @@
 <#
 .SYNOPSIS
-  Build, sign and package EffectCraft for Windows.
+  Build, sign and package EffectWaraq for Windows.
 
 .DESCRIPTION
   Produces, in $env:DIST (default: dist/release):
-    effectcraft-<version>-windows-<arch>.msi            per-machine installer (WiX v5)
-    effectcraft-<version>-windows-<arch>-portable.zip   effectcraft.exe + effectcraft-cli.exe + portable.txt
+    effectwaraq-<version>-windows-<arch>.msi            per-machine installer (WiX v5)
+    effectwaraq-<version>-windows-<arch>-portable.zip   effectwaraq.exe + effectwaraq-cli.exe + portable.txt
 
   The binaries link the C runtime statically (+crt-static), so neither the MSI nor the portable
   zip needs the Visual C++ redistributable. Signing is delegated to sign.ps1 (skipped with a
@@ -36,7 +36,7 @@ function Invoke-Native([string] $What, [scriptblock] $Block) {
 }
 
 # The version lives in one place: [workspace.package] version in the root Cargo.toml.
-$Version = $env:EFFECTCRAFT_VERSION
+$Version = $env:EFFECTWARAQ_VERSION
 if (-not $Version) {
   $inPkg = $false
   foreach ($line in Get-Content (Join-Path $Root 'Cargo.toml')) {
@@ -55,11 +55,11 @@ New-Item -ItemType Directory -Force -Path $Dist | Out-Null
 
 # Nightly requires the prepared commit and original run date explicitly; nightly.ps1 checks both.
 if (-not $Nightly) {
-  if (-not $env:EFFECTCRAFT_BUILD_SHA) { $env:EFFECTCRAFT_BUILD_SHA = (git -C $Root rev-parse HEAD 2>$null) }
-  if (-not $env:EFFECTCRAFT_BUILD_DATE) { $env:EFFECTCRAFT_BUILD_DATE = (Get-Date).ToUniversalTime().ToString('yyyy-MM-dd') }
+  if (-not $env:EFFECTWARAQ_BUILD_SHA) { $env:EFFECTWARAQ_BUILD_SHA = (git -C $Root rev-parse HEAD 2>$null) }
+  if (-not $env:EFFECTWARAQ_BUILD_DATE) { $env:EFFECTWARAQ_BUILD_DATE = (Get-Date).ToUniversalTime().ToString('yyyy-MM-dd') }
 }
 
-Write-Output "EffectCraft $Version for Windows $Arch ($Target)"
+Write-Output "EffectWaraq $Version for Windows $Arch ($Target)"
 
 if ($Nightly) {
   & (Join-Path $PSScriptRoot 'nightly.ps1') -Arch $Arch -Version $Version -Target $Target -TargetDir $TargetDir -Dist $Dist -SkipBuild:$SkipBuild -BuildOnly:$BuildOnly
@@ -67,15 +67,15 @@ if ($Nightly) {
 }
 
 if (-not $SkipBuild) {
-  $env:EFFECTCRAFT_BUILD_CHANNEL = 'stable'
+  $env:EFFECTWARAQ_BUILD_CHANNEL = 'stable'
 
   # Static CRT: no VC++ redistributable needed. Scoped to the target so host build scripts and
   # proc-macros are unaffected.
   $flagVar = 'CARGO_TARGET_' + ($Target.ToUpper() -replace '-', '_') + '_RUSTFLAGS'
   [Environment]::SetEnvironmentVariable($flagVar, '-C target-feature=+crt-static')
   # Fail the build (rather than warn) if the icon/VERSIONINFO can't be embedded.
-  $env:EFFECTCRAFT_REQUIRE_WINRES = '1'
-  Invoke-Native "cargo build ($Target)" { cargo build --release --locked -p effectcraft -p effectcraft-cli --target $Target }
+  $env:EFFECTWARAQ_REQUIRE_WINRES = '1'
+  Invoke-Native "cargo build ($Target)" { cargo build --release --locked -p effectwaraq -p effectwaraq-cli --target $Target }
 }
 
 $Bin = Join-Path $TargetDir "$Target\release"
@@ -90,30 +90,30 @@ function Get-PeHeader([string] $Path) {
   return @{ Machine = [BitConverter]::ToUInt16($bytes, $pe + 4); Subsystem = [BitConverter]::ToUInt16($bytes, $pe + 0x5C) }
 }
 $Machine = switch ($Arch) { 'x64' { 0x8664 } 'x86' { 0x14C } 'arm64' { 0xAA64 } }
-foreach ($check in @(@('effectcraft.exe', 2), @('effectcraft-cli.exe', 3))) {
+foreach ($check in @(@('effectwaraq.exe', 2), @('effectwaraq-cli.exe', 3))) {
   $h = Get-PeHeader (Join-Path $Bin $check[0])
   if ($h.Machine -ne $Machine) { throw "$($check[0]) is for machine 0x$('{0:X}' -f $h.Machine), expected 0x$('{0:X}' -f $Machine) ($Arch)" }
   if ($h.Subsystem -ne $check[1]) { throw "$($check[0]) has PE subsystem $($h.Subsystem), expected $($check[1])" }
   Write-Output "ok $($check[0]): $Arch, PE subsystem $($h.Subsystem)"
 }
-if ((Get-Item -LiteralPath (Join-Path $Bin 'effectcraft.exe')).VersionInfo.ProductName -eq 'EffectCraft Nightly') {
+if ((Get-Item -LiteralPath (Join-Path $Bin 'effectwaraq.exe')).VersionInfo.ProductName -eq 'EffectWaraq Nightly') {
   throw 'a nightly executable cannot be packaged as stable'
 }
 $Stage = Join-Path $TargetDir "windows-package\$Arch"
 Remove-Item -Recurse -Force $Stage -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force -Path $Stage | Out-Null
-Copy-Item (Join-Path $Bin 'effectcraft.exe'), (Join-Path $Bin 'effectcraft-cli.exe') $Stage
+Copy-Item (Join-Path $Bin 'effectwaraq.exe'), (Join-Path $Bin 'effectwaraq-cli.exe') $Stage
 
-& (Join-Path $PSScriptRoot 'sign.ps1') (Join-Path $Stage 'effectcraft.exe') (Join-Path $Stage 'effectcraft-cli.exe')
+& (Join-Path $PSScriptRoot 'sign.ps1') (Join-Path $Stage 'effectwaraq.exe') (Join-Path $Stage 'effectwaraq-cli.exe')
 
 # Required embedded-font notices ship independently of optional font inputs.
 Copy-Item -LiteralPath (Join-Path $Root 'NOTICE') -Destination $Stage
 
 # ---- MSI ---------------------------------------------------------------------------------------
-$Msi = Join-Path $Dist "effectcraft-$Version-windows-$Arch.msi"
+$Msi = Join-Path $Dist "effectwaraq-$Version-windows-$Arch.msi"
 Invoke-Native 'wix build' {
-  wix build (Join-Path $PSScriptRoot 'effectcraft.wxs') (Join-Path $PSScriptRoot 'installer-ui.wxs') -arch $Arch `
-    -d "Version=$MsiVersion" -d "BinDir=$Stage" -d "IconPath=$(Join-Path $Root 'assets\app-icon\effectcraft.ico')" `
+  wix build (Join-Path $PSScriptRoot 'effectwaraq.wxs') (Join-Path $PSScriptRoot 'installer-ui.wxs') -arch $Arch `
+    -d "Version=$MsiVersion" -d "BinDir=$Stage" -d "IconPath=$(Join-Path $Root 'assets\app-icon\effectwaraq.ico')" `
     -o $Msi
 }
 # Check the compiled scope, path and registration contract before signing.
@@ -123,7 +123,7 @@ Remove-Item -Force -ErrorAction SilentlyContinue ([IO.Path]::ChangeExtension($Ms
 & (Join-Path $PSScriptRoot 'sign.ps1') $Msi
 
 # ---- portable zip ------------------------------------------------------------------------------
-$Portable = Join-Path $TargetDir "windows-package\effectcraft-$Version-windows-$Arch-portable"
+$Portable = Join-Path $TargetDir "windows-package\effectwaraq-$Version-windows-$Arch-portable"
 Remove-Item -Recurse -Force $Portable -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force -Path $Portable | Out-Null
 Copy-Item (Join-Path $Stage '*.exe') $Portable
@@ -131,10 +131,10 @@ foreach ($f in 'README.md', 'LICENSE', 'LICENSE-MIT', 'LICENSE-APACHE', 'NOTICE'
   $p = Join-Path $Root $f
   if (Test-Path $p) { Copy-Item $p $Portable }
 }
-# portable.txt beside effectcraft.exe switches on portable mode: settings, shortcuts and recovery
-# files go to EffectCraftData\ next to the exe instead of %APPDATA% (#993; see app_dirs.rs).
+# portable.txt beside effectwaraq.exe switches on portable mode: settings, shortcuts and recovery
+# files go to EffectWaraqData\ next to the exe instead of %APPDATA% (#993; see app_dirs.rs).
 Copy-Item (Join-Path $PSScriptRoot 'portable.txt') $Portable
-$Zip = Join-Path $Dist "effectcraft-$Version-windows-$Arch-portable.zip"
+$Zip = Join-Path $Dist "effectwaraq-$Version-windows-$Arch-portable.zip"
 Remove-Item -Force $Zip -ErrorAction SilentlyContinue
 Compress-Archive -Path $Portable -DestinationPath $Zip
 
@@ -142,8 +142,8 @@ Compress-Archive -Path $Portable -DestinationPath $Zip
 # here; .github/workflows/windows-arm64.yml installs and runs it on ARM64 instead.
 $HostArch = [System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString().ToLowerInvariant()
 if ($Arch -ne 'arm64' -or $HostArch -eq 'arm64') {
-  Invoke-Native 'effectcraft-cli --version' { & (Join-Path $Stage 'effectcraft-cli.exe') --version }
+  Invoke-Native 'effectwaraq-cli --version' { & (Join-Path $Stage 'effectwaraq-cli.exe') --version }
 } else {
-  Write-Output "skipping effectcraft-cli --version: an $Arch build doesn't run on this $HostArch machine"
+  Write-Output "skipping effectwaraq-cli --version: an $Arch build doesn't run on this $HostArch machine"
 }
 Get-Item $Msi, $Zip | Format-Table Name, Length

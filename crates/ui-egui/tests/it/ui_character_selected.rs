@@ -1,16 +1,16 @@
 //! Character and Paragraph changes reach every selected text layer (#2862).
-use effectcraft_engine::{Session, commands::text_edit::layer_doc, keyframe::TextDoc, project::LayerId};
-use effectcraft_ui_egui::{EffectcraftApp, dock::PanelKind};
+use effectwaraq_engine::{Session, commands::text_edit::layer_doc, keyframe::TextDoc, project::LayerId};
+use effectwaraq_ui_egui::{EffectwaraqApp, dock::PanelKind};
 use egui::{Event, Modifiers, PointerButton, Pos2, accesskit::Role, pos2, vec2};
 use egui_kittest::{Harness, kittest::Queryable};
 use serde_json::json;
 
-fn center(h: &Harness<'_, EffectcraftApp>, id: &str) -> Pos2 {
+fn center(h: &Harness<'_, EffectwaraqApp>, id: &str) -> Pos2 {
     let e = h.state().auto.find(id).unwrap_or_else(|| panic!("missing {id}"));
     pos2(e.rect[0] + e.rect[2] * 0.5, e.rect[1] + e.rect[3] * 0.5)
 }
 
-fn click(h: &mut Harness<'_, EffectcraftApp>, pos: Pos2) {
+fn click(h: &mut Harness<'_, EffectwaraqApp>, pos: Pos2) {
     h.event(Event::PointerMoved(pos));
     h.step();
     for pressed in [true, false] {
@@ -20,7 +20,7 @@ fn click(h: &mut Harness<'_, EffectcraftApp>, pos: Pos2) {
     h.run_steps(2);
 }
 
-fn drag(h: &mut Harness<'_, EffectcraftApp>, from: Pos2, to: Pos2) {
+fn drag(h: &mut Harness<'_, EffectwaraqApp>, from: Pos2, to: Pos2) {
     h.event(Event::PointerMoved(from));
     h.step();
     h.event(Event::PointerButton { pos: from, button: PointerButton::Primary, pressed: true, modifiers: Modifiers::NONE });
@@ -33,12 +33,12 @@ fn drag(h: &mut Harness<'_, EffectcraftApp>, from: Pos2, to: Pos2) {
     h.run_steps(2);
 }
 
-fn doc(h: &Harness<'_, EffectcraftApp>, layer: u64) -> TextDoc {
+fn doc(h: &Harness<'_, EffectwaraqApp>, layer: u64) -> TextDoc {
     layer_doc(&h.state().session, LayerId(layer)).unwrap()
 }
 
 /// A Character panel harness with two text layers, both selected.
-fn two_text_layers(edit: bool) -> (Harness<'static, EffectcraftApp>, u64, u64) {
+fn two_text_layers(edit: bool) -> (Harness<'static, EffectwaraqApp>, u64, u64) {
     let mut s = Session::default();
     s.execute("comp.new", json!({"width": 320, "height": 180, "duration": 2})).unwrap();
     let a = s.execute("layer.newText", json!({"text": "One", "size": 60, "justify": "left"})).unwrap()["layer"].as_u64().unwrap();
@@ -47,9 +47,9 @@ fn two_text_layers(edit: bool) -> (Harness<'static, EffectcraftApp>, u64, u64) {
         s.execute("text.edit", json!({"layer": a})).unwrap();
     }
     s.state.selected_layers = vec![LayerId(a), LayerId(b)];
-    let mut app = EffectcraftApp::new(s);
+    let mut app = EffectwaraqApp::new(s);
     app.set_workspace("Text");
-    let mut h = Harness::builder().with_size(vec2(1600.0, 1400.0)).with_context_setup(effectcraft_ui_egui::framework::install_headless).build_eframe(|_| app);
+    let mut h = Harness::builder().with_size(vec2(1600.0, 1400.0)).with_context_setup(effectwaraq_ui_egui::framework::install_headless).build_eframe(|_| app);
     h.state_mut().show_panel(PanelKind::Character);
     h.run_steps(4);
     (h, a, b)
@@ -82,7 +82,7 @@ fn a_layer_wide_stroke_order_leaves_a_locked_selected_layer_alone() {
     click(&mut h, order);
     h.get_by_role_and_label(Role::Button, "All Fills Over All Strokes").click();
     h.run_steps(3);
-    let fill_stroke = |h: &mut Harness<'_, EffectcraftApp>, l: u64| {
+    let fill_stroke = |h: &mut Harness<'_, EffectwaraqApp>, l: u64| {
         h.state_mut().session.execute("prop.get", json!({"layer": l, "path": "text/moreOptions/fillStroke"})).unwrap()["value"].clone()
     };
     assert_eq!(fill_stroke(&mut h, b), json!(1));

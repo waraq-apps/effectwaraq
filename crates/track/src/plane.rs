@@ -4,9 +4,9 @@
 //! Continuous coordinates follow the raster crate: pixel `i` covers `[i, i + 1)` and its centre is
 //! at `i + 0.5`. Downsampling by 2 keeps that convention (level-1 coordinate = level-0 / 2).
 
-use effectcraft_raster::Image;
+use effectwaraq_raster::Image;
 
-pub use effectcraft_project::tracking::TrackChannel as Channel;
+pub use effectwaraq_project::tracking::TrackChannel as Channel;
 
 /// An interleaved float plane.
 #[derive(Clone, Debug, Default, PartialEq)]

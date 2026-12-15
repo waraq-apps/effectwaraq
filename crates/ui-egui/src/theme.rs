@@ -129,7 +129,7 @@ impl Tokens {
     /// as in After Effects, hovered and dragged too; otherwise these tokens. For the values only:
     /// the name, stopwatch and swatches keep the ordinary tokens.
     ///
-    /// [`Property::has_expression`]: effectcraft_engine::project::Property::has_expression
+    /// [`Property::has_expression`]: effectwaraq_engine::project::Property::has_expression
     pub fn for_value(self, expression: bool) -> Tokens {
         if expression { Tokens { hot_text: self.expr_text, accent_hover: self.expr_text, ..self } } else { self }
     }
@@ -259,17 +259,17 @@ impl Tokens {
         FontId::new(size, FontFamily::Name("medium".into()))
     }
     /// sRGB colour of an item/layer label (Settings ▸ Labels).
-    pub fn label(&self, l: effectcraft_color::Label) -> Color32 {
-        let i = effectcraft_color::Label::ALL.iter().position(|x| *x == l).unwrap_or(0);
+    pub fn label(&self, l: effectwaraq_color::Label) -> Color32 {
+        let i = effectwaraq_color::Label::ALL.iter().position(|x| *x == l).unwrap_or(0);
         self.labels[i]
     }
 
     /// Theme tokens for the current settings: theme, UI brightness and label colours.
     /// The tokens for theme `kind` (resolved from the appearance mode) with the rest of the
     /// Appearance settings: brightness and label colours.
-    pub fn from_prefs(p: &effectcraft_engine::prefs::Prefs, kind: ThemeKind) -> Tokens {
+    pub fn from_prefs(p: &effectwaraq_engine::prefs::Prefs, kind: ThemeKind) -> Tokens {
         let mut t = Tokens::for_kind(kind).with_brightness(p.appearance.brightness as f32);
-        for (i, l) in effectcraft_color::Label::ALL.iter().enumerate() {
+        for (i, l) in effectwaraq_color::Label::ALL.iter().enumerate() {
             let [r, g, b] = p.label_rgb(*l);
             t.labels[i] = Color32::from_rgb(r, g, b);
         }
@@ -317,10 +317,10 @@ impl Tokens {
     }
 }
 
-/// The default label colours, one RGB colour per [`effectcraft_color::Label`] in
+/// The default label colours, one RGB colour per [`effectwaraq_color::Label`] in
 /// `Label::ALL` order.
 fn default_labels() -> [Color32; 17] {
-    effectcraft_color::Label::ALL.map(|l| {
+    effectwaraq_color::Label::ALL.map(|l| {
         let [r, g, b] = l.rgb();
         Color32::from_rgb(r, g, b)
     })
@@ -343,7 +343,7 @@ static NOTO_SYMBOLS2: &[u8] = include_bytes!("../../../assets/fonts/NotoSansSymb
 /// not the stored `general.language` preference: `system` is already resolved there, so a Chinese
 /// system draws Chinese with the default setting. The CJK fallback that draws the interface's own
 /// script is registered first, so a Chinese interface is drawn by a Chinese face and a Japanese one
-/// by a Japanese face. `install` is called again when the language changes (see the `EffectcraftApp`
+/// by a Japanese face. `install` is called again when the language changes (see the `EffectwaraqApp`
 /// frame loop), so the fonts do not need a restart.
 pub fn install(ctx: &egui::Context, t: &Tokens, language: &str) {
     let mut fonts = FontDefinitions::default();
@@ -383,7 +383,7 @@ pub fn install(ctx: &egui::Context, t: &Tokens, language: &str) {
         stack.insert(stack.len().min(1), name.into());
     }
     install_script_fallbacks(&mut fonts, language);
-    craft_ui::fonts::load(ctx, fonts);
+    waraq_ui::fonts::load(ctx, fonts);
     apply_visuals(ctx, t);
 }
 
@@ -417,7 +417,7 @@ const BASELINE_METRICS_PX: f32 = 12.0;
 /// line gap separately to 1/32, then `ascent + descent + line_gap` (epaint's descent is negative,
 /// this one is positive).
 #[cfg(not(target_arch = "wasm32"))]
-fn ascent_and_height(m: &effectcraft_text::fonts::VMetrics) -> (f32, f32) {
+fn ascent_and_height(m: &effectwaraq_text::fonts::VMetrics) -> (f32, f32) {
     let ascent = m.ascent.round_ui();
     let descent = m.descent.round_ui();
     let line_gap = m.line_gap.round_ui();
@@ -442,7 +442,7 @@ fn ascent_and_height(m: &effectcraft_text::fonts::VMetrics) -> (f32, f32) {
 /// rounded away above, so one factor per face is enough. The test
 /// `fallback_glyphs_sit_on_the_row_baseline` pins the result.
 #[cfg(not(target_arch = "wasm32"))]
-fn baseline_tweak(row: &effectcraft_text::fonts::Face, face: &effectcraft_text::fonts::Face) -> FontTweak {
+fn baseline_tweak(row: &effectwaraq_text::fonts::Face, face: &effectwaraq_text::fonts::Face) -> FontTweak {
     let px = BASELINE_METRICS_PX;
     let (a_row, h_row) = ascent_and_height(&row.metrics(px));
     let (a_face, h_face) = ascent_and_height(&face.metrics(px));
@@ -470,7 +470,7 @@ fn install_script_fallbacks(family_fonts: &mut FontDefinitions, language: &str) 
     }
     #[cfg(not(target_arch = "wasm32"))]
     {
-        use effectcraft_text::fonts;
+        use effectwaraq_text::fonts;
         // Kana is unambiguously Japanese; Han ideographs are shared, so the order decides which
         // language's face draws them.
         const KANA: (char, &str) = ('あ', "japanese-system");
@@ -661,7 +661,7 @@ pub fn apply_visuals(ctx: &egui::Context, t: &Tokens) {
 #[cfg(all(test, not(target_arch = "wasm32")))]
 mod script_font_tests {
     use super::{SCRIPT_PROBES, interface_fallback_candidates};
-    use effectcraft_text::fonts;
+    use effectwaraq_text::fonts;
 
     /// Whether an installed face covers `probe` (else the glyph check is skipped).
     fn installed(probe: char) -> bool {
@@ -929,7 +929,7 @@ mod tests {
 
     #[test]
     fn hangul_gets_a_face_when_one_is_installed() {
-        use effectcraft_text::fonts;
+        use effectwaraq_text::fonts;
         let mut fonts_def = FontDefinitions::default();
         install_script_fallbacks(&mut fonts_def, "en");
         let base = fonts::resolve("Inter", "Regular").face;

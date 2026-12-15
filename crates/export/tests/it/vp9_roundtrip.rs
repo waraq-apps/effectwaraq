@@ -1,8 +1,8 @@
-//! The VP9 intra encoder (`craft_video::vp9`) round-trips through craft-video's VP9 decoder (and
+//! The VP9 intra encoder (`waraq_video::vp9`) round-trips through waraq-video's VP9 decoder (and
 //! ffmpeg as an external oracle when installed): sizes, lossless exactness, PSNR.
 
-use craft_video::vp9::decode::{Decoder, Picture, Plane};
-use craft_video::vp9::{EncoderConfig, Vp9Encoder};
+use waraq_video::vp9::decode::{Decoder, Picture, Plane};
+use waraq_video::vp9::{EncoderConfig, Vp9Encoder};
 
 fn plane_u8(p: &Plane) -> Vec<u8> {
     match p {
@@ -291,7 +291,7 @@ fn ffmpeg_matches(w: usize, h: usize, frames: &[Vec<u8>], recon: &[[Vec<u8>; 3]]
         ivf.extend_from_slice(&(t as u64).to_le_bytes());
         ivf.extend_from_slice(f);
     }
-    let guard = tempfile::Builder::new().prefix(&format!("effectcraft-vp9-{name}-")).tempdir().unwrap();
+    let guard = tempfile::Builder::new().prefix(&format!("effectwaraq-vp9-{name}-")).tempdir().unwrap();
     let dir = guard.path().to_path_buf();
     let path = dir.join("a.ivf");
     std::fs::write(&path, &ivf).unwrap();
@@ -343,7 +343,7 @@ fn frames_never_end_in_a_superframe_marker() {
         }
     }
     let Some((w, h, q, frames, recon)) = padded else { panic!("no frame needed the padding: widen the search") };
-    // The padded frames decode exactly, with FilmCraft's decoder and with ffmpeg.
+    // The padded frames decode exactly, with FilmWaraq's decoder and with ffmpeg.
     let mut d = Decoder::with_threads(1);
     for (t, (f, r)) in frames.iter().zip(&recon).enumerate() {
         let mut pics = d.decode(f, t as i64).unwrap_or_else(|e| panic!("{w}x{h} q{q} frame {t}: {e:?}"));

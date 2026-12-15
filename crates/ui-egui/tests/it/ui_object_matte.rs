@@ -2,19 +2,19 @@
 //! click (point prompt), a drag (box prompt) re-prompting the same effect, Shift adding another,
 //! one undo step each (egui_kittest, UI logic only).
 
-use effectcraft_engine::Session;
-use effectcraft_engine::effects::flatten_params;
-use effectcraft_engine::effects::object_matte as om;
-use effectcraft_engine::keyframe::Value;
-use effectcraft_engine::project::{GroupKind, LayerId, PropGroup};
-use effectcraft_ui_egui::EffectcraftApp;
-use effectcraft_ui_egui::dock::PanelKind;
-use effectcraft_ui_egui::state::Tool;
+use effectwaraq_engine::Session;
+use effectwaraq_engine::effects::flatten_params;
+use effectwaraq_engine::effects::object_matte as om;
+use effectwaraq_engine::keyframe::Value;
+use effectwaraq_engine::project::{GroupKind, LayerId, PropGroup};
+use effectwaraq_ui_egui::EffectwaraqApp;
+use effectwaraq_ui_egui::dock::PanelKind;
+use effectwaraq_ui_egui::state::Tool;
 use egui::{Event, Modifiers, Pos2, Rect, pos2, vec2};
 use egui_kittest::Harness;
 use serde_json::json;
 
-fn harness() -> Harness<'static, EffectcraftApp> {
+fn harness() -> Harness<'static, EffectwaraqApp> {
     let mut s = Session::default();
     s.execute("comp.new", json!({"name": "Matte", "width": 640, "height": 360, "duration": 4})).unwrap();
     s.execute("layer.newSolid", json!({"name": "Plate", "color": "#406080", "width": 640, "height": 360})).unwrap();
@@ -22,31 +22,31 @@ fn harness() -> Harness<'static, EffectcraftApp> {
     s.execute("edit.deselectAll", json!({})).unwrap();
     let mut h = Harness::builder()
         .with_size(egui::vec2(1600.0, 1000.0))
-        .with_context_setup(effectcraft_ui_egui::framework::install_headless)
-        .build_eframe(move |_| EffectcraftApp::new(s));
+        .with_context_setup(effectwaraq_ui_egui::framework::install_headless)
+        .build_eframe(move |_| EffectwaraqApp::new(s));
     h.run_steps(3);
     h
 }
 
-fn rect(h: &Harness<'_, EffectcraftApp>, id: &str) -> Rect {
+fn rect(h: &Harness<'_, EffectwaraqApp>, id: &str) -> Rect {
     let e = h.state().auto.find(id).unwrap_or_else(|| panic!("no {id}"));
     Rect::from_min_size(pos2(e.rect[0], e.rect[1]), vec2(e.rect[2], e.rect[3]))
 }
 
 /// Comp pixel → screen point.
-fn screen(h: &Harness<'_, EffectcraftApp>, p: [f32; 2]) -> Pos2 {
+fn screen(h: &Harness<'_, EffectwaraqApp>, p: [f32; 2]) -> Pos2 {
     let c = rect(h, "viewer.comp");
     let z = c.width() / 640.0;
     c.min + vec2(p[0] * z, p[1] * z)
 }
 
-fn press(h: &mut Harness<'_, EffectcraftApp>, p: Pos2, pressed: bool, modifiers: Modifiers) {
+fn press(h: &mut Harness<'_, EffectwaraqApp>, p: Pos2, pressed: bool, modifiers: Modifiers) {
     h.input_mut().events.push(Event::ModifiersChanged(modifiers));
     h.input_mut().events.push(Event::PointerButton { pos: p, button: egui::PointerButton::Primary, pressed, modifiers });
     h.step();
 }
 
-fn click(h: &mut Harness<'_, EffectcraftApp>, p: Pos2, modifiers: Modifiers) {
+fn click(h: &mut Harness<'_, EffectwaraqApp>, p: Pos2, modifiers: Modifiers) {
     h.input_mut().events.push(Event::PointerMoved(p));
     h.step();
     press(h, p, true, modifiers);
@@ -55,7 +55,7 @@ fn click(h: &mut Harness<'_, EffectcraftApp>, p: Pos2, modifiers: Modifiers) {
     h.run_steps(2);
 }
 
-fn drag(h: &mut Harness<'_, EffectcraftApp>, from: Pos2, to: Pos2) -> Option<Rect> {
+fn drag(h: &mut Harness<'_, EffectwaraqApp>, from: Pos2, to: Pos2) -> Option<Rect> {
     h.input_mut().events.push(Event::PointerMoved(from));
     press(h, from, true, Modifiers::NONE);
     let mut drawn = None;
@@ -69,12 +69,12 @@ fn drag(h: &mut Harness<'_, EffectcraftApp>, from: Pos2, to: Pos2) -> Option<Rec
     drawn
 }
 
-fn box_layer(h: &Harness<'_, EffectcraftApp>) -> LayerId {
+fn box_layer(h: &Harness<'_, EffectwaraqApp>) -> LayerId {
     h.state().session.active_comp().unwrap().layers.iter().find(|l| l.name == "Box").unwrap().id
 }
 
 /// The Box layer's Object Matte effects.
-fn mattes(h: &Harness<'_, EffectcraftApp>) -> Vec<PropGroup> {
+fn mattes(h: &Harness<'_, EffectwaraqApp>) -> Vec<PropGroup> {
     let comp = h.state().session.active_comp().unwrap();
     let l = comp.layer(box_layer(h)).unwrap();
     l.effects().unwrap().groups().filter(|g| matches!(&g.kind, GroupKind::Effect { effect } if effect == om::ID)).cloned().collect()
@@ -158,12 +158,12 @@ fn object_matte_effect_controls_track_and_freeze() {
     click(&mut h, center, Modifiers::NONE);
     let uid = mattes(&h)[0].uid;
     h.run_steps(2);
-    let status = |h: &Harness<'_, EffectcraftApp>| h.state().auto.find(&format!("effectControls.objectMatte.{uid}.status")).map(|e| e.label.clone());
+    let status = |h: &Harness<'_, EffectwaraqApp>| h.state().auto.find(&format!("effectControls.objectMatte.{uid}.status")).map(|e| e.label.clone());
     assert!(status(&h).is_some(), "no Object Matte status line");
     // Freeze: a background job (the frames keep coming), then the effect is frozen.
     let b = rect(&h, &format!("effectControls.objectMatte.{uid}.freeze"));
     // Let any automatic tracking finish first (one job at a time).
-    let frozen = |h: &Harness<'_, EffectcraftApp>| om::is_frozen(&flatten_params(&mattes(h)[0], &mut |p| p.value.clone()));
+    let frozen = |h: &Harness<'_, EffectwaraqApp>| om::is_frozen(&flatten_params(&mattes(h)[0], &mut |p| p.value.clone()));
     let t = std::time::Instant::now();
     while h.state().session.is_roto_running() {
         assert!(t.elapsed().as_secs() < 120);

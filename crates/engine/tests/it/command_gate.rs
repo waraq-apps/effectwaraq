@@ -2,7 +2,7 @@
 //! the agent gives before it runs, not the commands that command runs in turn.
 use std::sync::{Arc, Mutex};
 
-use effectcraft_engine::{CommandGate, Session};
+use effectwaraq_engine::{CommandGate, Session};
 use serde_json::{Value, json};
 
 /// A gate that refuses `layer.newSolid` and records every command it was asked about.
@@ -54,9 +54,9 @@ fn the_commands_a_command_runs_are_not_checked_again() {
 #[test]
 fn work_without_the_gate_opens_projects_without_the_agents_footage_wrapper() {
     let seen = Arc::new(Mutex::new(vec![]));
-    let wrapped: Arc<dyn effectcraft_engine::render::FootageSource> = Arc::new(effectcraft_engine::render::NoFootage);
+    let wrapped: Arc<dyn effectwaraq_engine::render::FootageSource> = Arc::new(effectwaraq_engine::render::NoFootage);
     let wrapper = wrapped.clone();
-    let wrap: effectcraft_engine::FootageWrap = Arc::new(move |_| wrapper.clone());
+    let wrap: effectwaraq_engine::FootageWrap = Arc::new(move |_| wrapper.clone());
     let mut s = Session { command_gate: Some(gate(&seen)), agent_footage: Some(wrap), ..Default::default() };
     let own = s.footage.clone();
     s.without_gate(|s| s.execute("file.newProject", json!({}))).unwrap();

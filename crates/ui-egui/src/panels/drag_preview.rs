@@ -4,9 +4,9 @@
 
 use std::sync::Arc;
 
-use effectcraft_engine::project::{ItemId, Project};
+use effectwaraq_engine::project::{ItemId, Project};
 
-use crate::EffectcraftApp;
+use crate::EffectwaraqApp;
 
 /// The project, the active comp and its current frame index when a panel starts its pass.
 /// [`DragWatch::end`] compares them with the comp and frame after the panel ran its gestures, so
@@ -16,7 +16,7 @@ pub(crate) struct DragWatch {
 }
 
 impl DragWatch {
-    pub(crate) fn begin(app: &EffectcraftApp) -> Self {
+    pub(crate) fn begin(app: &EffectwaraqApp) -> Self {
         let project = app.session.project.clone();
         let before = app.session.active_comp_id().and_then(|id| {
             let frame = project.comp_arc(id)?.frame_rate.frame_at(app.session.time());
@@ -31,7 +31,7 @@ impl DragWatch {
     /// compared as the frame cache does: markers count when an expression reads them, a layer's
     /// audio when something draws it, before or after the edit. A click, or a drag that draws
     /// the same pixels (scrolling, zooming, the work area, selecting) keeps Full.
-    pub(crate) fn end(self, app: &mut EffectcraftApp, ctx: &egui::Context) {
+    pub(crate) fn end(self, app: &mut EffectwaraqApp, ctx: &egui::Context) {
         let Some((id, project, frame)) = self.before else { return };
         if app.ui.viewer.property_interacting || !ctx.input(|i| i.pointer.primary_down() && i.pointer.is_decidedly_dragging()) {
             return;

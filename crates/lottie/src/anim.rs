@@ -1,13 +1,13 @@
-//! Animated properties: EffectCraft keyframes ↔ Lottie keyframes, through `craft-lottie`'s
-//! property encoding ([`craft_lottie::read_prop`], [`craft_lottie::write_prop`]) and its
+//! Animated properties: EffectWaraq keyframes ↔ Lottie keyframes, through `waraq-lottie`'s
+//! property encoding ([`waraq_lottie::read_prop`], [`waraq_lottie::write_prop`]) and its
 //! conversion between a segment's normalised Bezier ease and After Effects' speed and influence
 //! ([`Tangents`]). Spatial properties ease along the motion path (Δv = arc length, one
 //! dimension) and carry `to`/`ti` spatial tangents.
 
-pub(crate) use craft_lottie::nums;
-use craft_lottie::{Animated, Json, KeyOut, PropValue, Tangents, read_prop, round6};
-use effectcraft_keyframe::{self as kf, Ease, Interp, Keyframe, Value};
-use effectcraft_project::{Expression, Property};
+pub(crate) use waraq_lottie::nums;
+use waraq_lottie::{Animated, Json, KeyOut, PropValue, Tangents, read_prop, round6};
+use effectwaraq_keyframe::{self as kf, Ease, Interp, Keyframe, Value};
+use effectwaraq_project::{Expression, Property};
 use serde_json::json;
 
 use crate::Timebase;
@@ -48,7 +48,7 @@ impl Im {
     }
 }
 
-fn secs(t: effectcraft_time::Tick) -> f64 {
+fn secs(t: effectwaraq_time::Tick) -> f64 {
     t.seconds()
 }
 
@@ -56,8 +56,8 @@ fn r6(v: f64) -> f64 {
     round6(v)
 }
 
-fn lottie_ease(e: Ease) -> craft_lottie::Ease {
-    craft_lottie::Ease { speed: e.speed, influence: e.influence }
+fn lottie_ease(e: Ease) -> waraq_lottie::Ease {
+    waraq_lottie::Ease { speed: e.speed, influence: e.influence }
 }
 
 fn is_spatial(p: &Property) -> bool {
@@ -88,7 +88,7 @@ pub(crate) fn export_prop(ex: &mut Ex, p: &Property, conv: &dyn Fn(&Value) -> Js
         }
     }
     if keys.is_empty() {
-        return Animated(craft_lottie::write_prop(conv(&p.value), &[], expression));
+        return Animated(waraq_lottie::write_prop(conv(&p.value), &[], expression));
     }
     Animated::keyed(&export_keys(ex, keys, is_spatial(p), p.hold_only, conv), expression)
 }
@@ -291,8 +291,8 @@ pub(crate) fn to_vec3(j: &Json, z: f64) -> Option<Value> {
 }
 
 pub(crate) fn to_color(j: &Json) -> Option<Value> {
-    // Some files use 0–255: `craft_lottie::color` divides those.
-    craft_lottie::color(j).map(Value::Color)
+    // Some files use 0–255: `waraq_lottie::color` divides those.
+    waraq_lottie::color(j).map(Value::Color)
 }
 
 pub(crate) fn to_bool(j: &Json) -> Option<Value> {

@@ -1,6 +1,6 @@
 //! 3D models for the Advanced 3D renderer.
 //!
-//! The file formats are read with `craft-mesh` (storytold/craft-libs); this crate maps its
+//! The file formats are read with `waraq-mesh` (storytold/waraq-libs); this crate maps its
 //! scene onto [`Model`], decodes the textures and adds the normals and tangents a file leaves out.
 //!
 //! - [`gltf`]: glTF 2.0 import (`.gltf` with external or embedded buffers, `.glb`): meshes, PBR
@@ -30,7 +30,7 @@ pub mod triangulate;
 
 use std::sync::Arc;
 
-pub use effectcraft_geom::{Mat4, Vec3, vec3};
+pub use effectwaraq_geom::{Mat4, Vec3, vec3};
 
 #[derive(Debug, thiserror::Error)]
 pub enum ModelError {

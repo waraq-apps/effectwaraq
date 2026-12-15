@@ -6,9 +6,9 @@
 
 use std::io::Write;
 
-use effectcraft_project::Comp;
-use effectcraft_project::render_queue::Channels;
-use effectcraft_time::Tick;
+use effectwaraq_project::Comp;
+use effectwaraq_project::render_queue::Channels;
+use effectwaraq_time::Tick;
 
 use crate::encode::VideoEncoder;
 use crate::pipeline::Stage;

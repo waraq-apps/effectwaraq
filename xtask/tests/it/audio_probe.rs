@@ -21,7 +21,7 @@ impl FakeTools {
         // A new directory this test creates itself: a predictable one that already exists (made
         // by another user) is never trusted for the tools put on the child's PATH.
         let base = (0u32..)
-            .map(|n| std::env::temp_dir().join(format!("effectcraft-xtask-audio-{tag}-{}-{n}", std::process::id())))
+            .map(|n| std::env::temp_dir().join(format!("effectwaraq-xtask-audio-{tag}-{}-{n}", std::process::id())))
             .find_map(|b| match std::fs::create_dir(&b) {
                 Ok(()) => Some(b),
                 Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => None,

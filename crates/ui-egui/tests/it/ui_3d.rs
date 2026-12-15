@@ -1,22 +1,22 @@
 use crate::support::settle;
-use effectcraft_engine::Session;
-use effectcraft_engine::render::three_d::View3D;
-use effectcraft_ui_egui::EffectcraftApp;
+use effectwaraq_engine::Session;
+use effectwaraq_engine::render::three_d::View3D;
+use effectwaraq_ui_egui::EffectwaraqApp;
 use egui_kittest::Harness;
 use serde_json::json;
 
-fn app() -> EffectcraftApp {
+fn app() -> EffectwaraqApp {
     let mut s = Session::default();
     s.execute("file.openDemoProject", json!({})).unwrap();
     s.execute("comp.open", json!({"comp": "3D Showcase"})).unwrap();
     s.execute("time.set", json!({"time": 5.0})).unwrap();
-    EffectcraftApp::new(s)
+    EffectwaraqApp::new(s)
 }
 
 #[test]
 fn viewer_registers_3d_controls() {
     let mut h =
-        Harness::builder().with_size(egui::vec2(1600.0, 1000.0)).with_context_setup(effectcraft_ui_egui::framework::install_headless).build_eframe(|_| app());
+        Harness::builder().with_size(egui::vec2(1600.0, 1000.0)).with_context_setup(effectwaraq_ui_egui::framework::install_headless).build_eframe(|_| app());
     settle(&mut h);
     h.step();
     let ids: Vec<String> = h.state().auto.previous.iter().chain(h.state().auto.elements.iter()).map(|e| e.id.clone()).collect();
@@ -29,7 +29,7 @@ fn viewer_registers_3d_controls() {
 }
 
 /// Click the centre of the automation element `id`.
-fn click_id(h: &mut Harness<'_, EffectcraftApp>, id: &str) {
+fn click_id(h: &mut Harness<'_, EffectwaraqApp>, id: &str) {
     let [x, y, w, hh] = h.state().auto.find(id).unwrap_or_else(|| panic!("{id} is registered")).rect;
     let p = egui::pos2(x + w / 2.0, y + hh / 2.0);
     h.input_mut().events.push(egui::Event::PointerMoved(p));
@@ -44,33 +44,33 @@ fn click_id(h: &mut Harness<'_, EffectcraftApp>, id: &str) {
 #[test]
 fn renderer_menu_shows_and_switches_the_comp_renderer() {
     let mut h =
-        Harness::builder().with_size(egui::vec2(1600.0, 1000.0)).with_context_setup(effectcraft_ui_egui::framework::install_headless).build_eframe(|_| app());
+        Harness::builder().with_size(egui::vec2(1600.0, 1000.0)).with_context_setup(effectwaraq_ui_egui::framework::install_headless).build_eframe(|_| app());
     h.state_mut().session.execute("comp.settings", json!({"renderer": "classic3D"})).unwrap();
     h.run_steps(3);
-    let label = |h: &Harness<'_, EffectcraftApp>| h.state().auto.find("viewer.renderer3d").map(|e| e.label.clone());
+    let label = |h: &Harness<'_, EffectwaraqApp>| h.state().auto.find("viewer.renderer3d").map(|e| e.label.clone());
     assert_eq!(label(&h).as_deref(), Some("Classic 3D"));
     click_id(&mut h, "viewer.renderer3d");
     click_id(&mut h, "viewer.renderer3dItem.1");
     h.run_steps(2);
     assert_eq!(label(&h).as_deref(), Some("Advanced 3D"));
     h.state_mut().session.execute("edit.undo", json!({})).unwrap();
-    assert_eq!(h.state().session.active_comp().unwrap().renderer, effectcraft_engine::project::Renderer::Classic3D);
+    assert_eq!(h.state().session.active_comp().unwrap().renderer, effectwaraq_engine::project::Renderer::Classic3D);
 }
 
 #[test]
 fn camera_and_light_dialogs_create_layers() {
     let mut h =
-        Harness::builder().with_size(egui::vec2(1600.0, 1000.0)).with_context_setup(effectcraft_ui_egui::framework::install_headless).build_eframe(|_| app());
+        Harness::builder().with_size(egui::vec2(1600.0, 1000.0)).with_context_setup(effectwaraq_ui_egui::framework::install_headless).build_eframe(|_| app());
     h.step();
     let ctx = h.ctx.clone();
     let n0 = h.state().session.active_comp().unwrap().layers.len();
-    effectcraft_ui_egui::menus::invoke(h.state_mut(), &ctx, "layer.newCamera", json!({})).unwrap();
+    effectwaraq_ui_egui::menus::invoke(h.state_mut(), &ctx, "layer.newCamera", json!({})).unwrap();
     h.step();
     h.key_press(egui::Key::Enter);
     h.step();
     assert!(h.state().dialog.is_none());
     assert_eq!(h.state().session.active_comp().unwrap().layers.len(), n0 + 1);
-    effectcraft_ui_egui::menus::invoke(h.state_mut(), &ctx, "layer.newLight", json!({})).unwrap();
+    effectwaraq_ui_egui::menus::invoke(h.state_mut(), &ctx, "layer.newLight", json!({})).unwrap();
     h.step();
     h.key_press(egui::Key::Enter);
     h.step();
@@ -82,7 +82,7 @@ fn camera_and_light_dialogs_create_layers() {
 #[test]
 fn extended_viewer_renders_past_the_comp_frame() {
     let mut h =
-        Harness::builder().with_size(egui::vec2(1600.0, 1000.0)).with_context_setup(effectcraft_ui_egui::framework::install_headless).build_eframe(|_| app());
+        Harness::builder().with_size(egui::vec2(1600.0, 1000.0)).with_context_setup(effectwaraq_ui_egui::framework::install_headless).build_eframe(|_| app());
     h.state_mut().session.execute("view.3d.custom1", json!({})).unwrap();
     h.state_mut().ui.viewer.zoom = Some(0.15);
     settle(&mut h);
@@ -130,10 +130,10 @@ fn layout_views_draw_the_camera_and_follow_its_position() {
     s.execute("view.layout", json!({"views": 4})).unwrap();
     let mut h = Harness::builder()
         .with_size(egui::vec2(1600.0, 1000.0))
-        .with_context_setup(effectcraft_ui_egui::framework::install_headless)
-        .build_eframe(|_| EffectcraftApp::new(s));
+        .with_context_setup(effectwaraq_ui_egui::framework::install_headless)
+        .build_eframe(|_| EffectwaraqApp::new(s));
     settle(&mut h);
-    let centre = |h: &Harness<'_, EffectcraftApp>, view: &str| {
+    let centre = |h: &Harness<'_, EffectwaraqApp>, view: &str| {
         let id = format!("viewer.view.{view}.camera.{cam}");
         let [x, y, w, hh] = h.state().auto.find(&id).unwrap_or_else(|| panic!("{id} is registered")).rect;
         (x + w / 2.0, y + hh / 2.0)
@@ -150,7 +150,7 @@ fn layout_views_draw_the_camera_and_follow_its_position() {
 }
 
 /// A 4-view layout over a comp with a 3D solid and a camera.
-fn four_views() -> Harness<'static, EffectcraftApp> {
+fn four_views() -> Harness<'static, EffectwaraqApp> {
     let mut s = Session::default();
     s.execute("comp.new", json!({"name": "C", "width": 640, "height": 360, "duration": 2})).unwrap();
     let solid = s.execute("layer.newSolid", json!({"color": "#ff0000", "width": 200, "height": 200})).unwrap()["layer"].as_u64().unwrap();
@@ -159,8 +159,8 @@ fn four_views() -> Harness<'static, EffectcraftApp> {
     s.execute("view.layout", json!({"views": 4})).unwrap();
     let mut h = Harness::builder()
         .with_size(egui::vec2(1600.0, 1000.0))
-        .with_context_setup(effectcraft_ui_egui::framework::install_headless)
-        .build_eframe(|_| EffectcraftApp::new(s));
+        .with_context_setup(effectwaraq_ui_egui::framework::install_headless)
+        .build_eframe(|_| EffectwaraqApp::new(s));
     settle(&mut h);
     h
 }
@@ -168,8 +168,8 @@ fn four_views() -> Harness<'static, EffectcraftApp> {
 #[test]
 fn each_layout_pane_chooses_its_own_view() {
     let mut h = four_views();
-    let present = |h: &Harness<'_, EffectcraftApp>, view: &str| h.state().auto.find(&format!("viewer.view.{view}")).is_some();
-    let has_camera = |h: &Harness<'_, EffectcraftApp>, view: &str| h.state().auto.query(&format!("viewer.view.{view}.camera.")).len() == 1;
+    let present = |h: &Harness<'_, EffectwaraqApp>, view: &str| h.state().auto.find(&format!("viewer.view.{view}")).is_some();
+    let has_camera = |h: &Harness<'_, EffectwaraqApp>, view: &str| h.state().auto.query(&format!("viewer.view.{view}.camera.")).len() == 1;
     assert!(present(&h, "front") && has_camera(&h, "front"));
     let left = View3D::ALL.iter().position(|v| *v == View3D::Left).unwrap();
     click_id(&mut h, "viewer.view.2.type");
@@ -185,7 +185,7 @@ fn each_layout_pane_chooses_its_own_view() {
     assert!(present(&h, "activeCamera") && !has_camera(&h, "activeCamera"));
 }
 
-fn drag(h: &mut Harness<'_, EffectcraftApp>, from: egui::Pos2, to: egui::Pos2) {
+fn drag(h: &mut Harness<'_, EffectwaraqApp>, from: egui::Pos2, to: egui::Pos2) {
     h.event(egui::Event::PointerMoved(from));
     h.step();
     h.event(egui::Event::PointerButton { pos: from, button: egui::PointerButton::Primary, pressed: true, modifiers: egui::Modifiers::NONE });
@@ -199,7 +199,7 @@ fn drag(h: &mut Harness<'_, EffectcraftApp>, from: egui::Pos2, to: egui::Pos2) {
 }
 
 /// A selected 3D solid (`w` x `h`) in an empty 640x360 comp seen by the default camera.
-fn gizmo_harness(w: u32, h: u32) -> (Harness<'static, EffectcraftApp>, u64) {
+fn gizmo_harness(w: u32, h: u32) -> (Harness<'static, EffectwaraqApp>, u64) {
     let mut s = Session::default();
     s.execute("comp.new", json!({"name": "C", "width": 640, "height": 360, "duration": 2})).unwrap();
     let solid = s.execute("layer.newSolid", json!({"color": "#ff0000", "width": w, "height": h})).unwrap()["layer"].as_u64().unwrap();
@@ -207,19 +207,19 @@ fn gizmo_harness(w: u32, h: u32) -> (Harness<'static, EffectcraftApp>, u64) {
     s.execute("layer.select", json!({"layers": [solid]})).unwrap();
     let mut harness = Harness::builder()
         .with_size(egui::vec2(1600.0, 1000.0))
-        .with_context_setup(effectcraft_ui_egui::framework::install_headless)
-        .build_eframe(|_| EffectcraftApp::new(s));
+        .with_context_setup(effectwaraq_ui_egui::framework::install_headless)
+        .build_eframe(|_| EffectwaraqApp::new(s));
     settle(&mut harness);
     (harness, solid)
 }
 
-fn transform(h: &mut Harness<'_, EffectcraftApp>, layer: u64, prop: &str) -> Vec<f64> {
+fn transform(h: &mut Harness<'_, EffectwaraqApp>, layer: u64, prop: &str) -> Vec<f64> {
     let v = h.state_mut().session.execute("prop.get", json!({"layer": layer, "path": format!("transform/{prop}")})).unwrap()["value"].clone();
     serde_json::from_value(v).unwrap()
 }
 
 /// The centre of the automation element `id`.
-fn centre(h: &Harness<'_, EffectcraftApp>, id: &str) -> egui::Pos2 {
+fn centre(h: &Harness<'_, EffectwaraqApp>, id: &str) -> egui::Pos2 {
     let [x, y, w, hh] = h.state().auto.find(id).unwrap_or_else(|| panic!("{id} is registered")).rect;
     egui::pos2(x + w / 2.0, y + hh / 2.0)
 }

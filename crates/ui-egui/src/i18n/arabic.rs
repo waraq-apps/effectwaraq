@@ -5,7 +5,7 @@ use std::collections::HashMap;
 use std::sync::LazyLock;
 
 const SHARED: &str = include_str!("../../locales/ar/common.tsv");
-const APP: &str = include_str!("../../locales/ar/effectcraft.tsv");
+const APP: &str = include_str!("../../locales/ar/effectwaraq.tsv");
 
 pub(crate) static INDEX: LazyLock<HashMap<&'static str, &'static str>> = LazyLock::new(|| {
     let mut index = HashMap::new();

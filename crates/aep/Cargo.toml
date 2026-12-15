@@ -1,6 +1,6 @@
 [package]
-name = "effectcraft-aep"
-description = "After Effects projects: the .aep (RIFX 'Egg!') / .aepx container as a lossless chunk tree with a typed view, import into an EffectCraft project and export back to .aep with every chunk built in code; each reports everything it does not carry over"
+name = "effectwaraq-aep"
+description = "After Effects projects: the .aep (RIFX 'Egg!') / .aepx container as a lossless chunk tree with a typed view, import into an EffectWaraq project and export back to .aep with every chunk built in code; each reports everything it does not carry over"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -10,14 +10,14 @@ rust-version.workspace = true
 workspace = true
 
 [dependencies]
-craft-mime = { workspace = true }
-craft-aep = { workspace = true }
-craft-cms = { workspace = true }
-effectcraft-time = { workspace = true }
-effectcraft-color = { workspace = true }
-effectcraft-keyframe = { workspace = true }
-effectcraft-project = { workspace = true }
-effectcraft-effects = { workspace = true }
+waraq-mime = { workspace = true }
+waraq-aep = { workspace = true }
+waraq-cms = { workspace = true }
+effectwaraq-time = { workspace = true }
+effectwaraq-color = { workspace = true }
+effectwaraq-keyframe = { workspace = true }
+effectwaraq-project = { workspace = true }
+effectwaraq-effects = { workspace = true }
 log = { workspace = true }
 serde = { workspace = true }
 thiserror = { workspace = true }

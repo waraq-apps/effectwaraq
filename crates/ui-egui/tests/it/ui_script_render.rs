@@ -5,9 +5,9 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, TryRecvError};
 use std::time::{Duration, Instant};
 
-use effectcraft_engine::project::render_queue::OutputFormat;
-use effectcraft_engine::{ExportJob, ExportResult, Exporter};
-use effectcraft_ui_egui::{ControlRequest, EffectcraftApp};
+use effectwaraq_engine::project::render_queue::OutputFormat;
+use effectwaraq_engine::{ExportJob, ExportResult, Exporter};
+use effectwaraq_ui_egui::{ControlRequest, EffectwaraqApp};
 use egui_kittest::Harness;
 use serde_json::{Value, json};
 
@@ -20,7 +20,7 @@ impl Exporter for Gate {
         let end = Instant::now() + Duration::from_secs(3);
         while !self.0.load(Ordering::SeqCst) {
             if !progress(0, 10) {
-                return Err(effectcraft_engine::render_queue::CANCELLED.into());
+                return Err(effectwaraq_engine::render_queue::CANCELLED.into());
             }
             if Instant::now() > end {
                 return Err("test exporter waited for a blocked UI".into());
@@ -31,9 +31,9 @@ impl Exporter for Gate {
     }
 }
 
-fn harness() -> (Harness<'static, EffectcraftApp>, Arc<Gate>, std::sync::mpsc::Sender<ControlRequest>) {
+fn harness() -> (Harness<'static, EffectwaraqApp>, Arc<Gate>, std::sync::mpsc::Sender<ControlRequest>) {
     let gate = Arc::new(Gate(AtomicBool::new(false)));
-    let mut s = effectcraft_host::session();
+    let mut s = effectwaraq_host::session();
     s.exporter = Some(gate.clone());
     s.prefs.auto_save.enabled = false;
     s.execute("comp.new", json!({"width": 16, "height": 16, "duration": 1})).unwrap();
@@ -42,8 +42,8 @@ fn harness() -> (Harness<'static, EffectcraftApp>, Arc<Gate>, std::sync::mpsc::S
     let (tx, rx) = std::sync::mpsc::channel();
     let h = Harness::builder()
         .with_size(egui::vec2(1000.0, 700.0))
-        .with_context_setup(effectcraft_ui_egui::framework::install_headless)
-        .build_eframe(|_| EffectcraftApp::new(s).with_control(rx));
+        .with_context_setup(effectwaraq_ui_egui::framework::install_headless)
+        .build_eframe(|_| EffectwaraqApp::new(s).with_control(rx));
     (h, gate, tx)
 }
 
@@ -53,7 +53,7 @@ fn send(tx: &std::sync::mpsc::Sender<ControlRequest>, method: &str, params: Valu
     reply
 }
 
-fn finish(h: &mut Harness<'_, EffectcraftApp>, reply: &Receiver<Value>) -> Value {
+fn finish(h: &mut Harness<'_, EffectwaraqApp>, reply: &Receiver<Value>) -> Value {
     let end = Instant::now() + Duration::from_secs(4);
     loop {
         h.run_steps(1);
@@ -176,7 +176,7 @@ fn malformed_waiting_render_params_return_an_error() {
     assert!(!h.state().session.is_rendering());
 }
 
-fn wait_worker(h: &Harness<'_, EffectcraftApp>) {
+fn wait_worker(h: &Harness<'_, EffectwaraqApp>) {
     let end = Instant::now() + Duration::from_secs(4);
     while h.state().session.is_rendering() {
         assert!(Instant::now() < end, "render worker did not finish");
@@ -186,7 +186,7 @@ fn wait_worker(h: &Harness<'_, EffectcraftApp>) {
 
 #[test]
 fn direct_render_reply_keeps_its_items_after_queue_removal_and_a_new_render() {
-    use effectcraft_ui_egui::control::{Outcome, handle};
+    use effectwaraq_ui_egui::control::{Outcome, handle};
 
     for no_running_jobs in [false, true] {
         let (mut h, gate, _tx) = harness();
@@ -248,7 +248,7 @@ fn completed_direct_render_reply_is_not_delayed_by_a_later_script_render() {
 
 #[test]
 fn replacing_project_before_render_poll_returns_an_explicit_error() {
-    use effectcraft_ui_egui::control::{Outcome, handle};
+    use effectwaraq_ui_egui::control::{Outcome, handle};
 
     let (mut h, gate, _tx) = harness();
     let request = ControlRequest::new("engine.execute", json!({"command": "renderQueue.render"})).0;
@@ -264,9 +264,9 @@ fn replacing_project_before_render_poll_returns_an_explicit_error() {
 
 #[test]
 fn active_exports_suspend_automatic_preview_requests_and_completion_resumes_them() {
-    use effectcraft_engine::render::RenderOpts;
-    use effectcraft_time::Tick;
-    use effectcraft_ui_egui::frames::{FrameKey, RemoteDone, RemoteFrames, RemoteJob, RenderSource, opts_hash};
+    use effectwaraq_engine::render::RenderOpts;
+    use effectwaraq_time::Tick;
+    use effectwaraq_ui_egui::frames::{FrameKey, RemoteDone, RemoteFrames, RemoteJob, RenderSource, opts_hash};
 
     struct PausedWorker;
     impl RemoteFrames for PausedWorker {

@@ -2,10 +2,10 @@
 //! masks, the effects above them and a precomp's contents (#3535). Edits that leave the input
 //! as it was (effects below, names, labels) keep them.
 
-use effectcraft_effects::camera_tracker::{TRACKS, TRACKS_KEY};
-use effectcraft_effects::warp_stab::{ANALYSIS, ANALYSIS_KEY};
-use effectcraft_keyframe::Value;
-use effectcraft_project::{ItemId, LayerId, Project};
+use effectwaraq_effects::camera_tracker::{TRACKS, TRACKS_KEY};
+use effectwaraq_effects::warp_stab::{ANALYSIS, ANALYSIS_KEY};
+use effectwaraq_keyframe::Value;
+use effectwaraq_project::{ItemId, LayerId, Project};
 use serde_json::{Value as Json, json};
 
 use super::{COMP, open};
@@ -148,7 +148,7 @@ fn precomp_contents(saved: Saved) {
     // A label or comment inside it doesn't. A name does: expressions find layers by name.
     s.edit("label", None, |p, _| {
         let l = p.comp_mut(inner).unwrap().layer_mut(LayerId(clip)).unwrap();
-        l.label = effectcraft_color::Label::Pink;
+        l.label = effectwaraq_color::Label::Pink;
         l.comment = "a note".into();
         Ok(())
     })
@@ -175,8 +175,8 @@ fn precomp_contents(saved: Saved) {
 /// bounded time, and an edit deep inside still changes the key.
 #[test]
 fn shared_deep_and_cyclic_precomps_are_keyed_in_bounded_time() {
-    use effectcraft_color::Label;
-    use effectcraft_project::{ItemKind, LayerSource};
+    use effectwaraq_color::Label;
+    use effectwaraq_project::{ItemKind, LayerSource};
     let mut s = open(ANALYSED);
     let r = run(&mut s, "layer.precompose", json!({"layers": [CLIP.0], "mode": "leave"}));
     let inner = ItemId(r["comp"].as_u64().unwrap());

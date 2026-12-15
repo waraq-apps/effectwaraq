@@ -1,9 +1,9 @@
-# effectcraft-aep
+# effectwaraq-aep
 
-After Effects projects (`.aep`, `.aepx`) in one crate, the way `effectcraft-lottie` handles Lottie:
+After Effects projects (`.aep`, `.aepx`) in one crate, the way `effectwaraq-lottie` handles Lottie:
 
 - `container`: reads and writes the container as a lossless chunk tree, with a typed, read-only
-  view (below). This is `craft-aep` from storytold/craft-libs,
+  view (below). This is `waraq-aep` from storytold/waraq-libs,
   re-exported at the crate root; its container tests and the `aepdump`/`stubicc` tools are there.
   Only `effect_map` and `style_map` (After Effects effects and layer styles to EffectWaraq's) are here;
 - `import`: maps the typed view into an EffectWaraq project and reports everything it does not
@@ -63,12 +63,12 @@ After Effects, one change per file, compared byte by byte. No source code or for
 documentation of another `.aep` reader or writer was used, and no Adobe asset is used. The test fixtures are such generated files
 (own test data): a few combined projects, one composition per case (`tests/fixtures/CASES.md`;
 the generator is in `tests/fixtures/tools/`). They are not in this repository but in
-storytold/effectcraft-corpus, with their
+waraq-apps/effectwaraq-corpus, with their
 attribution, the generation notes and the inspection of their embedded content.
 `cargo xtask aep-corpus` fetches them at the commit pinned in `tests/fixtures/corpus.lock`, checks
 every file against the SHA-256 listed there and only then installs them in `corpus/aep` (ignored by
-git). The tests read them from the folder named by the `EFFECTCRAFT_AEP_FIXTURES` environment
-variable (opt-in; set `EFFECTCRAFT_AEP_FIXTURES_REQUIRED=1` too, so that a missing project fails). The
+git). The tests read them from the folder named by the `EFFECTWARAQ_AEP_FIXTURES` environment
+variable (opt-in; set `EFFECTWARAQ_AEP_FIXTURES_REQUIRED=1` too, so that a missing project fails). The
 tests reach them only through `tests/it/common/mod.rs`, which hands a test its case as a project
 of its own cut from the combined file; a test whose fixture is missing (or with the variable not
 set) prints `SKIPPED: fixture <name> missing` and passes.
@@ -95,8 +95,8 @@ the import against After Effects' read-back, and the host's `vector_import` test
 - `tests/fixtures/tools/`: the generator of the test projects (regenerates the corpus with After
   Effects; its README says how).
 - `aepdump` (prints the chunk tree of a file) and `stubicc` (replaces every embedded ICC profile of a
-  saved project by a stub) are examples of `craft-aep` in
-  storytold/craft-libs:
-  `cargo run -p craft-aep --example stubicc -- in.aep out.aep` there. Check the result independently,
+  saved project by a stub) are examples of `waraq-aep` in
+  storytold/waraq-libs:
+  `cargo run -p waraq-aep --example stubicc -- in.aep out.aep` there. Check the result independently,
   not by the tool's count (the corpus repository has `tools/aep/inspect-embedded.py`, which scans the
   raw bytes, base64 and hex).

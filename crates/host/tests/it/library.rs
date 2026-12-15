@@ -3,16 +3,16 @@
 
 use std::path::{Path, PathBuf};
 
-use effectcraft_engine::Session;
-use effectcraft_engine::project::{GroupKind, LayerId, Node};
-use effectcraft_engine::segment::sha256;
+use effectwaraq_engine::Session;
+use effectwaraq_engine::project::{GroupKind, LayerId, Node};
+use effectwaraq_engine::segment::sha256;
 use serde_json::{Value, json};
 
 use super::plugins::wat_plugin;
 
 /// A fresh folder for one test: the plug-ins folder and the catalog's files.
 fn tmp(name: &str) -> PathBuf {
-    let d = std::env::temp_dir().join(format!("effectcraft-library-{name}-{}", std::process::id()));
+    let d = std::env::temp_dir().join(format!("effectwaraq-library-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&d);
     std::fs::create_dir_all(d.join("served")).unwrap();
     d
@@ -26,7 +26,7 @@ fn file_url(p: &Path) -> String {
 
 /// A host session that installs into `dir`.
 fn session(dir: &Path) -> Session {
-    let mut s = effectcraft_host::session();
+    let mut s = effectwaraq_host::session();
     s.plugins_dir = Some(dir.join("Plug-ins"));
     s
 }

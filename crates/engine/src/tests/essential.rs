@@ -1,9 +1,9 @@
 //! Essential Graphics: authoring controls, master properties (per-instance overrides, Push to
 //! Comp, Revert), `.ectemplate` export/import, and Responsive Design — Time.
 
-use effectcraft_project::essential;
-use effectcraft_project::{ItemId, LayerId};
-use effectcraft_time::Tick;
+use effectwaraq_project::essential;
+use effectwaraq_project::{ItemId, LayerId};
+use effectwaraq_time::Tick;
 use serde_json::{Value, json};
 
 use super::out_dir;
@@ -79,7 +79,7 @@ fn controls_are_listed_typed_and_editable() {
     assert_eq!(c["type"], "dropdown");
     let comp = s.project.comp(card).unwrap();
     let menu = comp.layer(LayerId(solid)).unwrap().props.prop("effects/#2/menu").unwrap();
-    assert!(matches!(&menu.ui, effectcraft_project::ParamUi::Popup { options } if options.len() == 4 && options[3] == "Huge"));
+    assert!(matches!(&menu.ui, effectwaraq_project::ParamUi::Popup { options } if options.len() == 4 && options[3] == "Huge"));
 }
 
 #[test]
@@ -200,7 +200,7 @@ fn mirrored_and_linked_properties() {
     s.execute("essential.pushToComp", json!({"layer": a, "control": mirror})).unwrap();
     assert_eq!((opa(&s, solid), opa(&s, bg2)), (35.0, 35.0));
     // Saved and loaded with the project.
-    let back = effectcraft_project::Project::from_json(&s.project.to_json()).unwrap();
+    let back = effectwaraq_project::Project::from_json(&s.project.to_json()).unwrap();
     assert_eq!(back.comp(card).unwrap().essential, s.project.comp(card).unwrap().essential);
     // Unlink; removing the master removes its mirrors.
     s.execute("essential.unlinkProperty", json!({"comp": card.0, "control": opacity, "layer": bg2, "path": "transform/opacity"})).unwrap();
@@ -220,12 +220,12 @@ fn template_export_import_round_trip_with_overrides() {
     let r = s.execute("essential.exportTemplate", json!({"comp": card.0, "path": path})).unwrap();
     assert_eq!(r["name"], "Lower Card");
     let info = s.execute("essential.templateInfo", json!({"path": path})).unwrap();
-    assert_eq!(info["format"], "effectcraft-template");
+    assert_eq!(info["format"], "effectwaraq-template");
     assert_eq!(info["width"], 64);
     let kinds: Vec<&str> = info["controls"].as_array().unwrap().iter().map(|c| c["kind"].as_str().unwrap()).collect();
     assert_eq!(kinds, ["property", "property", "group", "property", "comment"]);
     assert_eq!(info["controls"][3]["group"], ids["group"]);
-    let entries = effectcraft_lottie::zip::read_stored(&std::fs::read(&path).unwrap());
+    let entries = effectwaraq_lottie::zip::read_stored(&std::fs::read(&path).unwrap());
     let names: Vec<&str> = entries.iter().map(|(n, _)| n.as_str()).collect();
     assert!(names.contains(&"manifest.json") && names.contains(&"project.ecproj") && names.contains(&"poster.png"), "{names:?}");
 
@@ -253,7 +253,7 @@ fn template_export_import_round_trip_with_overrides() {
     t.execute("essential.set", json!({"layer": inst, "control": color_ctl, "value": "#ffff00"})).unwrap();
     let px = center(&t, show);
     assert!(px[0] > 0.99 && px[1] > 0.99 && px[2] < 0.01, "yellow: {px:?}");
-    let saved = effectcraft_project::Project::from_json(&t.project.to_json()).unwrap();
+    let saved = effectwaraq_project::Project::from_json(&t.project.to_json()).unwrap();
     let mut u = Session::default();
     u.replace_project(saved, None);
     u.open_comp(show);
@@ -276,7 +276,7 @@ fn template_import_writes_media_only_into_its_media_folder() {
     let (mut s, card, _solid, _ids) = card();
     let src = dir.join("Src.ectemplate");
     s.execute("essential.exportTemplate", json!({"comp": card.0, "path": src.to_string_lossy()})).unwrap();
-    let mut entries = effectcraft_lottie::zip::read_stored(&std::fs::read(&src).unwrap());
+    let mut entries = effectwaraq_lottie::zip::read_stored(&std::fs::read(&src).unwrap());
     std::fs::remove_file(&src).unwrap();
     let abs = root.join("abs").join("x").to_string_lossy().replace('\\', "/");
     for name in [
@@ -297,7 +297,7 @@ fn template_import_writes_media_only_into_its_media_folder() {
         entries.push((name.to_string(), b"data".to_vec()));
     }
     let path = dir.join("T.ectemplate");
-    std::fs::write(&path, effectcraft_lottie::zip::store(&entries)).unwrap();
+    std::fs::write(&path, effectwaraq_lottie::zip::store(&entries)).unwrap();
     s.execute("essential.importTemplate", json!({"path": path.to_string_lossy()})).unwrap();
 
     let media = dir.join("T Media");
@@ -323,15 +323,15 @@ fn media_replacement_swaps_footage_per_instance() {
     // Two "footage" items rendered by a fake source: item → solid colour.
     struct Colors;
     impl crate::render::FootageSource for Colors {
-        fn frame(&self, _: ItemId, f: &effectcraft_project::Footage, _: Tick) -> Option<Arc<effectcraft_raster::Image>> {
+        fn frame(&self, _: ItemId, f: &effectwaraq_project::Footage, _: Tick) -> Option<Arc<effectwaraq_raster::Image>> {
             let c = if f.path.contains("red") { [1.0, 0.0, 0.0, 1.0] } else { [0.0, 0.0, 1.0, 1.0] };
-            Some(Arc::new(effectcraft_raster::Image::filled(16, 16, c)))
+            Some(Arc::new(effectwaraq_raster::Image::filled(16, 16, c)))
         }
     }
     let mut s = Session { footage: Arc::new(Colors), ..Default::default() };
-    let foot = |p: &str| effectcraft_project::Footage {
+    let foot = |p: &str| effectwaraq_project::Footage {
         path: p.into(),
-        kind: effectcraft_project::FootageKind::Still,
+        kind: effectwaraq_project::FootageKind::Still,
         width: 16,
         height: 16,
         has_video: true,
@@ -339,8 +339,8 @@ fn media_replacement_swaps_footage_per_instance() {
     };
     let (red, blue) = s
         .edit("x", None, |proj, _| {
-            let r = proj.add_item("red.png", Default::default(), None, effectcraft_project::ItemKind::Footage(foot("red.png")));
-            let b = proj.add_item("blue.png", Default::default(), None, effectcraft_project::ItemKind::Footage(foot("blue.png")));
+            let r = proj.add_item("red.png", Default::default(), None, effectwaraq_project::ItemKind::Footage(foot("red.png")));
+            let b = proj.add_item("blue.png", Default::default(), None, effectwaraq_project::ItemKind::Footage(foot("blue.png")));
             Ok((r, b))
         })
         .unwrap();
@@ -395,16 +395,16 @@ fn cleaning_the_project_keeps_replacement_media() {
 #[test]
 fn collapsed_precomp_applies_property_overrides_without_clipping() {
     struct AddY;
-    impl effectcraft_render::ExprHost for AddY {
+    impl effectwaraq_render::ExprHost for AddY {
         fn eval(
             &self,
-            _: &effectcraft_render::EvalCtx,
-            _: &effectcraft_project::Layer,
-            _: &effectcraft_project::Property,
-            value: &effectcraft_keyframe::Value,
-        ) -> Result<effectcraft_keyframe::Value, String> {
+            _: &effectwaraq_render::EvalCtx,
+            _: &effectwaraq_project::Layer,
+            _: &effectwaraq_project::Property,
+            value: &effectwaraq_keyframe::Value,
+        ) -> Result<effectwaraq_keyframe::Value, String> {
             Ok(match value {
-                effectcraft_keyframe::Value::Vec3([x, y, z]) => effectcraft_keyframe::Value::Vec3([*x, y + 100.0, *z]),
+                effectwaraq_keyframe::Value::Vec3([x, y, z]) => effectwaraq_keyframe::Value::Vec3([*x, y + 100.0, *z]),
                 _ => value.clone(),
             })
         }
@@ -472,15 +472,15 @@ fn collapsed_instances_keep_distinct_property_overrides_in_the_cache() {
 fn collapsed_precomp_applies_media_replacement_without_clipping() {
     struct Colors;
     impl crate::render::FootageSource for Colors {
-        fn frame(&self, _: ItemId, f: &effectcraft_project::Footage, _: Tick) -> Option<std::sync::Arc<effectcraft_raster::Image>> {
+        fn frame(&self, _: ItemId, f: &effectwaraq_project::Footage, _: Tick) -> Option<std::sync::Arc<effectwaraq_raster::Image>> {
             let c = if f.path.contains("blue") { [0.0, 0.0, 1.0, 1.0] } else { [1.0, 0.0, 0.0, 1.0] };
-            Some(std::sync::Arc::new(effectcraft_raster::Image::filled(100, 100, c)))
+            Some(std::sync::Arc::new(effectwaraq_raster::Image::filled(100, 100, c)))
         }
     }
     let mut s = Session { footage: std::sync::Arc::new(Colors), ..Default::default() };
-    let footage = |path: &str| effectcraft_project::Footage {
+    let footage = |path: &str| effectwaraq_project::Footage {
         path: path.into(),
-        kind: effectcraft_project::FootageKind::Still,
+        kind: effectwaraq_project::FootageKind::Still,
         width: 100,
         height: 100,
         has_video: true,
@@ -488,8 +488,8 @@ fn collapsed_precomp_applies_media_replacement_without_clipping() {
     };
     let (red, blue) = s
         .edit("test", None, |proj, _| {
-            let red = proj.add_item("red.png", Default::default(), None, effectcraft_project::ItemKind::Footage(footage("red.png")));
-            let blue = proj.add_item("blue.png", Default::default(), None, effectcraft_project::ItemKind::Footage(footage("blue.png")));
+            let red = proj.add_item("red.png", Default::default(), None, effectwaraq_project::ItemKind::Footage(footage("red.png")));
+            let blue = proj.add_item("blue.png", Default::default(), None, effectwaraq_project::ItemKind::Footage(footage("blue.png")));
             Ok((red, blue))
         })
         .unwrap();

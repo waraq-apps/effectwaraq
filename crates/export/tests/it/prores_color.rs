@@ -1,18 +1,18 @@
 //! ProRes `colr` atom (#2801): it describes the frames the render path made, read back with
-//! FilmCraft's demuxer and, when installed, ffprobe as an external oracle. A PQ or HLG render
+//! FilmWaraq's demuxer and, when installed, ffprobe as an external oracle. A PQ or HLG render
 //! read back into a managed project has the colours it was rendered from (#2849).
 
 use std::path::Path;
 use std::process::Command;
 
-use craft_media::isobmff::{ColorInfo, TrackKind};
-use effectcraft_color::Label;
-use effectcraft_export::render_queue::{Channels, OutputFormat, OutputModule, RenderSettings, TimeSpan, sequence_path};
-use effectcraft_export::{Job, export};
-use effectcraft_media::MediaPool;
-use effectcraft_project::{ColorSpace, Comp, ItemKind, LayerSource, Project, Solid, build};
-use effectcraft_render::{FootageSource, NoFootage};
-use effectcraft_time::{FrameRate, Tick};
+use waraq_media::isobmff::{ColorInfo, TrackKind};
+use effectwaraq_color::Label;
+use effectwaraq_export::render_queue::{Channels, OutputFormat, OutputModule, RenderSettings, TimeSpan, sequence_path};
+use effectwaraq_export::{Job, export};
+use effectwaraq_media::MediaPool;
+use effectwaraq_project::{ColorSpace, Comp, ItemKind, LayerSource, Project, Solid, build};
+use effectwaraq_render::{FootageSource, NoFootage};
+use effectwaraq_time::{FrameRate, Tick};
 
 struct Row {
     name: &'static str,
@@ -72,7 +72,7 @@ fn render(row: &Row, path: &Path) {
     run(&p, comp, &NoFootage, &output, path);
 }
 
-fn run(p: &Project, comp: effectcraft_project::ItemId, footage: &dyn FootageSource, output: &OutputModule, path: &Path) {
+fn run(p: &Project, comp: effectwaraq_project::ItemId, footage: &dyn FootageSource, output: &OutputModule, path: &Path) {
     let settings = RenderSettings { time_span: TimeSpan::LengthOfComp, ..Default::default() };
     let out = path.to_string_lossy().to_string();
     let job = Job {
@@ -115,7 +115,7 @@ fn prores_colr_describes_the_frames() {
         render(row, &path);
 
         let bytes = std::fs::read(&path).expect("read movie");
-        let mov = craft_media::isobmff::open(bytes.as_slice()).expect("demux");
+        let mov = waraq_media::isobmff::open(bytes.as_slice()).expect("demux");
         let track = mov.tracks.iter().find(|t| t.kind == TrackKind::Video).expect("video track");
         let [primaries, transfer, matrix] = row.codes;
         let colr = track.entries[0].video.as_ref().and_then(|v| v.color.clone());
@@ -140,7 +140,7 @@ fn hdr_renders_reimport_with_their_colours() {
         let movie = dir.join(format!("{name}.mov"));
         render(row, &movie);
 
-        let footage = effectcraft_media::probe(&movie).expect("probe");
+        let footage = effectwaraq_media::probe(&movie).expect("probe");
         let profile = footage.color_profile;
         let mut p = Project::default();
         p.settings.working_space = SRGB;

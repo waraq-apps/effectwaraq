@@ -2,8 +2,8 @@
 //! (#3271): the parts, every channel by its plane name, the Cryptomatte manifests and the
 //! channels its picture is made of.
 //!
-//! The headers and offset tables are read and checked by `craft-exr`
-//! ([`craft_exr::seek::Index`]), which also knows where each chunk lies; this index adds the
+//! The headers and offset tables are read and checked by `waraq-exr`
+//! ([`waraq_exr::seek::Index`]), which also knows where each chunk lies; this index adds the
 //! app's view of the file: the plane names and aliases, the manifests, the picture's channels and
 //! the file's identity. An index is a few kilobytes and is kept per file ([`get`]): the channel
 //! popups, `layer.channels`, the Cryptomatte layer lists, import and the planning of a read use
@@ -20,12 +20,12 @@ use std::collections::{HashMap, VecDeque};
 use std::io::SeekFrom;
 use std::sync::{Arc, Mutex, PoisonError};
 
-use craft_exr::channels::ColorLayout;
-use craft_exr::decode::{Limits, PartInfo, Window};
-use craft_exr::seek;
-use effectcraft_raster::AuxChannels;
-use effectcraft_raster::channels3d::BACKGROUND_DEPTH;
-use effectcraft_render::reads::FileStamp;
+use waraq_exr::channels::ColorLayout;
+use waraq_exr::decode::{Limits, PartInfo, Window};
+use waraq_exr::seek;
+use effectwaraq_raster::AuxChannels;
+use effectwaraq_raster::channels3d::BACKGROUND_DEPTH;
+use effectwaraq_render::reads::FileStamp;
 
 use crate::exr_channels::{MAX_DISPLAY_PIXELS, channel_name, is_depth, parse_manifest, part_name};
 use crate::exr_read::{ExrSource, Opened, ReadSeek};
@@ -74,14 +74,14 @@ impl MainPicture {
 
 /// What an OpenEXR file holds ([`get`]).
 pub(crate) struct ExrIndex {
-    /// The headers and chunk tables, as `craft-exr` reads them.
+    /// The headers and chunk tables, as `waraq-exr` reads them.
     pub(crate) file: seek::Index,
     /// The file's identity when indexed: a read of another identity indexes it again.
     pub(crate) stamp: FileStamp,
     /// The first part's display window: every plane covers it.
     pub(crate) display: Window,
     pub(crate) channels: Vec<IndexChannel>,
-    /// The file's main picture ([`craft_exr::channels::main_picture`]), as After Effects shows
+    /// The file's main picture ([`waraq_exr::channels::main_picture`]), as After Effects shows
     /// it: `None` for a file of named layers only (it shows black; effects reach its layers by
     /// name).
     pub(crate) picture: Option<MainPicture>,
@@ -118,7 +118,7 @@ impl ExrIndex {
         self.channels.iter().enumerate().filter(|(_, c)| names.contains(c.name.as_str())).map(|(i, _)| i).collect()
     }
 
-    /// About the bytes it holds: `craft-exr`'s index (its chunks and header facts), the channels
+    /// About the bytes it holds: `waraq-exr`'s index (its chunks and header facts), the channels
     /// and the manifests.
     pub(crate) fn bytes(&self) -> usize {
         let names: usize = self.channels.iter().map(|c| c.name.len() * 2 + 64).sum();
@@ -145,13 +145,13 @@ pub(crate) const HTJ2K: &str = "OpenEXR HTJ2K compression isn't supported yet: r
 /// windows may reach past it).
 const MAX_DATA_PIXELS: usize = 4 * MAX_DISPLAY_PIXELS;
 
-/// What `craft-exr` may index: data windows of at most [`MAX_DATA_PIXELS`], of any width or
+/// What `waraq-exr` may index: data windows of at most [`MAX_DATA_PIXELS`], of any width or
 /// height (the display window is checked against [`MAX_DISPLAY_PIXELS`] in [`build`]), and
-/// blocks of at most `craft-exr`'s default ratio of bytes per byte of their chunk (four times
+/// blocks of at most `waraq-exr`'s default ratio of bytes per byte of their chunk (four times
 /// that for DWA, plus 1 MiB): a hostile header declaring a block of gigabytes over a chunk of a
 /// few bytes is refused, by every read and by [`safe_to_decode`]. A read's planes are bounded by
 /// its own cap ([`crate::exr_read::MAX_DECODE_BYTES`], or more with more memory:
-/// [`effectcraft_render::memory::decode_limit`]).
+/// [`effectwaraq_render::memory::decode_limit`]).
 fn limits() -> Limits {
     let mut limits = Limits::none();
     limits.max_pixels = MAX_DATA_PIXELS as u64;
@@ -159,7 +159,7 @@ fn limits() -> Limits {
     limits
 }
 
-/// The headers and offset tables of the OpenEXR file in `src`, read and checked by `craft-exr`.
+/// The headers and offset tables of the OpenEXR file in `src`, read and checked by `waraq-exr`.
 fn index_file(src: &mut dyn ReadSeek) -> Result<seek::Index, seek::Error> {
     src.seek(SeekFrom::Start(0)).map_err(|e| seek::Error::Io(e.to_string()))?;
     // (an index is shared by every request for the file: building one is never called off)
@@ -256,11 +256,11 @@ fn manifests(parts: &[PartInfo]) -> Vec<(String, Vec<(String, u32)>)> {
 }
 
 /// The file's main picture by the OpenEXR convention, as After Effects shows it
-/// ([`craft_exr::channels::main_picture`]: the unprefixed `R`, `G`, `B` (`A`) of the first part
+/// ([`waraq_exr::channels::main_picture`]: the unprefixed `R`, `G`, `B` (`A`) of the first part
 /// that has them, else the first unprefixed `Y` (`A`)), as channel ids. The parts' channels are
 /// matched as stored (a part's own `R`, not the `part.R` plane name).
 fn main_picture(parts: &[PartInfo], display: Window, channels: &[IndexChannel]) -> Option<MainPicture> {
-    let (part, layout, picked) = craft_exr::channels::main_picture(parts.iter().map(|p| p.channels.iter().map(|c| c.name.as_str())))?;
+    let (part, layout, picked) = waraq_exr::channels::main_picture(parts.iter().map(|p| p.channels.iter().map(|c| c.name.as_str())))?;
     let ids = picked.iter().map(|ci| channels.iter().position(|c| c.part == part && c.channel == *ci)).collect::<Option<Vec<usize>>>()?;
     let filled = ids.iter().any(|id| channels.get(*id).is_some_and(|c| c.fill != 0.0));
     let inside = match filled {

@@ -1,6 +1,6 @@
 [package]
-name = "effectcraft-ui-egui"
-description = "The EffectCraft egui frontend (swappable): docking panels, composition viewer, timeline, effect controls, control channel"
+name = "effectwaraq-ui-egui"
+description = "The EffectWaraq egui frontend (swappable): docking panels, composition viewer, timeline, effect controls, control channel"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -10,22 +10,22 @@ rust-version.workspace = true
 workspace = true
 
 [dependencies]
-craft-mime = { workspace = true }
-craft-ui = { workspace = true }
-craft-behavior = { workspace = true }
-craft-host = { workspace = true }
-craft-keymap = { workspace = true, features = ["egui"] }
-craft-theme = { workspace = true }
-craft-window = { workspace = true }
-effectcraft-time = { workspace = true }
-effectcraft-color = { workspace = true }
-effectcraft-keyframe = { workspace = true }
-effectcraft-project = { workspace = true }
-effectcraft-path = { workspace = true }
-effectcraft-text = { workspace = true }
-effectcraft-render = { workspace = true }
-effectcraft-engine = { workspace = true }
-effectcraft-gpu = { workspace = true }
+waraq-mime = { workspace = true }
+waraq-ui = { workspace = true }
+waraq-behavior = { workspace = true }
+waraq-host = { workspace = true }
+waraq-keymap = { workspace = true, features = ["egui"] }
+waraq-theme = { workspace = true }
+waraq-window = { workspace = true }
+effectwaraq-time = { workspace = true }
+effectwaraq-color = { workspace = true }
+effectwaraq-keyframe = { workspace = true }
+effectwaraq-project = { workspace = true }
+effectwaraq-path = { workspace = true }
+effectwaraq-text = { workspace = true }
+effectwaraq-render = { workspace = true }
+effectwaraq-engine = { workspace = true }
+effectwaraq-gpu = { workspace = true }
 egui = { workspace = true }
 egui_extras = { workspace = true }
 eframe = { workspace = true, features = ["default_fonts", "wgpu", "accesskit", "clipboard"] }
@@ -43,15 +43,15 @@ bytemuck = { workspace = true }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 # Floating panels open in OS windows of their own on desktop; the web keeps them in the page.
-craft-ui = { workspace = true }
-craft-update = { workspace = true }
+waraq-ui = { workspace = true }
+waraq-update = { workspace = true }
 # Waits for the display pass's error scopes (immediately ready on native wgpu).
 pollster = { workspace = true }
 sys-locale = { workspace = true }
-# Agents in the open window: the ArtCraft Launcher's switch, the link host (control server, token,
+# Agents in the open window: the Waraq Hub's switch, the link host (control server, token,
 # connection file) and the Agents page of Settings.
-craft-automation = { workspace = true, features = ["agents", "ui"] }
-craft-control = { workspace = true, features = ["agents"] }
+waraq-automation = { workspace = true, features = ["agents", "ui"] }
+waraq-control = { workspace = true, features = ["agents"] }
 
 [features]
 # Tests only, never enable in a product: Settings ▸ General ▸ Language ▸ Match System resolves to
@@ -63,15 +63,15 @@ test-support = []
 
 [dev-dependencies]
 # This crate's own integration tests build it with `test-support` (see `[features]`).
-effectcraft-ui-egui = { workspace = true, features = ["test-support"] }
+effectwaraq-ui-egui = { workspace = true, features = ["test-support"] }
 # Fonts for kittest: the workspace `egui` features are what test roots resolve, but stating them
 # here documents the requirement (kittest's own dev-dependencies do not propagate to consumers).
 egui = { workspace = true, features = ["default_fonts", "monochrome_emoji_fonts"] }
 egui_kittest = { workspace = true, features = ["eframe", "wgpu"] }
 pollster = "1"
-effectcraft-segment = { workspace = true }
-effectcraft-host = { workspace = true }
-effectcraft-media = { workspace = true }
+effectwaraq-segment = { workspace = true }
+effectwaraq-host = { workspace = true }
+effectwaraq-media = { workspace = true }
 exr = { workspace = true }
 tempfile = { workspace = true }
 

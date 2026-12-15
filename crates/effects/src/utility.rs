@@ -4,9 +4,9 @@
 use std::sync::Arc;
 
 use crate::file_cache::{self, Registered};
-use effectcraft_color::luminance;
-use effectcraft_keyframe::Value;
-use effectcraft_project::ParamUi;
+use effectwaraq_color::luminance;
+use effectwaraq_keyframe::Value;
+use effectwaraq_project::ParamUi;
 use rayon::prelude::*;
 
 use crate::util::{premul, unpremul};
@@ -129,7 +129,7 @@ impl Cineon {
             lin
         } else {
             // Version 1 keeps its earlier arithmetic, so saved instances render the same bits.
-            effectcraft_project::cineon_log_to_lin(v, self.black, self.white, 1.7, self.gamma, self.rolloff)
+            effectwaraq_project::cineon_log_to_lin(v, self.black, self.white, 1.7, self.gamma, self.rolloff)
         };
         self.ib + (self.iw - self.ib) * lin
     }
@@ -867,14 +867,14 @@ mod tests {
             }
             let vals = [("conversionType", Value::Enum(1)), ("gamma", num(gamma)), ("highlightRolloff", num(rolloff))];
             let out = run("ec.utility.cineon", &vals, img);
-            let settings = effectcraft_project::CineonSettings { log_conversion: true, gamma: gamma as f32, rolloff: rolloff as f32, ..Default::default() };
+            let settings = effectwaraq_project::CineonSettings { log_conversion: true, gamma: gamma as f32, rolloff: rolloff as f32, ..Default::default() };
             for (x, code) in codes.iter().enumerate() {
                 let footage = settings.convert(code / 1023.0);
                 let effect = out.img.data[x][0];
                 assert!((footage - effect).abs() < 1e-6, "gamma {gamma}, rolloff {rolloff}, code {code}: {footage} vs {effect}");
             }
         }
-        let linear = effectcraft_project::CineonSettings { gamma: 1.0, rolloff: 0.0, ..Default::default() };
+        let linear = effectwaraq_project::CineonSettings { gamma: 1.0, rolloff: 0.0, ..Default::default() };
         assert!((linear.convert(400.0 / 1023.0) - 0.10251).abs() < 1e-4);
     }
 

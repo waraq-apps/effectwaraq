@@ -1,4 +1,4 @@
-use effectcraft_raster::Image;
+use effectwaraq_raster::Image;
 
 pub(crate) const W: u32 = 64;
 pub(crate) const H: u32 = 48;

@@ -1,11 +1,11 @@
-//! EffectCraft composition → Lottie document.
+//! EffectWaraq composition → Lottie document.
 
 use std::collections::BTreeSet;
 
-use craft_lottie::model::{Asset, Effect, Font, Fonts, Layer as LottieLayer, LayerContent, Marker, Mask, PrecompLayer, SolidLayer, Transform};
-use craft_lottie::{Animated, Animation, Json};
-use effectcraft_keyframe::Value;
-use effectcraft_project::{Comp, FootageKind, GroupKind, ItemId, ItemKind, Layer, LayerSource, MaskMode, MatteKind, Project, PropGroup};
+use waraq_lottie::model::{Asset, Effect, Font, Fonts, Layer as LottieLayer, LayerContent, Marker, Mask, PrecompLayer, SolidLayer, Transform};
+use waraq_lottie::{Animated, Animation, Json};
+use effectwaraq_keyframe::Value;
+use effectwaraq_project::{Comp, FootageKind, GroupKind, ItemId, ItemKind, Layer, LayerSource, MaskMode, MatteKind, Project, PropGroup};
 use serde_json::json;
 
 use crate::anim::{self, Ex, export_prop};
@@ -35,7 +35,7 @@ impl ExportResult {
 }
 
 /// One supported effect: Lottie effect type and its parameter list in Lottie order:
-/// (EffectCraft param id or "" for a Lottie-only param, Lottie value type, scale to Lottie,
+/// (EffectWaraq param id or "" for a Lottie-only param, Lottie value type, scale to Lottie,
 /// constant value for Lottie-only params).
 pub(crate) struct FxMap {
     pub id: &'static str,
@@ -145,11 +145,11 @@ struct Doc<'a> {
 
 /// The image type `bytes` hold, by their signature; `None` for anything else.
 pub(crate) fn image_mime(bytes: &[u8]) -> Option<&'static str> {
-    craft_lottie::image_mime(bytes)
+    waraq_lottie::image_mime(bytes)
 }
 
 impl Doc<'_> {
-    fn frame(&self, t: effectcraft_time::Tick) -> f64 {
+    fn frame(&self, t: effectwaraq_time::Tick) -> f64 {
         self.ex.tb.frame(t)
     }
 
@@ -288,7 +288,7 @@ impl Doc<'_> {
             width: Some(f64::from(f.width)),
             height: Some(f64::from(f.height)),
             dir: Some(String::new()),
-            path: Some(craft_lottie::base64::to_data_uri(mime, &bytes)),
+            path: Some(waraq_lottie::base64::to_data_uri(mime, &bytes)),
             embedded: Some(1),
             ..Default::default()
         });
@@ -356,7 +356,7 @@ impl Doc<'_> {
                 match sol {
                     Some(s) if !l.switches.adjustment => {
                         o.content = LayerContent::Solid(SolidLayer {
-                            color: Some(craft_lottie::to_hex(s.color)),
+                            color: Some(waraq_lottie::to_hex(s.color)),
                             width: Some(f64::from(s.width)),
                             height: Some(f64::from(s.height)),
                         });
@@ -410,7 +410,7 @@ impl Doc<'_> {
             self.ex.warn(format!("{name}: reversed time stretch is not supported by most Lottie players"));
         }
         o.transform = Some(self.transform(l));
-        o.auto_orient = Some(i64::from(l.auto_orient == effectcraft_project::AutoOrient::AlongPath));
+        o.auto_orient = Some(i64::from(l.auto_orient == effectwaraq_project::AutoOrient::AlongPath));
         o.in_point = Some(self.frame(l.in_point));
         o.out_point = Some(self.frame(l.out_point));
         o.start_time = Some(self.frame(l.start_time));
@@ -451,7 +451,7 @@ impl Doc<'_> {
         if !l.markers.is_empty() {
             self.ex.warn(format!("{name}: layer markers are not part of Lottie (composition markers are exported)"));
         }
-        if l.props.sub(effectcraft_project::styles::GROUP).is_some_and(|g| g.groups().any(|s| s.enabled && s.match_id != effectcraft_project::styles::BLENDING))
+        if l.props.sub(effectwaraq_project::styles::GROUP).is_some_and(|g| g.groups().any(|s| s.enabled && s.match_id != effectwaraq_project::styles::BLENDING))
         {
             self.ex.warn(format!("{name}: layer styles are not exported"));
         }

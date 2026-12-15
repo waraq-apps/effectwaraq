@@ -1,6 +1,6 @@
 [package]
-name = "effectcraft-plugin"
-description = "EffectCraft effect plug-ins: loads sandboxed WebAssembly effect modules (WebAssembly ABI v1 and v2) into the effect registry"
+name = "effectwaraq-plugin"
+description = "EffectWaraq effect plug-ins: loads sandboxed WebAssembly effect modules (WebAssembly ABI v1 and v2) into the effect registry"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -15,10 +15,10 @@ workspace = true
 wasm = ["dep:wasmi"]
 
 [dependencies]
-effectcraft-effects = { workspace = true }
+effectwaraq-effects = { workspace = true }
 serde_json = { workspace = true }
 wasmi = { workspace = true, optional = true }
 
 [dev-dependencies]
-effectcraft-keyframe = { workspace = true }
-effectcraft-project = { workspace = true }
+effectwaraq-keyframe = { workspace = true }
+effectwaraq-project = { workspace = true }

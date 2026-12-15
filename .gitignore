@@ -14,5 +14,5 @@ __pycache__/
 # clean tree, so these must never show up as untracked files.
 /.nightly-tools
 /.nightly-input
-/craft-i18n
-/craft-fonts
+/waraq-i18n
+/waraq-fonts

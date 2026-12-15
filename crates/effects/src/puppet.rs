@@ -28,10 +28,10 @@ pub mod mesh;
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
-use effectcraft_keyframe::Value;
-use effectcraft_project::build::Ids;
-use effectcraft_project::{GroupKind, ParamUi, PropGroup};
-use effectcraft_raster::Image;
+use effectwaraq_keyframe::Value;
+use effectwaraq_project::build::Ids;
+use effectwaraq_project::{GroupKind, ParamUi, PropGroup};
+use effectwaraq_raster::Image;
 use rayon::prelude::*;
 
 use crate::util::{fnv, hidden};

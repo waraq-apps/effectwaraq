@@ -2,19 +2,19 @@
 
 use std::sync::Arc;
 
-use craft_behavior::dock::Action;
-use effectcraft_engine::Session;
-use effectcraft_engine::config::{ConfigStore, DirConfig, MemoryConfig};
-use effectcraft_ui_egui::EffectcraftApp;
-use effectcraft_ui_egui::dock::{self, Node, PanelKind, SplitSize};
-use effectcraft_ui_egui::state::Tool;
+use waraq_behavior::dock::Action;
+use effectwaraq_engine::Session;
+use effectwaraq_engine::config::{ConfigStore, DirConfig, MemoryConfig};
+use effectwaraq_ui_egui::EffectwaraqApp;
+use effectwaraq_ui_egui::dock::{self, Node, PanelKind, SplitSize};
+use effectwaraq_ui_egui::state::Tool;
 use egui::{Event, Id, Key, Modifiers, vec2};
 use egui_kittest::Harness;
 use serde_json::json;
 
 /// Whether key focus is on the dock tab whose name starts with `name` (a tab names what its panel
 /// shows: "Effect Controls Selected"), as the accessibility tree reports it.
-fn tab_focused(h: &Harness<'_, EffectcraftApp>, name: &str) -> bool {
+fn tab_focused(h: &Harness<'_, EffectwaraqApp>, name: &str) -> bool {
     use egui_kittest::kittest::NodeT;
     h.root().children_recursive().any(|n| {
         n.is_focused() && n.accesskit_node().role() == egui::accesskit::Role::Tab && n.accesskit_node().label().is_some_and(|label| label.starts_with(name))
@@ -24,14 +24,14 @@ fn tab_focused(h: &Harness<'_, EffectcraftApp>, name: &str) -> bool {
 #[test]
 fn named_and_current_workspaces_survive_frontend_restart() {
     let store = Arc::new(MemoryConfig::default());
-    let mut app = EffectcraftApp::new(Session { config: Some(store.clone()), ..Default::default() });
+    let mut app = EffectwaraqApp::new(Session { config: Some(store.clone()), ..Default::default() });
     app.ui.dock = dock::docked(dock::hsplit(
         SplitSize::FixedFirst(345.0),
         dock::tabs(&[PanelKind::Project], 0),
         dock::tabs(&[PanelKind::Composition, PanelKind::Layer], 1),
     ));
     let ctx = egui::Context::default();
-    effectcraft_ui_egui::menus::invoke(&mut app, &ctx, "window.saveWorkspaceAs", json!({"name": "Restart layout"})).unwrap();
+    effectwaraq_ui_egui::menus::invoke(&mut app, &ctx, "window.saveWorkspaceAs", json!({"name": "Restart layout"})).unwrap();
     let saved = app.ui.dock.clone();
     assert!(matches!(app.ui.dock.layout().root, Some(Node::Split { .. })));
     app.apply_dock(Action::resize_split(vec![], SplitSize::FixedFirst(390.0))).unwrap();
@@ -39,7 +39,7 @@ fn named_and_current_workspaces_survive_frontend_restart() {
     let current = app.ui.dock.clone();
     eframe::App::on_exit(&mut app);
     assert!(store.read("workspaces.json").is_some(), "workspace data must reach the configured store");
-    let mut restarted = EffectcraftApp::new(Session { config: Some(store), ..Default::default() });
+    let mut restarted = EffectwaraqApp::new(Session { config: Some(store), ..Default::default() });
     assert_eq!(restarted.ui.workspace, "Restart layout");
     assert_eq!(restarted.ui.dock, current, "restore current unsaved divider changes independently of the named snapshot");
     assert_eq!(restarted.ui.saved_workspaces.get("Restart layout"), Some(&saved));
@@ -49,7 +49,7 @@ fn named_and_current_workspaces_survive_frontend_restart() {
     assert_eq!(restarted.ui.dock, saved, "the named snapshot is separately available after restart");
 }
 
-fn key(h: &mut Harness<'_, EffectcraftApp>, key: Key, modifiers: Modifiers) {
+fn key(h: &mut Harness<'_, EffectwaraqApp>, key: Key, modifiers: Modifiers) {
     h.event(Event::Key { key, physical_key: None, pressed: true, repeat: false, modifiers });
     h.step();
     h.event(Event::Key { key, physical_key: None, pressed: false, repeat: false, modifiers });
@@ -60,7 +60,7 @@ fn key(h: &mut Harness<'_, EffectcraftApp>, key: Key, modifiers: Modifiers) {
 fn scratch_dir(label: &str) -> std::path::PathBuf {
     static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
     let id = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-    let path = std::env::temp_dir().join(format!("effectcraft-workspace-{label}-{}-{id}", std::process::id()));
+    let path = std::env::temp_dir().join(format!("effectwaraq-workspace-{label}-{}-{id}", std::process::id()));
     std::fs::create_dir(&path).unwrap();
     path
 }
@@ -88,19 +88,19 @@ fn unreadable_native_workspace_is_preserved_after_later_layout_changes() {
         let dir = scratch_dir("preserve");
         let path = dir.join("workspaces.json");
         std::fs::write(&path, &bytes).unwrap();
-        let mut app = EffectcraftApp::new(Session { config: Some(Arc::new(DirConfig::new(&dir))), ..Default::default() });
+        let mut app = EffectwaraqApp::new(Session { config: Some(Arc::new(DirConfig::new(&dir))), ..Default::default() });
         let ctx = egui::Context::default();
-        assert!(effectcraft_ui_egui::control::inspect(&app, &ctx)["workspaceStorageError"].is_string());
+        assert!(effectwaraq_ui_egui::control::inspect(&app, &ctx)["workspaceStorageError"].is_string());
         app.set_workspace("Minimal");
         app.ui.focused = PanelKind::Project;
-        let error = effectcraft_ui_egui::menus::invoke(&mut app, &ctx, "window.saveWorkspaceAs", json!({"name":"Must not overwrite"})).unwrap_err();
+        let error = effectwaraq_ui_egui::menus::invoke(&mut app, &ctx, "window.saveWorkspaceAs", json!({"name":"Must not overwrite"})).unwrap_err();
         assert!(error.contains("may be lost after a restart") && error.contains("workspaces.json"), "{error}");
         assert_eq!(app.ui.status, error, "the failure is in the status bar");
         assert_eq!(app.ui.workspace, "Must not overwrite", "the layout stays usable for this session");
         assert!(app.ui.saved_workspaces.contains_key("Must not overwrite"));
         eframe::App::on_exit(&mut app);
         assert_eq!(std::fs::read(&path).unwrap(), bytes);
-        assert!(effectcraft_ui_egui::control::inspect(&app, &ctx)["workspaceStorageError"].is_string());
+        assert!(effectwaraq_ui_egui::control::inspect(&app, &ctx)["workspaceStorageError"].is_string());
         std::fs::remove_dir_all(dir).unwrap();
     }
 }
@@ -108,19 +108,19 @@ fn unreadable_native_workspace_is_preserved_after_later_layout_changes() {
 #[test]
 fn legacy_named_workspaces_migrate_once_and_survive_actual_app_restart() {
     let store = Arc::new(MemoryConfig::default());
-    // An unversioned record from an earlier EffectCraft: its Minimal layout saved as "Legacy".
+    // An unversioned record from an earlier EffectWaraq: its Minimal layout saved as "Legacy".
     let legacy = r#"{"floating":{},"workspaces":{"Legacy":{"Split":{"a":{"Tabs":{"active":0,"panels":["Composition"]}},"b":{"Tabs":{"active":0,"panels":["Timeline"]}},"size":{"Ratio":0.6000000238418579},"vertical":true}}}}"#;
     store.write("workspaces.json", legacy).unwrap();
-    let saved = effectcraft_ui_egui::dock::Workspace::new(effectcraft_ui_egui::dock::workspace("Minimal"));
-    let mut app = EffectcraftApp::new(Session { config: Some(store.clone()), ..Default::default() });
+    let saved = effectwaraq_ui_egui::dock::Workspace::new(effectwaraq_ui_egui::dock::workspace("Minimal"));
+    let mut app = EffectwaraqApp::new(Session { config: Some(store.clone()), ..Default::default() });
     assert_eq!(app.ui.saved_workspaces.get("Legacy"), Some(&saved));
     app.set_workspace("Legacy");
     let ctx = egui::Context::default();
-    effectcraft_ui_egui::menus::invoke(&mut app, &ctx, "window.saveWorkspaceAs", json!({"name":"Migrated"})).unwrap();
+    effectwaraq_ui_egui::menus::invoke(&mut app, &ctx, "window.saveWorkspaceAs", json!({"name":"Migrated"})).unwrap();
     let text = store.read("workspaces.json").unwrap();
     assert_eq!(serde_json::from_str::<serde_json::Value>(&text).unwrap()["version"], 2);
     assert_eq!(store.read("workspaces.old.json").as_deref(), Some(legacy));
-    let restarted = EffectcraftApp::new(Session { config: Some(store), ..Default::default() });
+    let restarted = EffectwaraqApp::new(Session { config: Some(store), ..Default::default() });
     assert_eq!(restarted.ui.saved_workspaces.get("Legacy"), Some(&saved));
     assert_eq!(restarted.ui.saved_workspaces.get("Migrated"), Some(&saved));
     assert_eq!(restarted.ui.workspace, "Migrated");
@@ -132,14 +132,14 @@ fn tab_and_shift_tab_traverse_toolbar_and_space_activates_only_focused_tool() {
     session.execute("comp.new", json!({"width": 160, "height": 90, "duration": 1})).unwrap();
     session.execute("layer.newSolid", json!({"name": "Keep unchanged", "color": "#ff0000"})).unwrap();
     let project = session.project.clone();
-    let mut app = EffectcraftApp::new(session);
+    let mut app = EffectwaraqApp::new(session);
     app.ui.start_screen = false;
     app.ui.show_menu_bar = false;
     // Tab is the Mini-Flowchart while the Composition, Layer or Timeline panel is active (as in
     // After Effects, `ui_mini_flowchart.rs`); from no focus, keyboard traversal starts elsewhere.
     app.ui.focused = PanelKind::Project;
     let mut h =
-        Harness::builder().with_size(vec2(1400.0, 900.0)).with_context_setup(effectcraft_ui_egui::framework::install_headless).build_eframe(move |_| app);
+        Harness::builder().with_size(vec2(1400.0, 900.0)).with_context_setup(effectwaraq_ui_egui::framework::install_headless).build_eframe(move |_| app);
     h.run_steps(3);
     for _ in 0..8 {
         key(&mut h, Key::Tab, Modifiers::NONE);
@@ -166,7 +166,7 @@ fn tab_and_shift_tab_traverse_toolbar_and_space_activates_only_focused_tool() {
         }),
         "the custom-painted toolbar must visibly identify keyboard focus"
     );
-    let inspected = effectcraft_ui_egui::control::inspect(h.state(), &h.ctx);
+    let inspected = effectwaraq_ui_egui::control::inspect(h.state(), &h.ctx);
     assert_eq!(inspected["keyboardFocus"]["automationId"], "tools.Hand");
     assert_eq!(inspected["keyboardFocus"]["rect"], json!([response.rect.min.x, response.rect.min.y, response.rect.width(), response.rect.height()]));
 }
@@ -177,7 +177,7 @@ fn tab_traversal_activates_an_inactive_dock_tab_without_editing_the_project() {
     session.execute("comp.new", json!({"width": 160, "height": 90, "duration": 1})).unwrap();
     session.execute("layer.newSolid", json!({"name": "Keep unchanged", "color": "#ff0000"})).unwrap();
     let project = session.project.clone();
-    let mut app = EffectcraftApp::new(session);
+    let mut app = EffectwaraqApp::new(session);
     app.ui.start_screen = false;
     app.ui.show_menu_bar = false;
     // Tab is the Mini-Flowchart while the Composition, Layer or Timeline panel is active (as in
@@ -186,7 +186,7 @@ fn tab_traversal_activates_an_inactive_dock_tab_without_editing_the_project() {
     // Leave the inactive, layer-named tab visible instead of behind the overflow control.
     app.apply_dock(Action::resize_split(vec![false, false], SplitSize::FixedFirst(420.0))).unwrap();
     let mut h =
-        Harness::builder().with_size(vec2(1200.0, 760.0)).with_context_setup(effectcraft_ui_egui::framework::install_headless).build_eframe(move |_| app);
+        Harness::builder().with_size(vec2(1200.0, 760.0)).with_context_setup(effectwaraq_ui_egui::framework::install_headless).build_eframe(move |_| app);
     h.run_steps(3);
     assert!(h.state().auto.find("panel.tab.EffectControls").is_some(), "the inactive tab must be visible in this fixture");
     let before = h.state().ui.dock.clone();
@@ -206,12 +206,12 @@ fn tab_traversal_activates_an_inactive_dock_tab_without_editing_the_project() {
     assert_eq!(h.state().ui.dock, before, "traversal alone must not activate a tab");
     key(&mut h, Key::Space, Modifiers::NONE);
     let mut activated = before;
-    activated.apply(craft_behavior::dock::Action::activate(PanelKind::EffectControls), false, dock::permissions).unwrap();
+    activated.apply(waraq_behavior::dock::Action::activate(PanelKind::EffectControls), false, dock::permissions).unwrap();
     assert_eq!(h.state().ui.dock, activated);
     assert_eq!(h.state().ui.focused, PanelKind::EffectControls);
     assert!(!h.state().playback.playing);
     assert!(Arc::ptr_eq(&h.state().session.project, &project));
-    let inspected = effectcraft_ui_egui::control::inspect(h.state(), &h.ctx);
+    let inspected = effectwaraq_ui_egui::control::inspect(h.state(), &h.ctx);
     assert_eq!(inspected["keyboardFocus"]["automationId"], "panel.tab.EffectControls");
     key(&mut h, Key::ArrowLeft, Modifiers::NONE);
     assert!(tab_focused(&h, "Project"));
@@ -222,20 +222,20 @@ fn tab_traversal_activates_an_inactive_dock_tab_without_editing_the_project() {
 }
 
 struct ControlDriver {
-    h: Harness<'static, EffectcraftApp>,
-    tx: std::sync::mpsc::Sender<effectcraft_ui_egui::ControlRequest>,
+    h: Harness<'static, EffectwaraqApp>,
+    tx: std::sync::mpsc::Sender<effectwaraq_ui_egui::ControlRequest>,
 }
 
 impl ControlDriver {
     fn new() -> Self {
         let (tx, rx) = std::sync::mpsc::channel();
-        let mut app = EffectcraftApp::new(Session::default()).with_control(rx);
+        let mut app = EffectwaraqApp::new(Session::default()).with_control(rx);
         app.ui.start_screen = false;
         app.ui.show_menu_bar = false;
         let mut driver = Self {
             h: Harness::builder()
                 .with_size(vec2(1200.0, 760.0))
-                .with_context_setup(effectcraft_ui_egui::framework::install_headless)
+                .with_context_setup(effectwaraq_ui_egui::framework::install_headless)
                 .build_eframe(move |_| app),
             tx,
         };
@@ -263,7 +263,7 @@ impl ControlDriver {
     }
 
     fn ok(&mut self, method: &str, params: serde_json::Value, native_focused: bool) -> serde_json::Value {
-        let (request, reply) = effectcraft_ui_egui::ControlRequest::new(method, params);
+        let (request, reply) = effectwaraq_ui_egui::ControlRequest::new(method, params);
         self.tx.send(request).unwrap();
         for _ in 0..60 {
             self.frames(1, native_focused);
@@ -341,20 +341,20 @@ fn control_root_divider_drag_after_toolbar_and_dock_tab_keyboard_activation() {
 fn unowned_tab_keeps_the_timeline_mini_flowchart_shortcut() {
     let mut session = Session::default();
     session.execute("comp.new", json!({"width":160,"height":90,"duration":1})).unwrap();
-    let mut app = EffectcraftApp::new(session);
+    let mut app = EffectwaraqApp::new(session);
     app.ui.focused = PanelKind::Timeline;
     let ctx = egui::Context::default();
-    effectcraft_ui_egui::framework::install_headless(&ctx);
+    effectwaraq_ui_egui::framework::install_headless(&ctx);
     let raw = egui::RawInput {
         events: vec![egui::Event::Key { key: Key::Tab, physical_key: None, pressed: true, repeat: false, modifiers: Modifiers::NONE }],
         ..Default::default()
     };
     let mut output = ctx.run_ui(raw, |ui| {
         let ctx = ui.ctx();
-        effectcraft_ui_egui::menus::handle_shortcuts(&mut app, ctx);
+        effectwaraq_ui_egui::menus::handle_shortcuts(&mut app, ctx);
         assert!(app.ui.mini_flowchart.is_none(), "application Tab waits until widgets can claim focus");
         assert!(!ctx.egui_wants_keyboard_input());
-        effectcraft_ui_egui::menus::handle_tab_shortcut(&mut app, ctx);
+        effectwaraq_ui_egui::menus::handle_tab_shortcut(&mut app, ctx);
     });
     output.textures_delta.clear();
     assert!(app.ui.mini_flowchart.is_some(), "an unowned Tab still invokes the application binding");
@@ -389,34 +389,34 @@ impl ConfigStore for FullDisk {
 fn failed_workspace_save_is_reported_and_retryable() {
     let store = Arc::new(FullDisk::default());
     store.full.store(true, std::sync::atomic::Ordering::Relaxed);
-    let mut app = EffectcraftApp::new(Session { config: Some(store.clone()), ..Default::default() });
+    let mut app = EffectwaraqApp::new(Session { config: Some(store.clone()), ..Default::default() });
     let ctx = egui::Context::default();
-    let invoke = |app: &mut EffectcraftApp, id: &str, params| effectcraft_ui_egui::menus::invoke(app, &ctx, id, params);
-    let error = invoke(&mut app, "window.saveWorkspaceAs", json!({"name": "caption craft"})).unwrap_err();
+    let invoke = |app: &mut EffectwaraqApp, id: &str, params| effectwaraq_ui_egui::menus::invoke(app, &ctx, id, params);
+    let error = invoke(&mut app, "window.saveWorkspaceAs", json!({"name": "caption waraq"})).unwrap_err();
     assert!(error.contains("synthetic full disk") && error.contains("may be lost after a restart"), "{error}");
     assert_eq!(app.ui.status, error);
-    let storage_error = effectcraft_ui_egui::control::inspect(&app, &ctx)["workspaceStorageError"].clone();
+    let storage_error = effectwaraq_ui_egui::control::inspect(&app, &ctx)["workspaceStorageError"].clone();
     assert!(storage_error.as_str().is_some_and(|e| e.contains("synthetic full disk")), "{storage_error}");
-    assert_eq!(app.ui.workspace, "caption craft");
-    assert_eq!(app.saved_workspace_names(), ["caption craft"]);
+    assert_eq!(app.ui.workspace, "caption waraq");
+    assert_eq!(app.saved_workspace_names(), ["caption waraq"]);
     assert!(store.read("workspaces.json").is_none());
-    assert!(invoke(&mut app, "window.editWorkspaces", json!({"name": "caption craft", "rename": "Captions"})).is_err());
+    assert!(invoke(&mut app, "window.editWorkspaces", json!({"name": "caption waraq", "rename": "Captions"})).is_err());
     assert_eq!(app.saved_workspace_names(), ["Captions"]);
     assert_eq!(app.saved_workspace_names(), ["Captions"]);
     store.full.store(false, std::sync::atomic::Ordering::Relaxed);
     invoke(&mut app, "window.workspace", json!({"name": "Captions"})).unwrap();
     invoke(&mut app, "window.saveWorkspace", json!({})).unwrap();
-    assert!(effectcraft_ui_egui::control::inspect(&app, &ctx)["workspaceStorageError"].is_null());
-    let restarted = EffectcraftApp::new(Session { config: Some(store), ..Default::default() });
+    assert!(effectwaraq_ui_egui::control::inspect(&app, &ctx)["workspaceStorageError"].is_null());
+    let restarted = EffectwaraqApp::new(Session { config: Some(store), ..Default::default() });
     assert_eq!(restarted.saved_workspace_names(), ["Captions"]);
 }
 
 /// Without a settings folder there is nowhere to keep a workspace: saving says so.
 #[test]
 fn workspace_save_without_a_settings_folder_is_reported() {
-    let mut app = EffectcraftApp::new(Session::default());
+    let mut app = EffectwaraqApp::new(Session::default());
     let ctx = egui::Context::default();
-    let error = effectcraft_ui_egui::menus::invoke(&mut app, &ctx, "window.saveWorkspaceAs", json!({"name": "Mine"})).unwrap_err();
+    let error = effectwaraq_ui_egui::menus::invoke(&mut app, &ctx, "window.saveWorkspaceAs", json!({"name": "Mine"})).unwrap_err();
     assert!(error.contains("no settings folder"), "{error}");
     assert_eq!(app.saved_workspace_names(), ["Mine"]);
 }
@@ -426,16 +426,16 @@ fn workspace_save_without_a_settings_folder_is_reported() {
 #[test]
 fn saved_workspaces_reach_the_settings_folder_and_reload() {
     let dir = scratch_dir("disk");
-    let launch = || EffectcraftApp::new(Session { config: Some(Arc::new(DirConfig::new(&dir))), ..Default::default() });
+    let launch = || EffectwaraqApp::new(Session { config: Some(Arc::new(DirConfig::new(&dir))), ..Default::default() });
     let mut app = launch();
     let ctx = egui::Context::default();
-    let invoke = |app: &mut EffectcraftApp, id: &str, params| effectcraft_ui_egui::menus::invoke(app, &ctx, id, params).unwrap();
+    let invoke = |app: &mut EffectwaraqApp, id: &str, params| effectwaraq_ui_egui::menus::invoke(app, &ctx, id, params).unwrap();
     invoke(&mut app, "window.workspace", json!({"name": "Minimal"}));
-    invoke(&mut app, "window.saveWorkspaceAs", json!({"name": "caption craft"}));
+    invoke(&mut app, "window.saveWorkspaceAs", json!({"name": "caption waraq"}));
     let saved = app.ui.dock.clone();
-    assert!(std::fs::read_to_string(dir.join("workspaces.json")).unwrap().contains("caption craft"));
+    assert!(std::fs::read_to_string(dir.join("workspaces.json")).unwrap().contains("caption waraq"));
     invoke(&mut app, "window.saveWorkspaceAs", json!({"name": "Scratch"}));
-    invoke(&mut app, "window.editWorkspaces", json!({"name": "caption craft", "rename": "Captions"}));
+    invoke(&mut app, "window.editWorkspaces", json!({"name": "caption waraq", "rename": "Captions"}));
     invoke(&mut app, "window.editWorkspaces", json!({"name": "Scratch", "delete": true}));
     assert_eq!(app.ui.workspace, "Default");
     drop(app);
@@ -451,9 +451,9 @@ fn saved_workspaces_reach_the_settings_folder_and_reload() {
 #[test]
 fn an_earlier_queued_frontend_failure_is_not_a_later_commands_result() {
     let store = Arc::new(MemoryConfig::default());
-    let mut app = EffectcraftApp::new(Session { config: Some(store.clone()), ..Default::default() });
+    let mut app = EffectwaraqApp::new(Session { config: Some(store.clone()), ..Default::default() });
     let ctx = egui::Context::default();
-    let invoke = |app: &mut EffectcraftApp, id: &str, params| effectcraft_ui_egui::menus::invoke(app, &ctx, id, params);
+    let invoke = |app: &mut EffectwaraqApp, id: &str, params| effectwaraq_ui_egui::menus::invoke(app, &ctx, id, params);
     // An earlier failure, then a success.
     app.session.execute("window.workspace", json!({"name": "missing-old"})).unwrap();
     invoke(&mut app, "window.workspace", json!({"name": "Minimal"})).unwrap();
@@ -479,9 +479,9 @@ fn an_earlier_queued_frontend_failure_is_not_a_later_commands_result() {
 #[test]
 fn failed_save_or_delete_of_a_saved_workspace_keeps_the_file() {
     let store = Arc::new(FullDisk::default());
-    let mut app = EffectcraftApp::new(Session { config: Some(store.clone()), ..Default::default() });
+    let mut app = EffectwaraqApp::new(Session { config: Some(store.clone()), ..Default::default() });
     let ctx = egui::Context::default();
-    let invoke = |app: &mut EffectcraftApp, id: &str, params| effectcraft_ui_egui::menus::invoke(app, &ctx, id, params);
+    let invoke = |app: &mut EffectwaraqApp, id: &str, params| effectwaraq_ui_egui::menus::invoke(app, &ctx, id, params);
     invoke(&mut app, "window.workspace", json!({"name": "Minimal"})).unwrap();
     invoke(&mut app, "window.saveWorkspaceAs", json!({"name": "Kept"})).unwrap();
     let saved = app.ui.dock.clone();
@@ -493,7 +493,7 @@ fn failed_save_or_delete_of_a_saved_workspace_keeps_the_file() {
     assert!(invoke(&mut app, "window.editWorkspaces", json!({"name": "Kept", "delete": true})).is_err());
     assert!(app.saved_workspace_names().is_empty(), "the delete applies for this session");
     assert_eq!(store.read("workspaces.json").unwrap(), before);
-    let mut restarted = EffectcraftApp::new(Session { config: Some(store), ..Default::default() });
+    let mut restarted = EffectwaraqApp::new(Session { config: Some(store), ..Default::default() });
     assert_eq!(restarted.saved_workspace_names(), ["Kept"]);
     restarted.set_workspace("Kept");
     assert_eq!(restarted.ui.dock, saved);

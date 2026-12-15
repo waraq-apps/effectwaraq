@@ -916,7 +916,7 @@ fn stepped_particles_are_born_at_their_producer_positions() {
 /// parameters, where it has both a canonical id and a positional alias.
 #[test]
 fn current_producer_positions_do_not_change_stepped_simulation_keys() {
-    use effectcraft_project::build::Ids;
+    use effectwaraq_project::build::Ids;
     let cases: [(&str, &Stepped<'static>, &[(&str, &str, Value)], (&str, Value)); 3] = [
         (
             "ec.sim.ccparticleworld",

@@ -1,4 +1,4 @@
-//! The EffectCraft compositor (CPU reference path).
+//! The EffectWaraq compositor (CPU reference path).
 //!
 //! `Renderer::comp_frame` renders a composition at a time:
 //! bottom-to-top over visible layers → **source** (solid, footage, text, shapes, precomp) →
@@ -29,13 +29,13 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 pub use auto::{AutoKey, AutoPick, AutoTicket};
 pub use cache::{CacheStats, LayerCache, LayerStore, PrefetchStore};
-use effectcraft_color::BlendMode;
-use effectcraft_effects::{Buf, EffectCtx, EffectEnv, EffectHost, LayerPixels, Params};
-use effectcraft_geom::{Mat3, Mat4, vec2};
-use effectcraft_project::{Comp, Footage, FootageKind, FrameBlend, GroupKind, ItemId, ItemKind, Layer, LayerSource, MatteKind, Project, Quality, Sampling};
-pub use effectcraft_raster::Image;
-use effectcraft_raster::{WarpOpts, composite_warp_changed};
-use effectcraft_time::{FrameRate, TICKS_PER_SECOND, Tick};
+use effectwaraq_color::BlendMode;
+use effectwaraq_effects::{Buf, EffectCtx, EffectEnv, EffectHost, LayerPixels, Params};
+use effectwaraq_geom::{Mat3, Mat4, vec2};
+use effectwaraq_project::{Comp, Footage, FootageKind, FrameBlend, GroupKind, ItemId, ItemKind, Layer, LayerSource, MatteKind, Project, Quality, Sampling};
+pub use effectwaraq_raster::Image;
+use effectwaraq_raster::{WarpOpts, composite_warp_changed};
+use effectwaraq_time::{FrameRate, TICKS_PER_SECOND, Tick};
 pub use eval::{EvalCtx, ExprHost, effect_bounds, source_size};
 use rayon::prelude::*;
 

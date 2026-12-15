@@ -4,16 +4,16 @@
 //! Timeline's time graph background and every bar button's label is readable on its fill, lit or
 //! not, in Dark and Light. `GRAPH_THEME_SNAPSHOT=/abs/dir` also saves the rendered window.
 
-use effectcraft_engine::Session;
-use effectcraft_ui_egui::EffectcraftApp;
-use effectcraft_ui_egui::theme::ThemeKind;
+use effectwaraq_engine::Session;
+use effectwaraq_ui_egui::EffectwaraqApp;
+use effectwaraq_ui_egui::theme::ThemeKind;
 use egui::Color32;
 use egui_kittest::Harness;
 use serde_json::json;
 
 /// WCAG contrast ratio of two rendered pixels.
 fn contrast(a: [u8; 4], b: [u8; 4]) -> f32 {
-    effectcraft_ui_egui::theme::contrast_ratio(Color32::from_rgb(a[0], a[1], a[2]), Color32::from_rgb(b[0], b[1], b[2]))
+    effectwaraq_ui_egui::theme::contrast_ratio(Color32::from_rgb(a[0], a[1], a[2]), Color32::from_rgb(b[0], b[1], b[2]))
 }
 
 fn close(got: [u8; 4], want: Color32) -> bool {
@@ -35,8 +35,8 @@ fn the_graph_editor_follows_the_theme() {
 
     let mut h = Harness::builder()
         .with_size(egui::vec2(1600.0, 1000.0))
-        .with_context_setup(effectcraft_ui_egui::framework::install_headless)
-        .build_eframe(move |_| EffectcraftApp::new(s));
+        .with_context_setup(effectwaraq_ui_egui::framework::install_headless)
+        .build_eframe(move |_| EffectwaraqApp::new(s));
     h.state_mut().ui.timeline.graph_editor = true;
     h.run_steps(4);
     let ctx = h.ctx.clone();

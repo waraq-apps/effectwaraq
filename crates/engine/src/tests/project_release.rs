@@ -2,8 +2,8 @@
 
 use std::sync::{Arc, Mutex};
 
-use effectcraft_project::{Footage, ItemId, ItemKind, Project};
-use effectcraft_time::Tick;
+use effectwaraq_project::{Footage, ItemId, ItemKind, Project};
+use effectwaraq_time::Tick;
 use serde_json::json;
 
 use crate::render::{FootageSource, Image};
@@ -70,7 +70,7 @@ fn closing_a_project_releases_its_proxies() {
     let mut p = with_footage(&Project::default(), "old", "/old.mp4");
     let item = p.items.values_mut().next().unwrap();
     let footage = Footage { path: "/old-proxy.mov".into(), ..Default::default() };
-    item.proxy = Some(Box::new(effectcraft_project::Proxy { footage, enabled: true }));
+    item.proxy = Some(Box::new(effectwaraq_project::Proxy { footage, enabled: true }));
     s.replace_project(p, None);
     src.0.lock().unwrap().clear();
     s.execute("file.closeProject", json!({})).unwrap();

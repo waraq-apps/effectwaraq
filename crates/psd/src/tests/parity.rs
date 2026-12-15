@@ -3,12 +3,12 @@
 
 use crate::write::*;
 use crate::*;
-use craft_psd::{Compression, ImageResource, Version};
+use waraq_psd::{Compression, ImageResource, Version};
 
 /// Convert an encoded PSD into a PSB (or vice versa) with the specified compression
-/// for both layers and the merged image, using `craft_psd::PsdFile`.
+/// for both layers and the merged image, using `waraq_psd::PsdFile`.
 fn reencode_with(bytes: &[u8], version: Version, comp: Compression, merged_alpha: bool) -> Vec<u8> {
-    let mut file = craft_psd::PsdFile::from_bytes(bytes).expect("parse");
+    let mut file = waraq_psd::PsdFile::from_bytes(bytes).expect("parse");
     let depth = file.header.depth;
     let old_ver = file.header.version;
     file.header.version = version;
@@ -20,13 +20,13 @@ fn reencode_with(bytes: &[u8], version: Version, comp: Compression, merged_alpha
             for (ch, (w, h)) in rec.channels.iter_mut().zip(rects) {
                 if w > 0 && h > 0 {
                     let decoded = ch.decode(w, h, depth, old_ver).expect("decode channel");
-                    *ch = craft_psd::ChannelData::encode(ch.id, comp, &decoded, w, h, depth, version).expect("encode channel");
+                    *ch = waraq_psd::ChannelData::encode(ch.id, comp, &decoded, w, h, depth, version).expect("encode channel");
                 }
             }
         }
     }
-    let decoded_merged = file.image_data.decode(&craft_psd::Header { version: old_ver, ..file.header.clone() }).expect("decode merged");
-    file.image_data = craft_psd::ImageData::encode(comp, &decoded_merged, &file.header).expect("encode merged");
+    let decoded_merged = file.image_data.decode(&waraq_psd::Header { version: old_ver, ..file.header.clone() }).expect("decode merged");
+    file.image_data = waraq_psd::ImageData::encode(comp, &decoded_merged, &file.header).expect("encode merged");
     file.to_bytes().expect("write")
 }
 
@@ -60,7 +60,7 @@ fn malformed_resources_recover_in_both_psd_and_psb() {
     let base = write(&doc);
 
     for version in [Version::Psd, Version::Psb] {
-        let mut file = craft_psd::PsdFile::from_bytes(&reencode_with(&base, version, Compression::Rle, true)).expect("parse");
+        let mut file = waraq_psd::PsdFile::from_bytes(&reencode_with(&base, version, Compression::Rle, true)).expect("parse");
         file.resources.push(ImageResource::new(1005, vec![0; 16]));
         let intact = file.to_bytes().expect("write");
         let want = Psd::parse(intact.clone()).expect("intact parse");
@@ -118,7 +118,7 @@ fn save_and_reopen_parity_preserves_psd_and_psb_documents() {
     for version in [Version::Psd, Version::Psb] {
         for comp in [Compression::Rle, Compression::ZipPrediction] {
             let saved = reencode_with(&initial, version, comp, true);
-            let reopened_bytes = craft_psd::PsdFile::from_bytes(&saved).expect("parse saved").to_bytes().expect("resave");
+            let reopened_bytes = waraq_psd::PsdFile::from_bytes(&saved).expect("parse saved").to_bytes().expect("resave");
             assert_eq!(reopened_bytes, saved, "{version:?} {comp:?} round-trip bytes");
 
             let a = Psd::parse(saved).expect("parse first");

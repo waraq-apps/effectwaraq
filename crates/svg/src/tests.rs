@@ -4,7 +4,7 @@ use kurbo::Shape as _;
 const BASIC: &[u8] = include_bytes!("../tests/fixtures/basic-shapes.svg");
 const PATHS: &[u8] = include_bytes!("../tests/fixtures/paths-gradients.svg");
 
-fn px(img: &effectcraft_raster::Image, x: u32, y: u32) -> [f32; 4] {
+fn px(img: &effectwaraq_raster::Image, x: u32, y: u32) -> [f32; 4] {
     img.data[img.idx(x, y)]
 }
 
@@ -739,7 +739,7 @@ fn deep_nesting_errors_instead_of_overflowing_the_stack() {
         "<g>".repeat(1000),
         "<rect/>".repeat(1000)
     );
-    assert!(!craft_svg::guard::deeper_than(&s, 3) && craft_svg::guard::deeper_than(&s, 2));
+    assert!(!waraq_svg::guard::deeper_than(&s, 3) && waraq_svg::guard::deeper_than(&s, 2));
     assert!(crate::parse(s.as_bytes()).is_ok());
 }
 

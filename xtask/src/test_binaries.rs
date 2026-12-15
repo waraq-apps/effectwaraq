@@ -94,14 +94,14 @@ mod tests {
     #[test]
     fn targets_are_read_relative_to_their_package() {
         let md = serde_json::json!({"packages": [{
-            "name": "effectcraft-time",
+            "name": "effectwaraq-time",
             "manifest_path": "/w/crates/time/Cargo.toml",
             "targets": [
-                {"name": "effectcraft_time", "kind": ["lib"], "src_path": "/w/crates/time/src/lib.rs"},
+                {"name": "effectwaraq_time", "kind": ["lib"], "src_path": "/w/crates/time/src/lib.rs"},
                 {"name": "it", "kind": ["test"], "src_path": "/w/crates/time/tests/it/main.rs"},
                 {"name": "probe", "kind": ["test"], "src_path": "/w/crates/time/tests/probe.rs"}
             ]
         }]});
-        assert_eq!(targets(&md), [t("effectcraft-time", "it", "tests/it/main.rs"), t("effectcraft-time", "probe", "tests/probe.rs")]);
+        assert_eq!(targets(&md), [t("effectwaraq-time", "it", "tests/it/main.rs"), t("effectwaraq-time", "probe", "tests/probe.rs")]);
     }
 }

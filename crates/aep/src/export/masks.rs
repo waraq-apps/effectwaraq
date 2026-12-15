@@ -14,8 +14,8 @@
 //!   Expansion (pixels), each only when it is not at its default.
 
 use crate::Chunk;
-use effectcraft_keyframe::{Ease, Interp, ShapePath, Value};
-use effectcraft_project::{FeatherFalloff, GroupKind, Layer, MaskMode, MaskMotionBlur, PropGroup};
+use effectwaraq_keyframe::{Ease, Interp, ShapePath, Value};
+use effectwaraq_project::{FeatherFalloff, GroupKind, Layer, MaskMode, MaskMotionBlur, PropGroup};
 
 use crate::export::keys::{set_key_list, timed_keys};
 use crate::export::plan::{CompPlan, EaseSlot, KeyPlan, cut_name, sane};
@@ -185,11 +185,11 @@ fn plan_mask(g: &PropGroup, size: (u32, u32), cp: &CompPlan, what: &str, col: &m
             Interp::Bezier => 2,
         }
     };
-    let ease = |e: &[effectcraft_keyframe::Ease], on: bool| -> (f64, f64) {
+    let ease = |e: &[effectwaraq_keyframe::Ease], on: bool| -> (f64, f64) {
         if !on {
             return (0.0, 0.0);
         }
-        let e = e.first().copied().unwrap_or(effectcraft_keyframe::Ease { speed: 0.0, influence: 1.0 / 3.0 });
+        let e = e.first().copied().unwrap_or(effectwaraq_keyframe::Ease { speed: 0.0, influence: 1.0 / 3.0 });
         let speed = sane(e.speed).filter(|v| v.abs() <= 1e9).unwrap_or(0.0);
         let influence = if e.influence.is_finite() { e.influence.clamp(0.001, 1.0) } else { 1.0 / 3.0 };
         (speed, influence)
@@ -272,7 +272,7 @@ fn plan_mask(g: &PropGroup, size: (u32, u32), cp: &CompPlan, what: &str, col: &m
 }
 
 /// Feather keys (plain template, two components, speed in pixels per second).
-fn plan_feather_keys(src: &[effectcraft_keyframe::Keyframe], cp: &CompPlan, what: &str, col: &mut Collector) -> Vec<KeyPlan> {
+fn plan_feather_keys(src: &[effectwaraq_keyframe::Keyframe], cp: &CompPlan, what: &str, col: &mut Collector) -> Vec<KeyPlan> {
     let keys = timed_keys(src, &cp.tb, what, "feather key", col);
     let mut out = Vec::with_capacity(keys.len());
     let beyond = std::cell::Cell::new(false);

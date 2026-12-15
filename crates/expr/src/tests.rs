@@ -3,12 +3,12 @@ use std::time::Instant;
 mod deep_nesting;
 mod fuzz;
 
-use effectcraft_color::Label;
-use effectcraft_keyframe::{Keyframe, ShapePath, TextDoc, Value};
-use effectcraft_project::build::{self, Ids};
-use effectcraft_project::{Comp, Expression, ItemId, ItemKind, Layer, LayerId, LayerSource, Marker, MaskMode, Project, PropGroup, Solid};
-use effectcraft_render::{EvalCtx, NoFootage, RenderOpts, Renderer};
-use effectcraft_time::{FrameRate, Tick};
+use effectwaraq_color::Label;
+use effectwaraq_keyframe::{Keyframe, ShapePath, TextDoc, Value};
+use effectwaraq_project::build::{self, Ids};
+use effectwaraq_project::{Comp, Expression, ItemId, ItemKind, Layer, LayerId, LayerSource, Marker, MaskMode, Project, PropGroup, Solid};
+use effectwaraq_render::{EvalCtx, NoFootage, RenderOpts, Renderer};
+use effectwaraq_time::{FrameRate, Tick};
 
 use crate::{Expressions, check_syntax, eval_property, eval_standalone};
 
@@ -52,8 +52,8 @@ fn fx() -> Fx {
     let mut a = solid(&mut p, &comp, "A", [1.0, 0.0, 0.0], 20, 20);
     a.props.prop_mut(POS).unwrap().value = Value::Vec3([50.0, 40.0, 0.0]);
     a.props.prop_mut(ROT).unwrap().keys = vec![Keyframe::new(Tick::ZERO, Value::Scalar(0.0)), Keyframe::new(secs(1.0), Value::Scalar(90.0))];
-    let spec = effectcraft_effects::find("ec.control.slider").unwrap();
-    let mut slider = group_push(&mut p, |ids| effectcraft_effects::instantiate(spec, ids, "Slider Control", [20.0, 20.0]));
+    let spec = effectwaraq_effects::find("ec.control.slider").unwrap();
+    let mut slider = group_push(&mut p, |ids| effectwaraq_effects::instantiate(spec, ids, "Slider Control", [20.0, 20.0]));
     slider.prop_mut("slider").unwrap().value = Value::Scalar(42.0);
     a.props.sub_mut("effects").unwrap().children.push(slider.into());
     let mask = group_push(&mut p, |ids| build::mask(ids, "Mask 1", ShapePath::rect([10.0, 10.0], 10.0, 10.0), MaskMode::Add, [255, 0, 0]));
@@ -1170,12 +1170,12 @@ fn source_text_style_api() {
     assert_eq!((d.text.as_str(), d.size), ("Bye", 40.0));
     // Paragraph setters.
     let d = doc(&f, "text.sourceText.style.setJustification('CENTER_JUSTIFY').setStartIndent(12).setSpaceBefore(4).setEveryLineComposer(false)");
-    assert_eq!(d.justify, effectcraft_keyframe::Justify::Center);
+    assert_eq!(d.justify, effectwaraq_keyframe::Justify::Center);
     assert_eq!((d.indent_left, d.space_before), (12.0, 4.0));
     // createStyle sets only what's given and keeps the existing runs.
     let d = doc(&f, "thisComp.layer('Title').text.sourceText.createStyle().setTsume(50).setBaselineOption('superscript')");
     assert_eq!(d.text, "Hello");
-    assert!(d.runs().iter().all(|r| r.style.tsume == 50.0 && r.style.baseline == effectcraft_keyframe::BaselineOption::Superscript));
+    assert!(d.runs().iter().all(|r| r.style.tsume == 50.0 && r.style.baseline == effectwaraq_keyframe::BaselineOption::Superscript));
     assert_eq!(d.runs().len(), 3);
     // Non-text properties have no style.
     assert!(f.ev(f.a, ROT, "transform.rotation.style.fontSize", 0.0).is_err());
@@ -1196,19 +1196,19 @@ fn paragraph_settings_read_and_write_after_effects_names() {
     let s = |e: &str| doc(&f, e).text;
     assert_eq!(s("text.sourceText.style.justification + ' ' + text.sourceText.style.direction"), "alignLeft left-to-right");
     for (ae, want) in [
-        ("alignLeft", effectcraft_keyframe::Justify::Left),
-        ("alignCenter", effectcraft_keyframe::Justify::Center),
-        ("alignRight", effectcraft_keyframe::Justify::Right),
-        ("justifyLastLeft", effectcraft_keyframe::Justify::JustifyLastLeft),
-        ("justifyLastCenter", effectcraft_keyframe::Justify::JustifyLastCenter),
-        ("justifyLastRight", effectcraft_keyframe::Justify::JustifyLastRight),
-        ("justifyFull", effectcraft_keyframe::Justify::JustifyAll),
+        ("alignLeft", effectwaraq_keyframe::Justify::Left),
+        ("alignCenter", effectwaraq_keyframe::Justify::Center),
+        ("alignRight", effectwaraq_keyframe::Justify::Right),
+        ("justifyLastLeft", effectwaraq_keyframe::Justify::JustifyLastLeft),
+        ("justifyLastCenter", effectwaraq_keyframe::Justify::JustifyLastCenter),
+        ("justifyLastRight", effectwaraq_keyframe::Justify::JustifyLastRight),
+        ("justifyFull", effectwaraq_keyframe::Justify::JustifyAll),
     ] {
         let d = doc(&f, &format!("text.sourceText.style.setJustification('{ae}')"));
         assert_eq!(d.justify, want, "{ae}");
     }
     let d = doc(&f, "text.sourceText.style.setDirection('right-to-left').setJustification('justifyLastRight')");
-    assert_eq!(d.direction, effectcraft_keyframe::Direction::Rtl);
+    assert_eq!(d.direction, effectwaraq_keyframe::Direction::Rtl);
     assert_eq!(s("text.sourceText.style.setJustification('alignRight').justification"), "alignRight");
     // Every accepted alias reads back as After Effects' name; an inherited name isn't one.
     assert_eq!(s("text.sourceText.style.setJustification('CENTER_JUSTIFY').justification"), "alignCenter");
@@ -1260,9 +1260,9 @@ fn source_dimensions_follow_media_replacement() {
             name,
             Label::SeaFoam,
             None,
-            ItemKind::Footage(effectcraft_project::Footage {
+            ItemKind::Footage(effectwaraq_project::Footage {
                 path: name.into(),
-                kind: effectcraft_project::FootageKind::Still,
+                kind: effectwaraq_project::FootageKind::Still,
                 width,
                 height,
                 has_video: true,
@@ -1279,7 +1279,7 @@ fn source_dimensions_follow_media_replacement() {
     p.comp_mut(cid).unwrap().layers.push(l);
     let c = p.comp(cid).unwrap();
     let l = c.layer(lid).unwrap();
-    let media = effectcraft_render::MediaOverride::new(lid, replacement);
+    let media = effectwaraq_render::MediaOverride::new(lid, replacement);
     let ctx = EvalCtx {
         project: &p,
         comp_id: cid,
@@ -1320,10 +1320,10 @@ fn colour_result_keeps_alpha() {
 #[test]
 fn checkbox_and_dropdown_results() {
     let mut f = fx();
-    let spec = effectcraft_effects::find("ec.control.checkbox").unwrap();
-    let cb = group_push(&mut f.p, |ids| effectcraft_effects::instantiate(spec, ids, "Checkbox Control", [20.0, 20.0]));
-    let spec = effectcraft_effects::find("ec.control.dropdown").unwrap();
-    let dd = group_push(&mut f.p, |ids| effectcraft_effects::instantiate(spec, ids, "Dropdown Menu Control", [20.0, 20.0]));
+    let spec = effectwaraq_effects::find("ec.control.checkbox").unwrap();
+    let cb = group_push(&mut f.p, |ids| effectwaraq_effects::instantiate(spec, ids, "Checkbox Control", [20.0, 20.0]));
+    let spec = effectwaraq_effects::find("ec.control.dropdown").unwrap();
+    let dd = group_push(&mut f.p, |ids| effectwaraq_effects::instantiate(spec, ids, "Dropdown Menu Control", [20.0, 20.0]));
     let fxg = f.layer_mut(f.b).props.sub_mut("effects").unwrap();
     fxg.children.push(cb.into());
     fxg.children.push(dd.into());
@@ -1333,7 +1333,7 @@ fn checkbox_and_dropdown_results() {
     assert_close!(f.ev(f.b, ROT, "effect('Dropdown Menu Control')('Menu') * 10", 0.0).unwrap().as_f64(), 10.0);
 }
 
-/// An effect EffectCraft does not have (an imported After Effects placeholder, #3087) is read by
+/// An effect EffectWaraq does not have (an imported After Effects placeholder, #3087) is read by
 /// name like any other: its parameters by their names, a popup 1-based. It is also found by its
 /// After Effects match name, its effect id (the group's match id is one path segment).
 #[test]
@@ -1341,7 +1341,7 @@ fn an_unknown_effects_parameters_are_read_by_name() {
     let mut f = fx();
     let g = group_push(&mut f.p, |ids| {
         let mut g = ids.group("Pseudo_0_25", "Settings");
-        g.kind = effectcraft_project::GroupKind::Effect { effect: "Pseudo/0.25".into() };
+        g.kind = effectwaraq_project::GroupKind::Effect { effect: "Pseudo/0.25".into() };
         g.children.push(ids.prop("param1", "Speed", Value::Scalar(3.0)).into());
         g.children.push(ids.prop("param2", "Mode", Value::Enum(1)).into());
         g
@@ -1497,10 +1497,10 @@ fn text_expression_selector_values() {
             media_overrides: &[],
             reads: None,
         };
-        let doc = effectcraft_render::text::source_text(&ctx, l).unwrap();
-        let lay = effectcraft_text::layout_doc(&doc);
+        let doc = effectwaraq_render::text::source_text(&ctx, l).unwrap();
+        let lay = effectwaraq_text::layout_doc(&doc);
         let anim = l.props.group("text/animators/#1").unwrap();
-        effectcraft_render::text::animator_selection(&ctx, l, anim, &lay).into_iter().map(|v| (v[0] * 1000.0).round() / 1000.0).collect::<Vec<_>>()
+        effectwaraq_render::text::animator_selection(&ctx, l, anim, &lay).into_iter().map(|v| (v[0] * 1000.0).round() / 1000.0).collect::<Vec<_>>()
     };
     // Default: selectorValue * textIndex / textTotal (selectorValue = the full range selector).
     assert_eq!(sel_of(&p), vec![0.25, 0.5, 0.75, 1.0]);
@@ -1552,12 +1552,12 @@ fn sample_image_reads_rendered_pixels() {
 /// the render's log, also when the sampled buffer comes from the per-thread cache.
 #[test]
 fn sample_image_notes_the_files_it_reads() {
-    use effectcraft_render::reads::{FileStamp, ReadFile, ReadLog};
+    use effectwaraq_render::reads::{FileStamp, ReadFile, ReadLog};
     /// A grey picture of any footage, noting `/clip.png` for every read.
     struct Clip;
-    impl effectcraft_render::FootageSource for Clip {
-        fn frame(&self, _: ItemId, f: &effectcraft_project::Footage, _: Tick) -> Option<std::sync::Arc<effectcraft_render::Image>> {
-            let mut img = effectcraft_render::Image::new(f.width, f.height);
+    impl effectwaraq_render::FootageSource for Clip {
+        fn frame(&self, _: ItemId, f: &effectwaraq_project::Footage, _: Tick) -> Option<std::sync::Arc<effectwaraq_render::Image>> {
+            let mut img = effectwaraq_render::Image::new(f.width, f.height);
             img.data.fill([0.5, 0.5, 0.5, 1.0]);
             Some(std::sync::Arc::new(img))
         }
@@ -1569,7 +1569,7 @@ fn sample_image_notes_the_files_it_reads() {
     let mut p = Project::default();
     let comp = Comp::new(20, 20, FrameRate::FPS_30, Tick::from_seconds_f64(1.0));
     let footage =
-        effectcraft_project::Footage { path: "/clip.png".into(), width: 8, height: 8, has_video: true, frame_rate: FrameRate::FPS_30, ..Default::default() };
+        effectwaraq_project::Footage { path: "/clip.png".into(), width: 8, height: 8, has_video: true, frame_rate: FrameRate::FPS_30, ..Default::default() };
     let item = p.add_item("Clip", Label::Aqua, None, ItemKind::Footage(footage));
     let layer = build::layer(&mut p, &comp, "Clip", LayerSource::Footage { item }, (8, 8), None);
     let cid = p.add_item("C", Label::Sandstone, None, ItemKind::Comp(comp.into()));
@@ -1593,9 +1593,9 @@ fn sample_image_huge_point_is_transparent() {
 }
 
 fn data_item(p: &mut Project, name: &str, text: &str) {
-    let f = effectcraft_project::Footage {
+    let f = effectwaraq_project::Footage {
         path: format!("/data/{name}"),
-        kind: effectcraft_project::FootageKind::Data,
+        kind: effectwaraq_project::FootageKind::Data,
         data: Some(text.into()),
         ..Default::default()
     };
@@ -1639,7 +1639,7 @@ fn project_and_time_globals() {
     {
         let a = f.a;
         let l = f.layer_mut(a);
-        l.markers[0].cue_point = Some(effectcraft_project::CuePoint { name: "go".into(), navigation: false, params: vec![("k".into(), "v".into())] });
+        l.markers[0].cue_point = Some(effectwaraq_project::CuePoint { name: "go".into(), navigation: false, params: vec![("k".into(), "v".into())] });
     }
     assert_eq!(f.text("thisComp.layer(\"A\").marker.key(1).cuePointName + thisComp.layer(\"A\").marker.key(1).parameters.k", 0.0), "gov");
 }
@@ -1679,9 +1679,9 @@ fn implicit_source_fx() -> (Fx, LayerId, LayerId, LayerId) {
         "still.png",
         Label::SeaFoam,
         None,
-        ItemKind::Footage(effectcraft_project::Footage {
+        ItemKind::Footage(effectwaraq_project::Footage {
             path: "still.png".into(),
-            kind: effectcraft_project::FootageKind::Still,
+            kind: effectwaraq_project::FootageKind::Still,
             width: 48,
             height: 36,
             has_video: true,
@@ -1754,8 +1754,8 @@ fn implicit_source_follows_the_current_layer() {
 fn layer_control_property_stands_for_its_layer() {
     let mut f = fx();
     // Layer A gets a Layer Control ("Map") that points at layer B (#809).
-    let spec = effectcraft_effects::find("ec.control.layer").unwrap();
-    let mut map = group_push(&mut f.p, |ids| effectcraft_effects::instantiate(spec, ids, "Map", [20.0, 20.0]));
+    let spec = effectwaraq_effects::find("ec.control.layer").unwrap();
+    let mut map = group_push(&mut f.p, |ids| effectwaraq_effects::instantiate(spec, ids, "Map", [20.0, 20.0]));
     map.prop_mut("layer").unwrap().value = Value::Layer(Some(f.b.0));
     f.p.comp_mut(f.cid).unwrap().layers[0].props.sub_mut("effects").unwrap().children.push(map.into());
     // effect("Map")(1) is the layer itself: its name, index, transform and value.
@@ -1770,8 +1770,8 @@ fn an_empty_layer_control_stands_for_its_own_layer() {
     // In After Effects a Layer Control set to None gives the layer the effect is on: truthy, named
     // and callable as that layer. Rigs test it with `L ? … : …` and then read `L.sourceRectAtTime`.
     let mut f = fx();
-    let spec = effectcraft_effects::find("ec.control.layer").unwrap();
-    let mut map = group_push(&mut f.p, |ids| effectcraft_effects::instantiate(spec, ids, "Map", [20.0, 20.0]));
+    let spec = effectwaraq_effects::find("ec.control.layer").unwrap();
+    let mut map = group_push(&mut f.p, |ids| effectwaraq_effects::instantiate(spec, ids, "Map", [20.0, 20.0]));
     map.prop_mut("layer").unwrap().value = Value::Layer(None);
     f.p.comp_mut(f.cid).unwrap().layers[0].props.sub_mut("effects").unwrap().children.push(map.into());
     assert_close!(f.num("effect('Map')(1) ? 1 : 0", 0.0), 1.0);
@@ -1786,10 +1786,10 @@ fn a_layer_parameters_own_expression_reads_its_layer() {
     // An expression on the layer parameter itself: `thisProperty.value` and
     // `thisProperty.valueAtTime(time)` give the layer, as reads from other properties do.
     let mut f = fx();
-    let spec = effectcraft_effects::find("ec.control.layer").unwrap();
-    let mut empty = group_push(&mut f.p, |ids| effectcraft_effects::instantiate(spec, ids, "Empty", [20.0, 20.0]));
+    let spec = effectwaraq_effects::find("ec.control.layer").unwrap();
+    let mut empty = group_push(&mut f.p, |ids| effectwaraq_effects::instantiate(spec, ids, "Empty", [20.0, 20.0]));
     empty.prop_mut("layer").unwrap().value = Value::Layer(None);
-    let mut set = group_push(&mut f.p, |ids| effectcraft_effects::instantiate(spec, ids, "Set", [20.0, 20.0]));
+    let mut set = group_push(&mut f.p, |ids| effectwaraq_effects::instantiate(spec, ids, "Set", [20.0, 20.0]));
     set.prop_mut("layer").unwrap().value = Value::Layer(Some(f.b.0));
     let fx_group = f.p.comp_mut(f.cid).unwrap().layers[0].props.sub_mut("effects").unwrap();
     fx_group.children.push(empty.into());
@@ -1813,8 +1813,8 @@ fn a_layer_parameters_own_expression_reads_its_layer() {
 
 #[test]
 fn a_collapsed_essential_override_is_the_history_an_expression_reads() {
-    use effectcraft_project::essential::{self, EgControl, EgKind, EssentialGraphics};
-    use effectcraft_project::{Expression, GroupKind};
+    use effectwaraq_project::essential::{self, EgControl, EgKind, EssentialGraphics};
+    use effectwaraq_project::{Expression, GroupKind};
 
     let mut p = Project::default();
     let mut inner = Comp::new(64, 32, FrameRate::FPS_30, Tick::from_seconds_f64(2.0));
@@ -1857,7 +1857,7 @@ fn a_collapsed_essential_override_is_the_history_an_expression_reads() {
     // The flattened path replaces the target property's keys with the instance override's.
     let ctx = EvalCtx::new(&p, outer_id, p.comp(outer_id).unwrap(), secs(0.25));
     let outer_layer = &ctx.comp.layers[0];
-    let overrides = effectcraft_render::essential_overrides(&ctx, outer_layer);
+    let overrides = effectwaraq_render::essential_overrides(&ctx, outer_layer);
     let flat = essential::with_overrides(&p, inner_id, &overrides).unwrap();
     let mut flat_ctx = EvalCtx::new(&flat, inner_id, flat.comp(inner_id).unwrap(), secs(0.25));
     flat_ctx.expr = Some(&Expressions);
@@ -2055,15 +2055,15 @@ mod property_group;
 /// 10 at 0 s, 50 at 2 s.
 fn old_ball_action() -> Fx {
     let mut f = fx();
-    let spec = effectcraft_effects::find("ec.sim.ccballaction").unwrap();
-    let mut g = group_push(&mut f.p, |ids| effectcraft_effects::instantiate(spec, ids, "CC Ball Action", [20.0, 20.0]));
+    let spec = effectwaraq_effects::find("ec.sim.ccballaction").unwrap();
+    let mut g = group_push(&mut f.p, |ids| effectwaraq_effects::instantiate(spec, ids, "CC Ball Action", [20.0, 20.0]));
     let sm = g.prop_mut("scatterMotion").unwrap();
     sm.value = Value::Scalar(37.0);
     sm.keys = vec![Keyframe::new(Tick::ZERO, Value::Scalar(10.0)), Keyframe::new(secs(2.0), Value::Scalar(50.0))];
     sm.match_id = "instabilityState".into();
     sm.name = "Instability State".into();
     let mut next = f.p.next_id;
-    assert!(effectcraft_effects::migrate::upgrade_instance(spec, &mut g, &mut Ids(&mut next), [20.0, 20.0]));
+    assert!(effectwaraq_effects::migrate::upgrade_instance(spec, &mut g, &mut Ids(&mut next), [20.0, 20.0]));
     f.p.next_id = next;
     assert!(g.prop("scatterMotion").is_some(), "the migration renamed the parameter");
     f.p.comp_mut(f.cid).unwrap().layers[0].props.sub_mut("effects").unwrap().children.push(g.into());
@@ -2109,13 +2109,13 @@ fn unknown_parameter_names_still_fail() {
 #[test]
 fn every_in_group_alias_resolves_by_its_old_name() {
     let mut n = 0;
-    for (effect, old, new) in effectcraft_effects::migrate::PARAM_ID_ALIASES {
+    for (effect, old, new) in effectwaraq_effects::migrate::PARAM_ID_ALIASES {
         if old.contains('/') || new.contains('/') {
             continue;
         }
-        let Some(spec) = effectcraft_effects::find(effect) else { continue };
+        let Some(spec) = effectwaraq_effects::find(effect) else { continue };
         let mut f = fx();
-        let g = group_push(&mut f.p, |ids| effectcraft_effects::instantiate(spec, ids, "Probe", [20.0, 20.0]));
+        let g = group_push(&mut f.p, |ids| effectwaraq_effects::instantiate(spec, ids, "Probe", [20.0, 20.0]));
         f.p.comp_mut(f.cid).unwrap().layers[0].props.sub_mut("effects").unwrap().children.push(g.into());
         let (new_name, kind) = {
             let l = &f.p.comp(f.cid).unwrap().layers[0];

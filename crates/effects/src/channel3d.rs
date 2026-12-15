@@ -19,10 +19,10 @@
 
 use std::sync::Arc;
 
-use effectcraft_keyframe::Value;
-use effectcraft_project::ParamUi;
-use effectcraft_raster::channels3d::{AuxLookup, BACKGROUND_DEPTH, crypto_hash};
-use effectcraft_raster::{AuxChannels, Image, Px, gaussian_blur};
+use effectwaraq_keyframe::Value;
+use effectwaraq_project::ParamUi;
+use effectwaraq_raster::channels3d::{AuxLookup, BACKGROUND_DEPTH, crypto_hash};
+use effectwaraq_raster::{AuxChannels, Image, Px, gaussian_blur};
 use rayon::prelude::*;
 
 use crate::util::{Plane, gauss_plane, hash1, premul, unpremul};
@@ -72,7 +72,7 @@ pub fn reads_aux(id: &str) -> bool {
 /// file's channel names to read only those channels (with the picture's, in one pass). `None`
 /// for an effect that doesn't say: all channels are read.
 pub fn aux_needs(id: &str, params: &crate::Params) -> Option<Vec<AuxLookup>> {
-    use effectcraft_raster::channels3d::{COVERAGE_NAMES, DEPTH_NAMES, MATERIAL_ID_NAMES, OBJECT_ID_NAMES};
+    use effectwaraq_raster::channels3d::{COVERAGE_NAMES, DEPTH_NAMES, MATERIAL_ID_NAMES, OBJECT_ID_NAMES};
     let find = AuxLookup::find;
     // (as `id_channel` picks)
     let ids = |which: u32| if which == 1 { find(&MATERIAL_ID_NAMES) } else { find(&OBJECT_ID_NAMES) };
@@ -110,8 +110,8 @@ pub fn aux_needs(id: &str, params: &crate::Params) -> Option<Vec<AuxLookup>> {
 
 /// [`aux_needs`] as an [`AuxNeed`]: what effect `id` reads, nothing for an effect that reads no
 /// channels (every effect that does declares its lookups; a test holds them to it).
-pub fn aux_need(id: &str, params: &crate::Params) -> effectcraft_raster::channels3d::AuxNeed {
-    effectcraft_raster::channels3d::AuxNeed::Lookups(aux_needs(id, params).unwrap_or_default())
+pub fn aux_need(id: &str, params: &crate::Params) -> effectwaraq_raster::channels3d::AuxNeed {
+    effectwaraq_raster::channels3d::AuxNeed::Lookups(aux_needs(id, params).unwrap_or_default())
 }
 
 /// How far effect `id` with `params` reaches around a pixel of its layer (layer pixels), for
@@ -166,7 +166,7 @@ fn plane_of(b: &Buf, idx: &[Option<usize>], ch: &[f32], fill: f32) -> Plane {
 /// Distinct colour for an ID (hash → hue).
 pub fn id_color(id: f32) -> [f32; 3] {
     let h = hash1(id.to_bits(), 0x1d, 0x5eed);
-    let (r, g, b) = effectcraft_color::hsl_to_rgb(h, 0.75, 0.5);
+    let (r, g, b) = effectwaraq_color::hsl_to_rgb(h, 0.75, 0.5);
     if id == 0.0 { [0.0; 3] } else { [r, g, b] }
 }
 
@@ -333,7 +333,7 @@ fn fog_3d(ctx: &EffectCtx, mut b: Buf) -> Buf {
         };
         if let Some(g) = &grad {
             let (gc, ga) = unpremul(g.data[i]);
-            let l = effectcraft_color::luminance(gc[0], gc[1], gc[2]) * ga;
+            let l = effectwaraq_color::luminance(gc[0], gc[1], gc[2]) * ga;
             f *= 1.0 - contrib + contrib * l;
         }
         let f = (f * opacity).clamp(0.0, 1.0);
@@ -486,7 +486,7 @@ pub fn selection_hashes(sel: &str, manifest: Option<&[(String, u32)]>) -> Vec<u3
 
 /// The Cryptomatte Layer popup and the layer the effect reads (the slot rules live with
 /// [`AuxChannels`], so a declared need resolves the layer as the effect does, #3271).
-pub use effectcraft_raster::channels3d::{CRYPTO_LAYERS, crypto_layer_choices, crypto_layer_menu, crypto_layer_name, crypto_layer_named};
+pub use effectwaraq_raster::channels3d::{CRYPTO_LAYERS, crypto_layer_choices, crypto_layer_menu, crypto_layer_name, crypto_layer_named};
 
 /// Rank planes as [`AuxChannels::crypto_rank_planes`] returns them.
 type RankPlanes<'a> = [(&'a [f32], &'a [f32])];
@@ -1072,7 +1072,7 @@ mod aux_need_tests {
         let spec = crate::find("ec.3d.idmatte").expect("an effect");
         let mut params = crate::Params { values: spec.params.iter().map(|p| (p.id.to_string(), p.default.clone())).collect() };
         let off = super::aux_needs("ec.3d.idmatte", &params);
-        params.values.insert("useCoverage".into(), effectcraft_keyframe::Value::Bool(true));
+        params.values.insert("useCoverage".into(), effectwaraq_keyframe::Value::Bool(true));
         let on = super::aux_needs("ec.3d.idmatte", &params);
         assert_eq!(off, on);
         assert_eq!(on.map(|v| v.len()), Some(2), "the ID channel and the coverage channel");

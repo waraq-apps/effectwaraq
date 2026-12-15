@@ -5,21 +5,21 @@
 //! (size patched at the end), Info, Tracks and one Cluster per render batch. Video frames are
 //! SimpleBlocks; with alpha (Channels: RGB + Alpha) each frame is a BlockGroup whose
 //! BlockAdditional (BlockAddID 1) carries a second VP9 frame coding the alpha channel as luma,
-//! with `AlphaMode` 1 on the track, as WebM defines. VP9 comes from `craft_video::vp9` (key
+//! with `AlphaMode` 1 on the track, as WebM defines. VP9 comes from `waraq_video::vp9` (key
 //! frames every two seconds, inter frames between them: SimpleBlocks carry the key flag, inter
 //! BlockGroups a ReferenceBlock; the alpha stream's key frames line up with the colour stream's),
-//! Opus from `craft_audio::opus::Encoder` (SILK / hybrid / CELT, 48 kHz, 20 ms packets,
+//! Opus from `waraq_audio::opus::Encoder` (SILK / hybrid / CELT, 48 kHz, 20 ms packets,
 //! `CodecDelay` = pre-skip). WAV (RIFF, PCM or IEEE float; RF64 past 4 GiB) and AIFF (big-endian
 //! PCM, 80-bit extended sample rate; AIFF-C `fl32` for float; an error past 4 GiB, which AIFF
 //! cannot hold) follow their published file layouts.
 
 use std::io::{Seek, SeekFrom, Write};
 
-use craft_audio::opus::encoder as opus;
-use craft_audio::pcm_export;
-use effectcraft_project::Comp;
-use effectcraft_project::render_queue::{AudioFormat, Channels};
-use effectcraft_time::{FrameRate, TICKS_PER_SECOND, Tick};
+use waraq_audio::opus::encoder as opus;
+use waraq_audio::pcm_export;
+use effectwaraq_project::Comp;
+use effectwaraq_project::render_queue::{AudioFormat, Channels};
+use effectwaraq_time::{FrameRate, TICKS_PER_SECOND, Tick};
 use web_time::Instant;
 
 use crate::encode::{mix, pcm_bytes};
@@ -132,8 +132,8 @@ fn cluster(frames: &mut [Frame]) -> Vec<u8> {
 pub(crate) fn opus_encoder(job: &Cx) -> Result<opus::Encoder> {
     let channels = if job.output.audio_channels == 1 { 1 } else { 2 };
     let app = match job.output.opus_application {
-        effectcraft_project::render_queue::OpusApplication::Audio => opus::Application::Audio,
-        effectcraft_project::render_queue::OpusApplication::Voip => opus::Application::Voip,
+        effectwaraq_project::render_queue::OpusApplication::Audio => opus::Application::Audio,
+        effectwaraq_project::render_queue::OpusApplication::Voip => opus::Application::Voip,
     };
     opus::Encoder::with_application(channels, job.output.opus_bitrate_kbps.clamp(6, 510) * 1000, app).map_err(opus_error)
 }
@@ -254,7 +254,7 @@ impl OpusTrack {
             self.pcm.extend(mix(job, start, n, OPUS_RATE));
             self.cursor = end;
         }
-        let fs = craft_audio::opus::Encoder::FRAME_SIZE * self.channels;
+        let fs = waraq_audio::opus::Encoder::FRAME_SIZE * self.channels;
         if finish && !self.pcm.is_empty() {
             // Pad the last packet (pre-skip + padding cover the encoder delay).
             let pad = (fs - self.pcm.len() % fs) % fs + fs;
@@ -272,7 +272,7 @@ impl OpusTrack {
 }
 
 pub(crate) async fn webm(job: &Cx<'_>, comp: &Comp, w: u32, h: u32, st: &mut State<'_>) -> Result<Report> {
-    if job.output.webm_codec == effectcraft_project::render_queue::WebmVideoCodec::Av1 {
+    if job.output.webm_codec == effectwaraq_project::render_queue::WebmVideoCodec::Av1 {
         return crate::webm_av1::webm_av1(job, comp, w, h, st).await;
     }
     let rate = job.settings.rate(comp);
@@ -280,7 +280,7 @@ pub(crate) async fn webm(job: &Cx<'_>, comp: &Comp, w: u32, h: u32, st: &mut Sta
     let colour_channels = if job.output.channels == Channels::Alpha { Channels::Alpha } else { Channels::Rgb };
     let quality = job.output.quality.clamp(1, 100);
     let fps = rate.as_f64().max(1.0);
-    let cfg = craft_video::vp9::EncoderConfig {
+    let cfg = waraq_video::vp9::EncoderConfig {
         width: w,
         height: h,
         quality,
@@ -290,8 +290,8 @@ pub(crate) async fn webm(job: &Cx<'_>, comp: &Comp, w: u32, h: u32, st: &mut Sta
         frame_rate: fps,
         loop_filter: true,
     };
-    let mut color_enc = craft_video::vp9::Vp9Encoder::new(cfg.clone());
-    let mut alpha_enc = alpha.then(|| craft_video::vp9::Vp9Encoder::new(cfg.clone()));
+    let mut color_enc = waraq_video::vp9::Vp9Encoder::new(cfg.clone());
+    let mut alpha_enc = alpha.then(|| waraq_video::vp9::Vp9Encoder::new(cfg.clone()));
     let with_audio = wants_audio(job);
     let (span_start, span_end) = job.settings.span(comp);
     let mut audio = OpusTrack::new(job, with_audio, span_start)?;
@@ -324,12 +324,12 @@ pub(crate) async fn webm(job: &Cx<'_>, comp: &Comp, w: u32, h: u32, st: &mut Sta
         for (j, px) in pixels.iter().enumerate() {
             let (color, a) = rayon::join(
                 || {
-                    let (y, u, vv) = craft_video::vp9::rgba_to_yuv420(px, w, h, false);
+                    let (y, u, vv) = waraq_video::vp9::rgba_to_yuv420(px, w, h, false);
                     color_enc.encode_frame(&y, &u, &vv, false)
                 },
                 || {
                     alpha_enc.as_mut().map(|ea| {
-                        let (y, u, vv) = craft_video::vp9::alpha_to_yuv420(px, w, h);
+                        let (y, u, vv) = waraq_video::vp9::alpha_to_yuv420(px, w, h);
                         ea.encode_frame(&y, &u, &vv, false).data
                     })
                 },

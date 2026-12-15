@@ -1,7 +1,7 @@
 //! Standard base64 (RFC 4648 §4, padded): MCP image content and the control channel's inline PNGs.
 
 pub fn encode(data: &[u8]) -> String {
-    craft_mime::base64::STANDARD.encode(data)
+    waraq_mime::base64::STANDARD.encode(data)
 }
 
 /// Decode, ignoring ASCII whitespace; `None` on any other invalid input.

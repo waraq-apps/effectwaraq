@@ -2,9 +2,9 @@
 //! render): the fill and the outline follow Dark and Light, and the two themes differ. `MARKER_NAMES_SNAPSHOT=/abs/dir`
 //! also saves the rendered panel for each theme.
 
-use effectcraft_engine::Session;
-use effectcraft_ui_egui::EffectcraftApp;
-use effectcraft_ui_egui::theme::ThemeKind;
+use effectwaraq_engine::Session;
+use effectwaraq_ui_egui::EffectwaraqApp;
+use effectwaraq_ui_egui::theme::ThemeKind;
 use egui_kittest::Harness;
 use serde_json::json;
 
@@ -22,8 +22,8 @@ fn the_name_box_follows_the_theme() {
 
     let mut h = Harness::builder()
         .with_size(egui::vec2(1600.0, 1000.0))
-        .with_context_setup(effectcraft_ui_egui::framework::install_headless)
-        .build_eframe(move |_| EffectcraftApp::new(s));
+        .with_context_setup(effectwaraq_ui_egui::framework::install_headless)
+        .build_eframe(move |_| EffectwaraqApp::new(s));
     h.run_steps(4);
     let ctx = h.ctx.clone();
 
@@ -68,8 +68,8 @@ fn a_short_duration_stays_visible_beside_the_name_box() {
 
     let mut h = Harness::builder()
         .with_size(egui::vec2(1600.0, 1000.0))
-        .with_context_setup(effectcraft_ui_egui::framework::install_headless)
-        .build_eframe(move |_| EffectcraftApp::new(s));
+        .with_context_setup(effectwaraq_ui_egui::framework::install_headless)
+        .build_eframe(move |_| EffectwaraqApp::new(s));
     h.run_steps(5);
     let tokens = h.state().tokens;
     let centre = |id: &str| {
@@ -108,8 +108,8 @@ fn a_later_name_box_does_not_hide_an_earlier_duration_cap() {
     s.execute("markers.set", json!({"new": true, "time": 1.3, "comment": "This name overlaps the earlier endpoint", "label": "Blue"})).unwrap();
     let mut h = Harness::builder()
         .with_size(egui::vec2(1600.0, 1000.0))
-        .with_context_setup(effectcraft_ui_egui::framework::install_headless)
-        .build_eframe(move |_| EffectcraftApp::new(s));
+        .with_context_setup(effectwaraq_ui_egui::framework::install_headless)
+        .build_eframe(move |_| EffectwaraqApp::new(s));
     h.run_steps(5);
     let a = h.state().auto.find("timeline.marker.0").unwrap().rect;
     let b = h.state().auto.find("timeline.marker.1").unwrap().rect;

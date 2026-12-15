@@ -4,7 +4,7 @@ use super::{Acc, Buf, EffectCtx, IntoParallelIterator, ParallelIterator, Post, S
 
 /// CC Ball Action's Coloring: how a ball takes its colour from the layer under its grid cell.
 /// An approximation: After Effects' own meaning is not published beyond "how smooth the
-/// balls look". Crisp takes the nearest pixel, Medium keeps EffectCraft's earlier smooth
+/// balls look". Crisp takes the nearest pixel, Medium keeps EffectWaraq's earlier smooth
 /// sample at the cell centre (for compatibility), Smooth averages 16 samples over the cell.
 pub(super) const BALL_COLORING: &[&str] = &["Crisp", "Medium", "Smooth"];
 pub(super) const BALL_COLORING_MEDIUM: u32 = 1;
@@ -27,7 +27,7 @@ fn f_or(ctx: &EffectCtx, id: &str, default: f64) -> f64 {
 
 /// The layer's straight colour and alpha for the ball of the grid cell centred on (`sx`, `sy`)
 /// (buffer pixels, cell `cell` buffer pixels wide), by Coloring `coloring`.
-fn ball_color(src: &effectcraft_raster::Image, sx: f64, sy: f64, cell: f64, coloring: u32) -> ([f32; 3], f32) {
+fn ball_color(src: &effectwaraq_raster::Image, sx: f64, sy: f64, cell: f64, coloring: u32) -> ([f32; 3], f32) {
     match coloring {
         // Crisp: the pixel under the cell centre.
         0 => unpremul(src.get(sx.floor() as i64, sy.floor() as i64)),
@@ -116,7 +116,7 @@ fn ball_action_plan(ctx: &EffectCtx, b: &Buf) -> SpritePlan {
     };
     // Displace: pushes each ball along z by its Displace Property (high values towards the
     // camera, pivoting at the property's middle value); 100 moves the extremes by half the
-    // layer's diagonal. Scale, direction, pivot and range are EffectCraft's own choice,
+    // layer's diagonal. Scale, direction, pivot and range are EffectWaraq's own choice,
     // pending a comparison with After Effects. Clamped so huge values stay finite.
     let displace = pr.f("displace").clamp(-1000.0, 1000.0) as f32;
     let displace_prop = pr.values.get("displaceProperty").map(|v| v.as_enum()).unwrap_or(BALL_DISPLACE_BRIGHTNESS);

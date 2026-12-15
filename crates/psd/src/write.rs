@@ -2,11 +2,11 @@
 //! Grayscale, 8 or 16 bits, raw or RLE channels, pixel layers with layer masks, groups and any
 //! additional-information blocks (helpers below build text, effects, fill and adjustment
 //! blocks). Used to generate test fixtures; not a full exporter. The file itself is laid out and
-//! encoded by craft-psd ([`craft_psd::PsdFile::to_bytes`]).
+//! encoded by waraq-psd ([`waraq_psd::PsdFile::to_bytes`]).
 
-use craft_psd::layer::{LayerInfo, LayerRecord};
-use craft_psd::tagged::{SectionType, TaggedBlock};
-use craft_psd::{
+use waraq_psd::layer::{LayerInfo, LayerRecord};
+use waraq_psd::tagged::{SectionType, TaggedBlock};
+use waraq_psd::{
     BlendMode, BlendingRanges, ChannelData, Compression, GlobalLayerMask, Header, ImageData, LayerFlags, LayerInfoPlacement, MaskData, PsdFile, Version,
 };
 
@@ -157,8 +157,8 @@ fn compression(doc: &WDoc) -> Compression {
     if doc.rle { Compression::Rle } else { Compression::Raw }
 }
 
-/// One channel of a `w`×`h` plane, encoded by craft-psd. An empty plane is written raw.
-fn channel(id: i16, v: &[f32], w: usize, h: usize, doc: &WDoc) -> craft_psd::Result<ChannelData> {
+/// One channel of a `w`×`h` plane, encoded by waraq-psd. An empty plane is written raw.
+fn channel(id: i16, v: &[f32], w: usize, h: usize, doc: &WDoc) -> waraq_psd::Result<ChannelData> {
     let c = if w == 0 || h == 0 { Compression::Raw } else { compression(doc) };
     let samples = encode_samples(v, doc.depth);
     // A PSD RLE row holds at most 65535 bytes; a wider plane is written raw.
@@ -180,12 +180,12 @@ fn legacy_name(s: &str) -> Vec<u8> {
     s.bytes().map(|c| if c < 0x80 { c } else { b'?' }).take(255).collect()
 }
 
-fn psd_rect(r: Rect) -> craft_psd::Rect {
-    craft_psd::Rect { top: r.top, left: r.left, bottom: r.bottom, right: r.right }
+fn psd_rect(r: Rect) -> waraq_psd::Rect {
+    waraq_psd::Rect { top: r.top, left: r.left, bottom: r.bottom, right: r.right }
 }
 
 /// The layer record of `l`: pixels, mask, name, section and blocks.
-fn record(l: &WLayer, doc: &WDoc) -> craft_psd::Result<LayerRecord> {
+fn record(l: &WLayer, doc: &WDoc) -> waraq_psd::Result<LayerRecord> {
     let (w, h) = (l.rect.width() as usize, l.rect.height() as usize);
     let n = w * h;
     let alpha: Vec<f32> = l.pixels.iter().take(n).map(|p| p[3]).collect();
@@ -198,7 +198,7 @@ fn record(l: &WLayer, doc: &WDoc) -> craft_psd::Result<LayerRecord> {
     let mut mask = MaskData::None;
     if let Some(m) = &l.mask {
         channels.push(channel(-2, &m.data, m.rect.width() as usize, m.rect.height() as usize, doc)?);
-        mask = MaskData::Mask(craft_psd::LayerMask::new(psd_rect(m.rect), m.default_color, if m.disabled { 2 } else { 0 }));
+        mask = MaskData::Mask(waraq_psd::LayerMask::new(psd_rect(m.rect), m.default_color, if m.disabled { 2 } else { 0 }));
     }
     let mut flags = LayerFlags(8);
     flags.set_hidden(l.hidden);
@@ -252,17 +252,17 @@ fn flatten(doc: &WDoc) -> Vec<[f32; 4]> {
     acc
 }
 
-/// Serialise a document with craft-psd.
+/// Serialise a document with waraq-psd.
 pub fn write(doc: &WDoc) -> Vec<u8> {
     // Every input `WDoc` describes is in range for the writer; a failure is a bug in the caller.
     #[allow(clippy::expect_used)]
     build(doc).and_then(|f| f.to_bytes()).expect("a WDoc is always writable")
 }
 
-fn build(doc: &WDoc) -> craft_psd::Result<PsdFile> {
+fn build(doc: &WDoc) -> waraq_psd::Result<PsdFile> {
     let cc = doc.mode.color_channels();
-    let header = Header::new(Version::Psd, doc.width, doc.height, (cc + 1) as u16, doc.depth, craft_psd::ColorMode::from_u16(doc.mode.to_u16()));
-    let layers = doc.layers.iter().map(|l| record(l, doc)).collect::<craft_psd::Result<Vec<_>>>()?;
+    let header = Header::new(Version::Psd, doc.width, doc.height, (cc + 1) as u16, doc.depth, waraq_psd::ColorMode::from_u16(doc.mode.to_u16()));
+    let layers = doc.layers.iter().map(|l| record(l, doc)).collect::<waraq_psd::Result<Vec<_>>>()?;
     let has_layers = !layers.is_empty();
     let mut global_blocks = vec![];
     if has_layers && !doc.linked.is_empty() {
@@ -285,7 +285,7 @@ fn build(doc: &WDoc) -> craft_psd::Result<PsdFile> {
         // 16- and 32-bit layers go in an `Lr16` / `Lr32` block, as Photoshop writes them.
         layer_info_placement: match doc.depth {
             16 | 32 if has_layers => {
-                LayerInfoPlacement::GlobalBlock { index: 0, signature: *b"8BIM", key: craft_psd::tiff::layer_info_key(doc.depth), padding: None }
+                LayerInfoPlacement::GlobalBlock { index: 0, signature: *b"8BIM", key: waraq_psd::tiff::layer_info_key(doc.depth), padding: None }
             }
             _ => LayerInfoPlacement::Section,
         },
@@ -384,7 +384,7 @@ pub fn smart_object_block_warped(uuid: &str, quad: [[f64; 2]; 4], size: [f64; 2]
         d = d.with("warp", DValue::Descriptor(w));
     }
     let mut out = vec![];
-    craft_psd::tagged::append_smart_object_data(&mut out, &d);
+    waraq_psd::tagged::append_smart_object_data(&mut out, &d);
     (*b"SoLd", out)
 }
 
@@ -397,33 +397,33 @@ pub fn text_block(text: &str, origin: [f64; 2], font: &str, size: f64, color: [f
         .with("Ornt", DValue::Enum("Ornt".into(), "Hrzn".into()))
         .with("EngineData", DValue::Raw(engine_data::minimal(text, font, size, color, justification)));
     let warp = Descriptor::new("warp").with("warpStyle", DValue::Enum("warpStyle".into(), "warpNone".into()));
-    craft_psd::text::append_type_layer_data_with_zero_bounds(&mut d, &[1.0, 0.0, 0.0, 1.0, origin[0], origin[1]], &desc, &warp);
+    waraq_psd::text::append_type_layer_data_with_zero_bounds(&mut d, &[1.0, 0.0, 0.0, 1.0, origin[0], origin[1]], &desc, &warp);
     (*b"TySh", d)
 }
 
 /// `lfx2`: layer effects from an effects descriptor (`null` class with `DrSh`, `FrFX`…).
 pub fn effects_block(desc: &Descriptor) -> ([u8; 4], Vec<u8>) {
     let mut d = vec![];
-    craft_psd::tagged::append_layer_effects_data(&mut d, desc);
+    waraq_psd::tagged::append_layer_effects_data(&mut d, desc);
     (*b"lfx2", d)
 }
 
 /// `SoCo`: solid colour fill.
 pub fn solid_color_block(rgb: [f64; 3]) -> ([u8; 4], Vec<u8>) {
     let mut d = vec![];
-    craft_psd::tagged::append_solid_color_data(&mut d, &Descriptor::new("null").with("Clr ", DValue::Descriptor(Descriptor::rgb(rgb))));
+    waraq_psd::tagged::append_solid_color_data(&mut d, &Descriptor::new("null").with("Clr ", DValue::Descriptor(Descriptor::rgb(rgb))));
     (*b"SoCo", d)
 }
 
 /// `hue2`: Hue/Saturation (master).
 pub fn hue_sat_block(hue: i16, sat: i16, light: i16) -> ([u8; 4], Vec<u8>) {
-    let block = craft_psd::adjust::hue_saturation_block(hue, sat, light);
+    let block = waraq_psd::adjust::hue_saturation_block(hue, sat, light);
     (block.key, block.data)
 }
 
 /// `levl`: Levels (composite record).
 pub fn levels_block(in_black: i16, in_white: i16, out_black: i16, out_white: i16, gamma: f64) -> ([u8; 4], Vec<u8>) {
-    let block = craft_psd::adjust::levels_block(in_black, in_white, out_black, out_white, (gamma * 100.0).round() as i16);
+    let block = waraq_psd::adjust::levels_block(in_black, in_white, out_black, out_white, (gamma * 100.0).round() as i16);
     (block.key, block.data)
 }
 
@@ -432,12 +432,12 @@ pub fn invert_block() -> ([u8; 4], Vec<u8>) {
 }
 
 pub fn brightness_block(brightness: i16, contrast: i16) -> ([u8; 4], Vec<u8>) {
-    let block = craft_psd::adjust::brightness_contrast_block(brightness, contrast);
+    let block = waraq_psd::adjust::brightness_contrast_block(brightness, contrast);
     (block.key, block.data)
 }
 
 pub fn exposure_block(exposure: f32, offset: f32, gamma: f32) -> ([u8; 4], Vec<u8>) {
-    let block = craft_psd::adjust::exposure_block(exposure, offset, gamma);
+    let block = waraq_psd::adjust::exposure_block(exposure, offset, gamma);
     (block.key, block.data)
 }
 

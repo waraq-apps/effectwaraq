@@ -14,7 +14,7 @@ pub mod scopes;
 pub mod warp;
 pub mod yuv;
 
-use effectcraft_color::{BlendMode, blend_pixel};
+use effectwaraq_color::{BlendMode, blend_pixel};
 use rayon::prelude::*;
 
 pub use blur::{

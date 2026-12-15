@@ -9,7 +9,7 @@ pub fn is_psd(bytes: &[u8]) -> bool {
 }
 
 impl Psd {
-    /// Reads the structure with [`craft_psd::PsdFile::from_source`]: header, colour mode data,
+    /// Reads the structure with [`waraq_psd::PsdFile::from_source`]: header, colour mode data,
     /// layer records with their additional information and the global blocks. Channel data and
     /// the merged image stay in `data` (as ranges), decoded on demand.
     pub fn parse(data: impl Into<Arc<[u8]>>) -> Result<Psd> {
@@ -80,8 +80,8 @@ impl Psd {
     }
 
     /// One layer record of the model, its additional information read into [`Layer`].
-    /// `splice` maps craft-psd's offsets back into `self.data` (see [`read_file`]).
-    fn layer(&self, rec: &craft_psd::LayerRecord, index: usize, splice: Splice) -> Result<Layer> {
+    /// `splice` maps waraq-psd's offsets back into `self.data` (see [`read_file`]).
+    fn layer(&self, rec: &waraq_psd::LayerRecord, index: usize, splice: Splice) -> Result<Layer> {
         let channels = rec
             .channels
             .iter()
@@ -105,7 +105,7 @@ impl Psd {
             name: crate::read::decode_mac_roman(&rec.name),
             ..Default::default()
         };
-        if let craft_psd::MaskData::Mask(m) = &rec.mask {
+        if let waraq_psd::MaskData::Mask(m) = &rec.mask {
             let rect = Rect { top: m.rect.top, left: m.rect.left, bottom: m.rect.bottom, right: m.rect.right };
             l.mask = Some(LayerMask { rect, default_color: m.default_color, disabled: m.flags & 2 != 0, inverted: m.flags & 4 != 0 });
         }
@@ -131,23 +131,23 @@ impl Psd {
     /// Linked layer data records (spec: "Linked Layer"): length, kind (`liFD` embedded data,
     /// `liFE` external file, `liFA` alias), version, unique id, original file name, type,
     /// creator, data length, optional descriptors, then the data. A damaged record ends the list.
-    /// Ranges in [`LinkedFile::data`] are in the document bytes (`self.data`); craft-psd reports
+    /// Ranges in [`LinkedFile::data`] are in the document bytes (`self.data`); waraq-psd reports
     /// them relative to the block, so the block's start is added back.
     fn linked_files(&mut self, data: &[u8], start: usize, end: usize) {
         let Some(block) = data.get(start..end) else { return };
-        for f in craft_psd::smart::linked_files(block) {
+        for f in waraq_psd::smart::linked_files(block) {
             self.linked.push(LinkedFile { uuid: f.uuid, name: f.name, file_type: f.file_type, data: f.data.map(|r| (start + r.start)..(start + r.end)) });
         }
     }
 
-    fn layer_block(&self, l: &mut Layer, block: &craft_psd::tagged::TaggedBlock) -> Result<()> {
+    fn layer_block(&self, l: &mut Layer, block: &waraq_psd::tagged::TaggedBlock) -> Result<()> {
         let key = &block.key;
         let b = block.data.as_slice();
         match key {
             b"luni" => {
                 // Shared framing rejects truncated counts/payloads before allocation. Only
                 // the first record belongs to this block; UTF-16 repair and naming stay local.
-                let units = craft_psd::unicode_names::records(b).next().ok_or(Error::Truncated)?;
+                let units = waraq_psd::unicode_names::records(b).next().ok_or(Error::Truncated)?;
                 let mut name: String = char::decode_utf16(units.as_chunks::<2>().0.iter().map(|v| u16::from_be_bytes(*v)))
                     .map(|v| v.unwrap_or(char::REPLACEMENT_CHARACTER))
                     .collect();
@@ -157,7 +157,7 @@ impl Psd {
                 }
             }
             b"lyid" | b"iOpa" => {
-                use craft_psd::tagged::BlockData;
+                use waraq_psd::tagged::BlockData;
                 // Borrow the original block; short fields keep the previous value,
                 // while complete prefixes retain the shared parser's trailing-byte policy.
                 match block.parsed().transpose().map_err(|e| error(&e))? {
@@ -167,7 +167,7 @@ impl Psd {
                 }
             }
             b"lsct" | b"lsdk" => {
-                use craft_psd::tagged::{SectionDivider, SectionType};
+                use waraq_psd::tagged::{SectionDivider, SectionType};
                 let divider = SectionDivider::from_bytes_recovering_blend(b).map_err(|e| error(&e))?;
                 l.section = match divider.kind {
                     SectionType::OpenFolder => Section::OpenFolder,
@@ -180,13 +180,13 @@ impl Psd {
                 }
             }
             b"TySh" => {
-                let prefix = craft_psd::text::TypeLayerPrefix::from_bytes_with_limits(b, descriptor::PARSE_LIMITS).map_err(descriptor::desc_err)?;
+                let prefix = waraq_psd::text::TypeLayerPrefix::from_bytes_with_limits(b, descriptor::PARSE_LIMITS).map_err(descriptor::desc_err)?;
                 let mut t = prefix.transform;
                 // A transform with NaN/inf is unusable: fall back to the identity.
                 if t.iter().any(|v| !v.is_finite()) {
                     t = [1.0, 0.0, 0.0, 1.0, 0.0, 0.0];
                 }
-                let d = descriptor::from_craft_descriptor(prefix.descriptor);
+                let d = descriptor::from_waraq_descriptor(prefix.descriptor);
                 let text = d.text("Txt ").unwrap_or_default().replace("\r\n", "\n").replace('\r', "\n");
                 let text = text.strip_suffix('\n').map(str::to_string).unwrap_or(text);
                 let style = d.raw("EngineData").map(|e| engine_data::text_style(&engine_data::parse_lossy(e))).unwrap_or_default();
@@ -196,7 +196,7 @@ impl Psd {
             }
             b"lfx2" | b"SoCo" | b"CgEd" => {
                 if let Some(parsed) = block.descriptor_prefix_recovering_versions_with_limits(descriptor::PARSE_LIMITS) {
-                    let d = descriptor::from_craft_descriptor(parsed.map_err(descriptor::desc_err)?);
+                    let d = descriptor::from_waraq_descriptor(parsed.map_err(descriptor::desc_err)?);
                     match key {
                         b"lfx2" => l.effects = Some(d),
                         b"SoCo" => l.fill = d.color("Clr "),
@@ -212,7 +212,7 @@ impl Psd {
             }
             b"nvrt" => l.adjustment = Some(Adjustment::Invert),
             b"brit" | b"hue2" | b"hue " | b"levl" | b"expA" => {
-                if let Some(adjustment) = craft_psd::adjust::Adjustment::from_block(key, b) {
+                if let Some(adjustment) = waraq_psd::adjust::Adjustment::from_block(key, b) {
                     let adjustment = adjustment.map_err(|e| error(&e))?;
                     // Photoshop can write brit beside CgEd: retain Effect's first-only
                     // brit policy while other complete typed blocks replace prior values.
@@ -226,13 +226,13 @@ impl Psd {
             }
             b"SoLd" | b"SoLE" => {
                 l.smart_object =
-                    Some(craft_psd::smart::SmartObject::from_placed_layer_data_with_limits(b, crate::descriptor::PARSE_LIMITS).map_err(|e| error(&e))?);
+                    Some(waraq_psd::smart::SmartObject::from_placed_layer_data_with_limits(b, crate::descriptor::PARSE_LIMITS).map_err(|e| error(&e))?);
             }
             b"PlLd" if l.smart_object.is_none() => {
-                l.smart_object = Some(craft_psd::smart::SmartObject::from_placed_layer(b).map_err(|e| error(&e))?);
+                l.smart_object = Some(waraq_psd::smart::SmartObject::from_placed_layer(b).map_err(|e| error(&e))?);
             }
             b"vmsk" | b"vsms" => {
-                let block = craft_psd::path::VectorMaskBlock::from_bytes(b).map_err(|e| error(&e))?;
+                let block = waraq_psd::path::VectorMaskBlock::from_bytes(b).map_err(|e| error(&e))?;
                 l.vector_mask = Some(self.vector_paths(&block));
             }
             _ => {}
@@ -240,8 +240,8 @@ impl Psd {
         Ok(())
     }
 
-    fn vector_paths(&self, block: &craft_psd::path::VectorMaskBlock) -> VectorMask {
-        use craft_psd::path::{VectorMaskBlock, selector};
+    fn vector_paths(&self, block: &waraq_psd::path::VectorMaskBlock) -> VectorMask {
+        use waraq_psd::path::{VectorMaskBlock, selector};
         let (w, h) = (self.width as f64, self.height as f64);
         let mut vm = VectorMask {
             inverted: block.flags & VectorMaskBlock::FLAG_INVERT != 0,
@@ -331,8 +331,8 @@ impl Psd {
 
 /// The header, colour mode data and merged image offset of a document whose layer and mask
 /// section cannot be read: `None` when the merged image cannot be reached either.
-fn flattened(data: &[u8]) -> Option<(craft_psd::Header, Vec<u8>, usize)> {
-    let head = craft_psd::head::HeadView::from_bytes(data).ok()?;
+fn flattened(data: &[u8]) -> Option<(waraq_psd::Header, Vec<u8>, usize)> {
+    let head = waraq_psd::head::HeadView::from_bytes(data).ok()?;
     let at = usize::try_from(head.layer_section_offset).ok()?;
     let len = if head.header.version.is_psb() {
         u64::from_be_bytes(data.get(at..at + 8)?.try_into().ok()?)
@@ -346,20 +346,20 @@ fn flattened(data: &[u8]) -> Option<(craft_psd::Header, Vec<u8>, usize)> {
 
 /// Linked-file blocks can be most of a file: leave them in the source, read in place.
 fn linked(key: &[u8; 4], _len: u64) -> bool {
-    craft_psd::smart::is_linked_layer_key(key)
+    waraq_psd::smart::is_linked_layer_key(key)
 }
 
-/// Reads `data` with craft-psd. Where that loses what the old reader kept, it reads a copy with
+/// Reads `data` with waraq-psd. Where that loses what the old reader kept, it reads a copy with
 /// the obstacle taken out, and the [`Splice`] maps the copy's offsets back into `data`:
 /// - a damaged image resource (resources are not part of the model): no resources;
 /// - damaged layer records in the section: none there, so a global `Lr16`/`Lr32`/`Layr` block
 ///   can still give the layers;
 /// - a global layer block that starts with its own length (both layouts are accepted), or
 ///   that follows up to three stray bytes: the block without them.
-fn read_file(data: &Arc<[u8]>) -> (std::result::Result<craft_psd::PsdFile, craft_psd::PsdError>, Splice) {
-    let read = |d: Arc<[u8]>| craft_psd::PsdFile::from_source_deferring(craft_psd::source::Source::new(d), linked, |_| Ok(false), |_| false).map(|(f, _)| f);
-    let layered = |f: &craft_psd::PsdFile| f.layer_info.as_ref().is_some_and(|i| !i.layers.is_empty());
-    let retry = |copy: Option<(Vec<u8>, Splice)>, accept: &dyn Fn(&craft_psd::PsdFile) -> bool| {
+fn read_file(data: &Arc<[u8]>) -> (std::result::Result<waraq_psd::PsdFile, waraq_psd::PsdError>, Splice) {
+    let read = |d: Arc<[u8]>| waraq_psd::PsdFile::from_source_deferring(waraq_psd::source::Source::new(d), linked, |_| Ok(false), |_| false).map(|(f, _)| f);
+    let layered = |f: &waraq_psd::PsdFile| f.layer_info.as_ref().is_some_and(|i| !i.layers.is_empty());
+    let retry = |copy: Option<(Vec<u8>, Splice)>, accept: &dyn Fn(&waraq_psd::PsdFile) -> bool| {
         let (copy, splice) = copy?;
         read(copy.into()).ok().filter(|f| accept(f)).map(|f| (f, splice))
     };
@@ -393,7 +393,7 @@ fn without_resources(data: &[u8]) -> Option<(Vec<u8>, Splice)> {
 }
 
 fn without_section_layers(data: &[u8]) -> Option<(Vec<u8>, Splice)> {
-    let head = craft_psd::head::HeadView::from_bytes(data).ok()?;
+    let head = waraq_psd::head::HeadView::from_bytes(data).ok()?;
     let ls = usize::try_from(head.layer_section_offset).ok()?;
     let w = field(data);
     let li_at = ls.checked_add(w)?;
@@ -405,7 +405,7 @@ fn without_section_layers(data: &[u8]) -> Option<(Vec<u8>, Splice)> {
 /// declared lengths (so a linked file's payload is never searched): up to three stray bytes
 /// before the first block, or the block's payload starting with its own length.
 fn prefixed_layer_block(data: &[u8]) -> Option<(Vec<u8>, Splice)> {
-    let head = craft_psd::head::HeadView::from_bytes(data).ok()?;
+    let head = waraq_psd::head::HeadView::from_bytes(data).ok()?;
     let ls = usize::try_from(head.layer_section_offset).ok()?;
     let w = field(data);
     let end = be(data, ls, w)?.checked_add(ls + w)?.min(data.len());
@@ -414,7 +414,7 @@ fn prefixed_layer_block(data: &[u8]) -> Option<(Vec<u8>, Splice)> {
     let blocks = be(data, gm_at, 4)?.checked_add(gm_at + 4)?;
     let mut pos = blocks;
     let is_sig = |i: usize| matches!(data.get(i..i + 4), Some(b"8BIM" | b"8B64"));
-    // Stray bytes before the first block hide every block from craft-psd.
+    // Stray bytes before the first block hide every block from waraq-psd.
     let mut lead = None;
     while pos < end {
         let skip = (0..=3).find(|&k| is_sig(pos + k))?;
@@ -424,7 +424,7 @@ fn prefixed_layer_block(data: &[u8]) -> Option<(Vec<u8>, Splice)> {
             lead = Some((pos, skip));
         }
         let key: [u8; 4] = data.get(at + 4..at + 8)?.try_into().ok()?;
-        let width = if craft_psd::tagged::uses_long_length(head.header.version, &key) { 8 } else { 4 };
+        let width = if waraq_psd::tagged::uses_long_length(head.header.version, &key) { 8 } else { 4 };
         let len = be(data, at + 8, width)?;
         let body = at + 8 + width;
         if matches!(&key, b"Lr16" | b"Lr32" | b"Layr") {
@@ -471,26 +471,26 @@ impl Splice {
 /// Whether the layer section's (unreadable) layer count is negative, which marks the merged
 /// image's first extra channel as its transparency.
 fn section_merged_alpha(data: &[u8]) -> bool {
-    let Ok(head) = craft_psd::head::HeadView::from_bytes(data) else { return false };
+    let Ok(head) = waraq_psd::head::HeadView::from_bytes(data) else { return false };
     let field = if head.header.version.is_psb() { 8 } else { 4 };
     let Some(at) = usize::try_from(head.layer_section_offset).ok().and_then(|a| a.checked_add(2 * field)) else { return false };
     let has_info = data.get(at - field..at).is_some_and(|l| l.iter().any(|&b| b != 0));
     has_info && data.get(at..at + 2).is_some_and(|c| i16::from_be_bytes([c[0], c[1]]) < 0)
 }
 
-/// This crate's error for one from craft-psd.
-fn error(e: &craft_psd::PsdError) -> Error {
+/// This crate's error for one from waraq-psd.
+fn error(e: &waraq_psd::PsdError) -> Error {
     match e {
-        craft_psd::PsdError::UnexpectedEof { .. } => Error::Truncated,
-        craft_psd::PsdError::InvalidSignature { .. } | craft_psd::PsdError::UnsupportedVersion(_) => Error::NotPsd,
-        craft_psd::PsdError::Unsupported(s) => Error::Unsupported(s.clone()),
+        waraq_psd::PsdError::UnexpectedEof { .. } => Error::Truncated,
+        waraq_psd::PsdError::InvalidSignature { .. } | waraq_psd::PsdError::UnsupportedVersion(_) => Error::NotPsd,
+        waraq_psd::PsdError::Unsupported(s) => Error::Unsupported(s.clone()),
         other => Error::Invalid(other.to_string()),
     }
 }
 
-/// App representation only; binary field framing belongs to craft-psd.
-fn from_shared_adjustment(value: craft_psd::adjust::Adjustment) -> Adjustment {
-    use craft_psd::adjust::Adjustment as Shared;
+/// App representation only; binary field framing belongs to waraq-psd.
+fn from_shared_adjustment(value: waraq_psd::adjust::Adjustment) -> Adjustment {
+    use waraq_psd::adjust::Adjustment as Shared;
     match value {
         Shared::Invert => Adjustment::Invert,
         Shared::BrightnessContrast { brightness, contrast, legacy } => Adjustment::BrightnessContrast { brightness, contrast, legacy },

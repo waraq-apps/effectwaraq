@@ -1,5 +1,5 @@
 use super::*;
-use craft_psd::descriptor::{Class, Descriptor as SharedDescriptor, Id, ReferenceItem, UnicodeString, Value};
+use waraq_psd::descriptor::{Class, Descriptor as SharedDescriptor, Id, ReferenceItem, UnicodeString, Value};
 
 fn block(transform: [f64; 6], descriptor: SharedDescriptor) -> Vec<u8> {
     let mut b = 999u16.to_be_bytes().to_vec();
@@ -66,8 +66,8 @@ fn text_prefix_preserves_descriptor_normalization_and_bounds_precedence() {
         .with("ref ", Value::Reference(vec![ReferenceItem::Identifier { class: class.clone(), id: 7 }]))
         .with("cls ", Value::Class(class.clone()))
         .with("nums", Value::UnitFloats { unit: *b"#Pxl", values: vec![f64::NEG_INFINITY, 2.0] });
-    let raw = craft_psd::text::TypeLayerPrefix::from_bytes_with_limits(&block([1.0; 6], d), descriptor::PARSE_LIMITS).unwrap();
-    let converted = descriptor::from_craft_descriptor(raw.descriptor);
+    let raw = waraq_psd::text::TypeLayerPrefix::from_bytes_with_limits(&block([1.0; 6], d), descriptor::PARSE_LIMITS).unwrap();
+    let converted = descriptor::from_waraq_descriptor(raw.descriptor);
     assert_eq!(converted.class_id, "TxLr");
     assert_eq!(converted.items[1].1, descriptor::DValue::Reference(vec![descriptor::RefItem::IdentifierWithClass(class, 7)]));
     assert_eq!(converted.items[2].1, descriptor::DValue::Class("named".into(), "abcd".into()));
@@ -79,7 +79,7 @@ fn text_prefix_enforces_effect_descriptor_count_limit_before_reading_items() {
     let mut data = block([1.0; 6], SharedDescriptor::new("TxLr"));
     let end = data.len();
     data[end - 4..].copy_from_slice(&100_001u32.to_be_bytes());
-    let err = craft_psd::text::TypeLayerPrefix::from_bytes_with_limits(&data, descriptor::PARSE_LIMITS).unwrap_err();
+    let err = waraq_psd::text::TypeLayerPrefix::from_bytes_with_limits(&data, descriptor::PARSE_LIMITS).unwrap_err();
     assert!(matches!(descriptor::desc_err(err), Error::Invalid(_) | Error::Unsupported(_)));
     assert_eq!(parse_text(vec![data]), None);
 }

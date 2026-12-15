@@ -1,5 +1,5 @@
 [package]
-name = "effectcraft-render"
+name = "effectwaraq-render"
 description = "The CPU compositor: property evaluation, layer sources (solids, footage, text, shapes, precomps), masks, effects, track mattes, 2D/3D transforms, motion blur and blending"
 version.workspace = true
 edition.workspace = true
@@ -10,19 +10,19 @@ rust-version.workspace = true
 workspace = true
 
 [dependencies]
-effectcraft-time = { workspace = true }
-effectcraft-geom = { workspace = true }
-effectcraft-color = { workspace = true }
-effectcraft-keyframe = { workspace = true }
-effectcraft-project = { workspace = true }
-effectcraft-raster = { workspace = true }
+effectwaraq-time = { workspace = true }
+effectwaraq-geom = { workspace = true }
+effectwaraq-color = { workspace = true }
+effectwaraq-keyframe = { workspace = true }
+effectwaraq-project = { workspace = true }
+effectwaraq-raster = { workspace = true }
 half = { workspace = true }
-effectcraft-path = { workspace = true }
-effectcraft-text = { workspace = true }
-effectcraft-effects = { workspace = true }
+effectwaraq-path = { workspace = true }
+effectwaraq-text = { workspace = true }
+effectwaraq-effects = { workspace = true }
 lz4_flex = { version = "0.14", default-features = false, features = ["std", "safe-encode", "safe-decode", "checked-decode"] }
-effectcraft-model = { workspace = true }
-craft-texture = { workspace = true }
+effectwaraq-model = { workspace = true }
+waraq-texture = { workspace = true }
 kurbo = { workspace = true }
 rayon = { workspace = true }
 web-time = { workspace = true }

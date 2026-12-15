@@ -5,13 +5,13 @@
 //! effect selected, off the layer, or with another tool, the viewer behaves as before.
 
 use crate::ui_crypto_pick::{chip, crypto_exr, settle, wait_probe};
-use effectcraft_engine::Session;
-use effectcraft_engine::keyframe::Value as KV;
-use effectcraft_engine::project::LayerId;
-use effectcraft_ui_egui::EffectcraftApp;
-use effectcraft_ui_egui::dock::{self, PanelKind, SplitSize};
-use effectcraft_ui_egui::panels::viewer::comp_to_screen;
-use effectcraft_ui_egui::state::Tool;
+use effectwaraq_engine::Session;
+use effectwaraq_engine::keyframe::Value as KV;
+use effectwaraq_engine::project::LayerId;
+use effectwaraq_ui_egui::EffectwaraqApp;
+use effectwaraq_ui_egui::dock::{self, PanelKind, SplitSize};
+use effectwaraq_ui_egui::panels::viewer::comp_to_screen;
+use effectwaraq_ui_egui::state::Tool;
 use egui::{Event, Modifiers, PointerButton, Pos2, vec2};
 use egui_kittest::Harness;
 use serde_json::json;
@@ -32,7 +32,7 @@ fn session(tag: &str) -> (Session, Ids) {
     let dir = std::env::temp_dir().join(format!("ec-ui-crysel-{tag}-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = crypto_exr(&dir, "plate.exr", 320, 180, 1);
-    let mut s = effectcraft_host::session();
+    let mut s = effectwaraq_host::session();
     let r = s.execute("file.import", json!({"paths": [path]})).unwrap();
     assert_eq!(r["errors"], json!([]), "{r}");
     let footage = r["items"][0].as_u64().unwrap();
@@ -54,8 +54,8 @@ fn session(tag: &str) -> (Session, Ids) {
 }
 
 /// The Composition viewer and Effect Controls side by side, the Timeline below.
-fn harness(s: Session) -> Harness<'static, EffectcraftApp> {
-    let mut app = EffectcraftApp::new(s);
+fn harness(s: Session) -> Harness<'static, EffectwaraqApp> {
+    let mut app = EffectwaraqApp::new(s);
     app.ui.viewer.show_layer_controls = false;
     app.ui.tool = Tool::Selection;
     app.ui.dock = dock::docked(dock::vsplit(
@@ -67,19 +67,19 @@ fn harness(s: Session) -> Harness<'static, EffectcraftApp> {
         .with_size(vec2(1400.0, 800.0))
         .with_pixels_per_point(1.0)
         .with_step_dt(0.25)
-        .with_context_setup(effectcraft_ui_egui::framework::install_headless)
+        .with_context_setup(effectwaraq_ui_egui::framework::install_headless)
         .build_eframe(|_| app);
     settle(&mut h);
     h
 }
 
 /// The screen point of the plate's pixel (x, y).
-fn on_plate(h: &Harness<'_, EffectcraftApp>, x: f64, y: f64) -> Pos2 {
+fn on_plate(h: &Harness<'_, EffectwaraqApp>, x: f64, y: f64) -> Pos2 {
     comp_to_screen(&h.ctx, [(80.0 + x) as f32, y as f32]).unwrap()
 }
 
 /// Moves the pointer to `pos`, waits until the Cryptomatte IDs are read, and returns the chip's text.
-fn hover(h: &mut Harness<'_, EffectcraftApp>, pos: Pos2) -> Option<String> {
+fn hover(h: &mut Harness<'_, EffectwaraqApp>, pos: Pos2) -> Option<String> {
     h.event(Event::PointerMoved(pos));
     // The overlay comes up over the layer in this pass and is hovered from the next one on.
     h.run_steps(2);
@@ -89,7 +89,7 @@ fn hover(h: &mut Harness<'_, EffectcraftApp>, pos: Pos2) -> Option<String> {
 }
 
 /// Hover (a pass for the viewer to see the pointer), then press and release with `modifiers`.
-fn click(h: &mut Harness<'_, EffectcraftApp>, pos: Pos2, modifiers: Modifiers) {
+fn click(h: &mut Harness<'_, EffectwaraqApp>, pos: Pos2, modifiers: Modifiers) {
     h.event(Event::PointerMoved(pos));
     h.event(Event::ModifiersChanged(modifiers));
     h.step();
@@ -104,7 +104,7 @@ fn click(h: &mut Harness<'_, EffectcraftApp>, pos: Pos2, modifiers: Modifiers) {
 }
 
 /// Presses at `from`, drags by `by` over a few passes and releases.
-fn drag(h: &mut Harness<'_, EffectcraftApp>, from: Pos2, by: egui::Vec2) {
+fn drag(h: &mut Harness<'_, EffectwaraqApp>, from: Pos2, by: egui::Vec2) {
     h.event(Event::PointerMoved(from));
     h.step();
     h.event(Event::PointerButton { pos: from, button: PointerButton::Primary, pressed: true, modifiers: Modifiers::NONE });
@@ -118,7 +118,7 @@ fn drag(h: &mut Harness<'_, EffectcraftApp>, from: Pos2, by: egui::Vec2) {
 }
 
 /// The plate's Cryptomatte Selection text.
-fn selection(h: &Harness<'_, EffectcraftApp>, ids: &Ids) -> String {
+fn selection(h: &Harness<'_, EffectwaraqApp>, ids: &Ids) -> String {
     let s = &h.state().session;
     match &s.active_comp().unwrap().layer(LayerId(ids.plate)).unwrap().props.find(ids.sel).unwrap().value {
         KV::Str(t) => t.clone(),
@@ -127,18 +127,18 @@ fn selection(h: &Harness<'_, EffectcraftApp>, ids: &Ids) -> String {
 }
 
 /// The layer's Position value, formatted for comparison.
-fn position(h: &Harness<'_, EffectcraftApp>, layer: u64) -> String {
+fn position(h: &Harness<'_, EffectwaraqApp>, layer: u64) -> String {
     let l = h.state().session.active_comp().unwrap().layer(LayerId(layer)).unwrap().clone();
     format!("{:?}", l.transform().and_then(|t| t.get("position")).map(|p| p.value.clone()))
 }
 
 /// How many steps the undo history holds.
-fn undo_steps(h: &Harness<'_, EffectcraftApp>) -> usize {
+fn undo_steps(h: &Harness<'_, EffectwaraqApp>) -> usize {
     h.state().session.history.undo.len()
 }
 
 /// The ids of the selected layers.
-fn selected_layers(h: &Harness<'_, EffectcraftApp>) -> Vec<u64> {
+fn selected_layers(h: &Harness<'_, EffectwaraqApp>) -> Vec<u64> {
     h.state().session.state.selected_layers.iter().map(|l| l.0).collect()
 }
 
@@ -248,7 +248,7 @@ fn a_corner_handle_still_scales_with_the_effect_selected() {
     h.run_steps(2);
     let a = on_plate(&h, 50.0, 40.0);
     assert_eq!(hover(&mut h, a).as_deref(), Some("c1_1"), "inside the layer it picks");
-    let scale = |h: &Harness<'_, EffectcraftApp>| {
+    let scale = |h: &Harness<'_, EffectwaraqApp>| {
         let l = h.state().session.active_comp().unwrap().layer(LayerId(ids.plate)).unwrap().clone();
         format!("{:?}", l.transform().and_then(|t| t.get("scale")).map(|p| p.value.clone()))
     };
@@ -294,7 +294,7 @@ fn a_touch_that_arrives_and_presses_in_one_pass_picks() {
     let mut h = harness(s);
     let (steps, before) = (undo_steps(&h), position(&h, ids.plate));
     let (a, b) = (on_plate(&h, 50.0, 40.0), on_plate(&h, 120.0, 100.0));
-    let touch = |h: &mut Harness<'_, EffectcraftApp>, pos: Pos2, modifiers: Modifiers, by: egui::Vec2| {
+    let touch = |h: &mut Harness<'_, EffectwaraqApp>, pos: Pos2, modifiers: Modifiers, by: egui::Vec2| {
         h.event(Event::PointerGone);
         h.run_steps(2);
         let ev = &mut h.input_mut().events;

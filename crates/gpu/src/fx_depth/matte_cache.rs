@@ -8,15 +8,15 @@
 //! only weakly (it never keeps decoded channels alive); a plane whose channels are gone is the
 //! first to go.
 //!
-//! The planes are in the common memory budget ([`effectcraft_render::memory`]), each worth what
+//! The planes are in the common memory budget ([`effectwaraq_render::memory`]), each worth what
 //! making it took, and bounded by themselves as well (a render without a budget keeps no more
 //! than [`MAX_ENTRIES`] planes and [`MAX_BYTES`]).
 
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError, Weak};
 
-use effectcraft_effects::{CryptoOutput, CryptoPlane};
-use effectcraft_raster::AuxChannels;
-use effectcraft_render::memory::{self, Accountant, Candidate, MemoryHolder};
+use effectwaraq_effects::{CryptoOutput, CryptoPlane};
+use effectwaraq_raster::AuxChannels;
+use effectwaraq_render::memory::{self, Accountant, Candidate, MemoryHolder};
 
 /// At most this many planes…
 const MAX_ENTRIES: usize = 32;
@@ -75,7 +75,7 @@ fn register() {
 }
 
 /// Cryptomatte layer `layer`'s finished plane for selection `sel` (hashes) at `render_scale`
-/// ([`effectcraft_effects::crypto_plane`]), kept or made now.
+/// ([`effectwaraq_effects::crypto_plane`]), kept or made now.
 pub(crate) fn plane(a: &Arc<AuxChannels>, layer: &str, sel: &[u32], output: CryptoOutput, render_scale: f64) -> Arc<CryptoPlane> {
     plane_within(a, layer, sel, output, render_scale, MAX_BYTES, Accountant::global().budget())
 }
@@ -83,7 +83,7 @@ pub(crate) fn plane(a: &Arc<AuxChannels>, layer: &str, sel: &[u32], output: Cryp
 /// [`plane`] with at most `max_bytes` kept, and the common `budget` (`usize::MAX`: none).
 fn plane_within(a: &Arc<AuxChannels>, layer: &str, sel: &[u32], output: CryptoOutput, render_scale: f64, max_bytes: usize, budget: usize) -> Arc<CryptoPlane> {
     register();
-    let key = Key { layer: layer.to_string(), sel: sel.to_vec(), output, scale: effectcraft_effects::crypto_box_scale(render_scale).map(f64::to_bits) };
+    let key = Key { layer: layer.to_string(), sel: sel.to_vec(), output, scale: effectwaraq_effects::crypto_box_scale(render_scale).map(f64::to_bits) };
     {
         let mut c = lock();
         let now = memory::tick();
@@ -93,7 +93,7 @@ fn plane_within(a: &Arc<AuxChannels>, layer: &str, sel: &[u32], output: CryptoOu
         }
     }
     let started = web_time::Instant::now();
-    let made = Arc::new(effectcraft_effects::crypto_plane(a, layer, sel, output, render_scale));
+    let made = Arc::new(effectwaraq_effects::crypto_plane(a, layer, sel, output, render_scale));
     let cost_us = u64::try_from(started.elapsed().as_micros()).unwrap_or(u64::MAX).max(1);
     let bytes = made.bytes();
     {

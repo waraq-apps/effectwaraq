@@ -36,8 +36,8 @@ use std::path::Component;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use effectcraft_project::render_queue::{RenderQueueItem, log_path, numbered_template, sequence_frame, sequence_parts, sequence_path};
-use effectcraft_project::{Footage, ItemKind};
+use effectwaraq_project::render_queue::{RenderQueueItem, log_path, numbered_template, sequence_frame, sequence_parts, sequence_path};
+use effectwaraq_project::{Footage, ItemKind};
 use serde_json::{Value, json};
 
 use crate::Session;
@@ -1122,7 +1122,7 @@ mod tests {
         for _ in 0..2 {
             s.execute("renderQueue.add", json!({"format": "h264", "output": "/virtual/shared.mp4"})).unwrap();
         }
-        let (outputs, _) = s.queued_outputs(&effectcraft_project::render_queue::OutputFormat::ALL);
+        let (outputs, _) = s.queued_outputs(&effectwaraq_project::render_queue::OutputFormat::ALL);
         let duplicates = s.duplicate_outputs(&outputs, &[]).unwrap();
         assert_eq!(duplicates.len(), 1);
         assert!(duplicates[0].path.ends_with("shared.mp4"));
@@ -1312,7 +1312,7 @@ mod tests {
 
     #[test]
     fn a_file_is_the_same_file_under_every_spelling_the_volume_allows() {
-        let dir = std::env::temp_dir().join(format!("effectcraft-output-guard-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("effectwaraq-output-guard-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(dir.join("sub")).unwrap();
         std::fs::write(dir.join("clip.mov"), b"x").unwrap();
@@ -1327,7 +1327,7 @@ mod tests {
 
     #[test]
     fn a_sequences_folder_is_read_once_for_its_frames() {
-        let dir = std::env::temp_dir().join(format!("effectcraft-output-frames-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("effectwaraq-output-frames-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(dir.join("a_00003.png")).unwrap(); // a folder is not a frame
         for name in ["a_00001.png", "a_00002.png", "a_0004.png", "a_00004.jpg", "b_00002.png", "a_00009.png"] {
@@ -1373,7 +1373,7 @@ mod tests {
     #[test]
     #[cfg(not(target_arch = "wasm32"))]
     fn a_footage_path_is_refused_under_every_spelling() {
-        let dir = std::env::temp_dir().join("effectcraft-guard-spelling").join("plates");
+        let dir = std::env::temp_dir().join("effectwaraq-guard-spelling").join("plates");
         let (s, frames) = session_reading(&dir, 3);
         let frame = &frames[1];
         let refused = |path: &str| s.refuse_export(path).is_err();
@@ -1420,7 +1420,7 @@ mod tests {
     #[test]
     #[cfg(any(unix, windows))]
     fn an_output_through_a_linked_folder_is_its_footage() {
-        let root = std::env::temp_dir().join(format!("effectcraft-guard-alias-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("effectwaraq-guard-alias-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         let plates = root.join("plates");
         std::fs::create_dir_all(&plates).unwrap();
@@ -1510,14 +1510,14 @@ mod tests {
     fn thirteen_thousand_protected_frames_are_checked_without_looking_at_a_file() {
         #[cfg(windows)]
         let lookups = drive_roots(&[]);
-        let share = if cfg!(windows) { PathBuf::from(r"\\effectcraft-3328.invalid\share\seq") } else { PathBuf::from("/effectcraft-3328.invalid/share/seq") };
+        let share = if cfg!(windows) { PathBuf::from(r"\\effectwaraq-3328.invalid\share\seq") } else { PathBuf::from("/effectwaraq-3328.invalid/share/seq") };
         let mut protected = Protected::default();
         for i in 0..13_000 {
             protected.add(share.join(format!("f_{i:05}.exr")), Source::Footage("plates".into()));
         }
         let guard = OutputGuard(protected);
         // (an output that exists: comparing identities opened every protected frame for it)
-        let output = std::env::temp_dir().join(format!("effectcraft-guard-13000-{}.png", std::process::id()));
+        let output = std::env::temp_dir().join(format!("effectwaraq-guard-13000-{}.png", std::process::id()));
         std::fs::write(&output, b"an older render").unwrap();
         let output_text = output.to_string_lossy().into_owned();
         let first = guard.refuse(&output_text);
@@ -1706,7 +1706,7 @@ mod tests {
         for path in [r"P:\out\shared.mp4", r"\\server\share\out\shared.mp4"] {
             s.execute("renderQueue.add", json!({"format": "h264", "output": path})).unwrap();
         }
-        let (outputs, _) = s.queued_outputs(&effectcraft_project::render_queue::OutputFormat::ALL);
+        let (outputs, _) = s.queued_outputs(&effectwaraq_project::render_queue::OutputFormat::ALL);
         assert_eq!(s.duplicate_outputs(&outputs, &[]).unwrap().len(), 1);
         DRIVE_ROOT.with(|h| *h.borrow_mut() = None);
     }
@@ -1902,8 +1902,8 @@ mod tests {
             return;
         };
         let unc = format!(r"\\{}", root.to_string_lossy().trim_start_matches(r"\\?\UNC\"));
-        let protected = guarding(&[&format!(r"{letter}:\effectcraft-3330\f_0001.exr")]);
-        let output = format!(r"{}\effectcraft-3330\f_0001.exr", unc.trim_end_matches('\\'));
+        let protected = guarding(&[&format!(r"{letter}:\effectwaraq-3330\f_0001.exr")]);
+        let output = format!(r"{}\effectwaraq-3330\f_0001.exr", unc.trim_end_matches('\\'));
         assert!(protected.find(Path::new(&output)).is_some(), "{letter}: is {unc}: {output}");
     }
 }

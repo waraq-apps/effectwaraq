@@ -4,10 +4,10 @@
 //! keyboard focus follows the selection.
 
 use crate::support::click;
-use effectcraft_engine::Session;
-use effectcraft_engine::project::{ItemId, ItemKind};
-use effectcraft_ui_egui::EffectcraftApp;
-use effectcraft_ui_egui::dock::PanelKind;
+use effectwaraq_engine::Session;
+use effectwaraq_engine::project::{ItemId, ItemKind};
+use effectwaraq_ui_egui::EffectwaraqApp;
+use effectwaraq_ui_egui::dock::PanelKind;
 use egui::accesskit::Role;
 use egui::{Event, Key, Modifiers};
 use egui_kittest::Harness;
@@ -15,7 +15,7 @@ use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::json;
 
 /// A closed folder holding a comp, and a solid at the project root: (harness, folder, comp, solid).
-fn harness() -> (Harness<'static, EffectcraftApp>, ItemId, ItemId, ItemId) {
+fn harness() -> (Harness<'static, EffectwaraqApp>, ItemId, ItemId, ItemId) {
     let mut s = Session::default();
     let comp = ItemId(s.execute("comp.new", json!({"name": "Main", "width": 320, "height": 180, "duration": 4})).unwrap()["comp"].as_u64().unwrap());
     s.execute("layer.newSolid", json!({"name": "Solid", "color": "#406080"})).unwrap();
@@ -26,14 +26,14 @@ fn harness() -> (Harness<'static, EffectcraftApp>, ItemId, ItemId, ItemId) {
     s.execute("project.select", json!({"items": []})).unwrap();
     let mut h = Harness::builder()
         .with_size(egui::vec2(1600.0, 1000.0))
-        .with_context_setup(effectcraft_ui_egui::framework::install_headless)
-        .build_eframe(|_| EffectcraftApp::new(s));
+        .with_context_setup(effectwaraq_ui_egui::framework::install_headless)
+        .build_eframe(|_| EffectwaraqApp::new(s));
     h.run_steps(3);
     (h, folder, comp, solid)
 }
 
 /// Press and release `key` with `modifiers` (one frame each), then let the UI settle.
-fn key(h: &mut Harness<'_, EffectcraftApp>, key: Key, modifiers: Modifiers) {
+fn key(h: &mut Harness<'_, EffectwaraqApp>, key: Key, modifiers: Modifiers) {
     for pressed in [true, false] {
         h.input_mut().events.push(Event::Key { key, physical_key: None, pressed, repeat: false, modifiers });
         h.step();
@@ -42,7 +42,7 @@ fn key(h: &mut Harness<'_, EffectcraftApp>, key: Key, modifiers: Modifiers) {
 }
 
 /// The item rows on screen, top to bottom.
-fn rows(h: &Harness<'_, EffectcraftApp>) -> Vec<ItemId> {
+fn rows(h: &Harness<'_, EffectwaraqApp>) -> Vec<ItemId> {
     let mut rows: Vec<(f32, ItemId)> = h
         .state()
         .auto
@@ -54,7 +54,7 @@ fn rows(h: &Harness<'_, EffectcraftApp>) -> Vec<ItemId> {
     rows.into_iter().map(|(_, id)| id).collect()
 }
 
-fn selection(h: &Harness<'_, EffectcraftApp>) -> Vec<ItemId> {
+fn selection(h: &Harness<'_, EffectwaraqApp>) -> Vec<ItemId> {
     h.state().session.state.project_selection.clone()
 }
 
@@ -176,7 +176,7 @@ fn a_focused_row_keeps_the_arrows_and_focus_follows_the_selection() {
 /// after an arrow key moved the selection.
 #[test]
 fn shortcuts_still_run_after_a_mouse_click_and_the_arrows() {
-    let focus = |h: &Harness<'_, EffectcraftApp>| h.ctx.memory(|m| m.focused());
+    let focus = |h: &Harness<'_, EffectwaraqApp>| h.ctx.memory(|m| m.focused());
     for delete_key in [Key::Delete, Key::Backspace] {
         let (mut h, folder, _, _) = harness();
         let empty = ItemId(h.state_mut().session.execute("project.newFolder", json!({"name": "Empty"})).unwrap()["item"].as_u64().unwrap());

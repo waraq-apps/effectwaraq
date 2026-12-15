@@ -5,10 +5,10 @@
 //! handles, so it runs (and fails) on the code without them.
 
 use crate::support::drag_handle;
-use effectcraft_engine::Session;
-use effectcraft_engine::project::{LayerId, PropGroup};
-use effectcraft_ui_egui::EffectcraftApp;
-use effectcraft_ui_egui::panels::viewer::comp_to_screen;
+use effectwaraq_engine::Session;
+use effectwaraq_engine::project::{LayerId, PropGroup};
+use effectwaraq_ui_egui::EffectwaraqApp;
+use effectwaraq_ui_egui::panels::viewer::comp_to_screen;
 use egui::{Pos2, pos2, vec2};
 use egui_kittest::Harness;
 use serde_json::json;
@@ -53,25 +53,25 @@ fn setup(in_group: bool, prep: impl FnOnce(&mut Session, u64, u64)) -> (Session,
     (s, ids)
 }
 
-fn harness(s: Session) -> Harness<'static, EffectcraftApp> {
+fn harness(s: Session) -> Harness<'static, EffectwaraqApp> {
     let mut h = Harness::builder()
         .with_size(vec2(1600.0, 1000.0))
-        .with_context_setup(effectcraft_ui_egui::framework::install_headless)
-        .build_eframe(|_| EffectcraftApp::new(s));
+        .with_context_setup(effectwaraq_ui_egui::framework::install_headless)
+        .build_eframe(|_| EffectwaraqApp::new(s));
     h.run_steps(4);
     h
 }
 
-fn handle(h: &Harness<'_, EffectcraftApp>, uid: u64) -> Option<Pos2> {
+fn handle(h: &Harness<'_, EffectwaraqApp>, uid: u64) -> Option<Pos2> {
     h.state().auto.find(&format!("viewer.gradientPoint.{uid}")).map(|e| pos2(e.rect[0] + e.rect[2] / 2.0, e.rect[1] + e.rect[3] / 2.0))
 }
 
-fn point(h: &Harness<'_, EffectcraftApp>, ids: &Ids, uid: u64) -> [f64; 2] {
+fn point(h: &Harness<'_, EffectwaraqApp>, ids: &Ids, uid: u64) -> [f64; 2] {
     h.state().session.active_comp().unwrap().layer(LayerId(ids.layer)).unwrap().props.find(uid).unwrap().value.as_vec2()
 }
 
 /// Screen pixels per comp pixel.
-fn zoom(h: &Harness<'_, EffectcraftApp>) -> f32 {
+fn zoom(h: &Harness<'_, EffectwaraqApp>) -> f32 {
     let a = comp_to_screen(&h.ctx, [0.0, 0.0]).unwrap();
     let b = comp_to_screen(&h.ctx, [100.0, 0.0]).unwrap();
     (b.x - a.x) / 100.0

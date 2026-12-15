@@ -71,8 +71,8 @@ pub(crate) fn decode_mac_roman(bytes: &[u8]) -> String {
     bytes
         .iter()
         .map(|&byte| {
-            // Keep the ordinary space EffectCraft used for this byte in legacy Pascal names.
-            if byte == 0xca { ' ' } else { craft_codepage::windows_byte(craft_codepage::MAC_ROMAN_CODE_PAGE, byte) }
+            // Keep the ordinary space EffectWaraq used for this byte in legacy Pascal names.
+            if byte == 0xca { ' ' } else { waraq_codepage::windows_byte(waraq_codepage::MAC_ROMAN_CODE_PAGE, byte) }
         })
         .collect()
 }

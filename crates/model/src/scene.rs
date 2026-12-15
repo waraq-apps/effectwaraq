@@ -1,18 +1,18 @@
-//! A `craft-mesh` scene (glTF, OBJ, STL or FBX, read there) as a [`Model`]: one primitive per
+//! A `waraq-mesh` scene (glTF, OBJ, STL or FBX, read there) as a [`Model`]: one primitive per
 //! part with one index per vertex, decoded textures, and the normals and tangents the renderer
 //! needs where the file has none.
 
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use craft_mesh as cm;
+use waraq_mesh as cm;
 
 use crate::{
     AlphaMode, Animation, CameraProjection, Channel, ChannelPath, Interp, MAX_IMPORT_TEXTURE_PIXELS, Mat4, Material, Mesh, Model, ModelCamera, ModelError,
     ModelLight, ModelLightKind, Node, Primitive, Result, Skin, TexRef, Texture, Wrap,
 };
 
-/// The bounds every reader keeps: `craft-mesh`'s defaults, with up to 2 GiB of buffers,
+/// The bounds every reader keeps: `waraq-mesh`'s defaults, with up to 2 GiB of buffers,
 /// arrays and embedded images in one import.
 pub(crate) fn limits() -> cm::Limits {
     cm::Limits { max_data_bytes: 2 << 30, ..cm::Limits::default() }
@@ -37,7 +37,7 @@ pub(crate) enum MissingNormals {
     BySmoothing,
 }
 
-/// A column-major `craft-mesh` matrix as a [`Mat4`].
+/// A column-major `waraq-mesh` matrix as a [`Mat4`].
 pub(crate) fn mat4(m: &cm::Mat4) -> Mat4 {
     let mut out = [[0.0; 4]; 4];
     for (c, col) in m.as_chunks::<4>().0.iter().enumerate() {

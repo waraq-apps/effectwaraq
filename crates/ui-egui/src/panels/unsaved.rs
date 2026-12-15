@@ -13,7 +13,7 @@ use egui::{Color32, vec2};
 use serde_json::{Value, json};
 
 use crate::theme::Tokens;
-use crate::{Dialog, EffectcraftApp};
+use crate::{Dialog, EffectwaraqApp};
 
 /// Commands that replace or close the open project (Quit is asked when the window closes).
 const CLOSING: &[&str] = &[
@@ -39,14 +39,14 @@ pub struct Pending {
 
 /// Whether `id` needs the prompt first. When it does, the prompt opens holding the command and
 /// the caller must not run it (it runs once the user answers).
-pub fn guard(app: &mut EffectcraftApp, id: &str, params: &Value) -> bool {
+pub fn guard(app: &mut EffectwaraqApp, id: &str, params: &Value) -> bool {
     if !CLOSING.contains(&id) || std::mem::take(&mut app.dialog_state.unsaved.answered) {
         return false;
     }
     ask(app, id, params)
 }
 
-fn ask(app: &mut EffectcraftApp, id: &str, params: &Value) -> bool {
+fn ask(app: &mut EffectwaraqApp, id: &str, params: &Value) -> bool {
     if !app.session.is_dirty() {
         return false;
     }
@@ -60,7 +60,7 @@ fn ask(app: &mut EffectcraftApp, id: &str, params: &Value) -> bool {
 /// close; a running script render holds the window (a close is no permission to abandon the script, and once Stop
 /// finishes it a new close is asked about as usual); a modified project holds it while the Unsaved Changes prompt
 /// asks. On macOS a close that nothing holds quits through the platform (the runtime's close path).
-pub fn close_decision(app: &mut EffectcraftApp) -> craft_ui::shell::embed::CloseDecision {
+pub fn close_decision(app: &mut EffectwaraqApp) -> waraq_ui::shell::embed::CloseDecision {
     if app.device_lost_close.is_some() {
         return crate::framework::decide(true);
     }
@@ -76,7 +76,7 @@ pub fn close_decision(app: &mut EffectcraftApp) -> craft_ui::shell::embed::Close
 }
 
 /// The project's display name: its file name, or `Untitled Project.ecproj`.
-pub fn project_name(app: &EffectcraftApp) -> String {
+pub fn project_name(app: &EffectwaraqApp) -> String {
     app.session
         .path
         .as_deref()
@@ -86,8 +86,8 @@ pub fn project_name(app: &EffectcraftApp) -> String {
 }
 
 /// The window title: the project's path (or name) and `*` while it has unsaved changes, under the
-/// channel's own product name (`EffectCraft`, or `EffectCraft Nightly`).
-pub fn window_title(app: &EffectcraftApp) -> String {
+/// channel's own product name (`EffectWaraq`, or `EffectWaraq Nightly`).
+pub fn window_title(app: &EffectwaraqApp) -> String {
     let doc = app.session.path.clone().unwrap_or_else(|| project_name(app));
     title_for(crate::channel::name_for(crate::channel::identity()), &doc, app.session.is_dirty())
 }
@@ -99,7 +99,7 @@ fn title_for(app_name: &str, document: &str, dirty: bool) -> String {
 }
 
 /// Whether the prompt is Revert Project (Revert / Cancel) instead of Unsaved Changes.
-pub(crate) fn is_revert(app: &EffectcraftApp) -> bool {
+pub(crate) fn is_revert(app: &EffectwaraqApp) -> bool {
     app.dialog_state.unsaved.command.as_ref().is_some_and(|(id, _)| id == "file.revert")
 }
 
@@ -109,7 +109,7 @@ enum Answer {
     Cancel,
 }
 
-pub fn show(app: &mut EffectcraftApp, ctx: &egui::Context, t: &Tokens) {
+pub fn show(app: &mut EffectwaraqApp, ctx: &egui::Context, t: &Tokens) {
     if app.dialog_state.unsaved.command.is_none() {
         app.dialog = None;
         return;
@@ -171,7 +171,7 @@ pub fn show(app: &mut EffectcraftApp, ctx: &egui::Context, t: &Tokens) {
     }
 }
 
-fn answer_with(app: &mut EffectcraftApp, ctx: &egui::Context, a: Answer) {
+fn answer_with(app: &mut EffectwaraqApp, ctx: &egui::Context, a: Answer) {
     app.dialog = None;
     let Some((id, params)) = app.dialog_state.unsaved.command.take() else { return };
     match a {
@@ -208,17 +208,17 @@ fn answer_with(app: &mut EffectcraftApp, ctx: &egui::Context, a: Answer) {
 mod tests {
     use super::*;
 
-    fn app() -> (EffectcraftApp, egui::Context) {
+    fn app() -> (EffectwaraqApp, egui::Context) {
         let ctx = egui::Context::default();
         crate::framework::install_headless(&ctx);
-        let app = EffectcraftApp::new(effectcraft_engine::Session::default());
+        let app = EffectwaraqApp::new(effectwaraq_engine::Session::default());
         crate::theme::install(&ctx, &app.tokens, crate::i18n::language(&app));
         (app, ctx)
     }
 
     /// One frame of the dialogs, with `close` = the window's close button pressed; returns
     /// whether the frame asked the window to stay open.
-    fn frame(app: &mut EffectcraftApp, ctx: &egui::Context, close: bool) -> bool {
+    fn frame(app: &mut EffectwaraqApp, ctx: &egui::Context, close: bool) -> bool {
         let mut raw = egui::RawInput::default();
         if close {
             raw.viewports.entry(egui::ViewportId::ROOT).or_default().events.push(egui::ViewportEvent::Close);
@@ -234,11 +234,11 @@ mod tests {
 
     /// One frame of the dialogs with the window's close button pressed, through the runtime's close path as the app
     /// runs it; returns whether the close was canceled (held, or taken by the platform quit on macOS).
-    fn close_frame(app: &mut EffectcraftApp, ctx: &egui::Context) -> bool {
+    fn close_frame(app: &mut EffectwaraqApp, ctx: &egui::Context) -> bool {
         frame(app, ctx, true)
     }
 
-    fn modified(app: &mut EffectcraftApp) {
+    fn modified(app: &mut EffectwaraqApp) {
         app.session.execute("comp.new", json!({"name": "Main", "width": 64, "height": 64})).unwrap();
         assert!(app.session.is_dirty());
     }
@@ -297,7 +297,7 @@ mod tests {
 
     #[test]
     fn cmd_backspace_is_dont_save_but_not_revert() {
-        let press = |app: &mut EffectcraftApp, ctx: &egui::Context| crate::panels::dialogs::press_key(app, ctx, egui::Key::Backspace, egui::Modifiers::COMMAND);
+        let press = |app: &mut EffectwaraqApp, ctx: &egui::Context| crate::panels::dialogs::press_key(app, ctx, egui::Key::Backspace, egui::Modifiers::COMMAND);
         let (mut app, ctx) = app();
         modified(&mut app);
         crate::menus::invoke(&mut app, &ctx, "file.newProject", json!({})).unwrap();
@@ -320,7 +320,7 @@ mod tests {
 
     #[test]
     fn enter_is_save_and_cmd_r_is_revert() {
-        let press = |app: &mut EffectcraftApp, ctx: &egui::Context| crate::panels::dialogs::press_key(app, ctx, egui::Key::Enter, egui::Modifiers::NONE);
+        let press = |app: &mut EffectwaraqApp, ctx: &egui::Context| crate::panels::dialogs::press_key(app, ctx, egui::Key::Enter, egui::Modifiers::NONE);
         let (mut app, ctx) = app();
         let dir = std::env::temp_dir().join(format!("ec-unsaved-enter-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();

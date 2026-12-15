@@ -1,9 +1,9 @@
-// EffectCraft GPU compositor: shared bindings and helpers.
+// EffectWaraq GPU compositor: shared bindings and helpers.
 //
 // Every kernel uses the same bind group: a uniform block of parameters, two input textures
 // (premultiplied RGBA f32, read with textureLoad), one output storage texture and a read-only
 // storage buffer of extra data (curve tables). Each helper mirrors a CPU function in
-// effectcraft-raster / effectcraft-color operation for operation, so results match the CPU
+// effectwaraq-raster / effectwaraq-color operation for operation, so results match the CPU
 // reference to float rounding.
 
 struct Params {
@@ -242,7 +242,7 @@ fn powz(x: f32, y: f32) -> f32 {
     return pow(x, y);
 }
 
-// Levels (color_fx::level and level_alpha in effectcraft-effects). These helpers are the exception
+// Levels (color_fx::level and level_alpha in effectwaraq-effects). These helpers are the exception
 // to the operation-for-operation rule above. Where `f32` would overflow, the CPU evaluates the
 // formula in `f64` and clamps to ±f32::MAX; WGSL has no `f64` and leaves an overflowing operation
 // indeterminate, so these rescale with frexp/ldexp. A curve near 2^128, or a normalised input

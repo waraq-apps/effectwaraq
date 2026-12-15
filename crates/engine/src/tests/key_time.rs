@@ -1,7 +1,7 @@
 //! Agent keyframe times on offset, stretched and reversed layers (#257).
 
-use effectcraft_project::LayerId;
-use effectcraft_time::Tick;
+use effectwaraq_project::LayerId;
+use effectwaraq_time::Tick;
 use serde_json::{Value, json};
 
 use crate::{Session, tests::timeline::prop};

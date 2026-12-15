@@ -1,20 +1,20 @@
-//! Agents in the open window: the ArtCraft Launcher's switch lets agents into this window.
+//! Agents in the open window: the Waraq Hub's switch lets agents into this window.
 //!
 //! The switch, the control server, its token and the connection file `effectwaraq-cli mcp` finds
-//! the window by are the framework's (`craft_automation::agents::AgentSwitch` and `AgentLink`).
-//! EffectCraft supplies its agent settings (saved by the desktop app, `agents.settings`), runs the
+//! the window by are the framework's (`waraq_automation::agents::AgentSwitch` and `AgentLink`).
+//! EffectWaraq supplies its agent settings (saved by the desktop app, `agents.settings`), runs the
 //! requests that arrive through its own control methods ([`crate::control::handle`]), and keeps
 //! them inside the agent folders: the folders set on the Agents page of Settings, or
-//! `Documents/ArtCraft/Agents/EffectCraft` for an empty one ([`AgentScope`], made by the desktop
+//! `Documents/Waraq/Agents/EffectWaraq` for an empty one ([`AgentScope`], made by the desktop
 //! app from the same folder checks a headless agent session runs under).
 
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use craft_automation::agents::{AgentLink, AgentLinkStatus, AgentSettings, AgentSwitch, LinkProblem};
-use craft_automation::control::ControlChannel;
-use craft_control::agents::AgentFolders;
-use craft_ui::runtime::windows::WindowHost;
+use waraq_automation::agents::{AgentLink, AgentLinkStatus, AgentSettings, AgentSwitch, LinkProblem};
+use waraq_automation::control::ControlChannel;
+use waraq_control::agents::AgentFolders;
+use waraq_ui::runtime::windows::WindowHost;
 use serde_json::{Value, json};
 
 use crate::control::{AgentScope, ControlRequest};
@@ -59,7 +59,7 @@ impl Agents {
             scope_for,
             channel: None,
             scope: None,
-            default_folder: craft_control::agents::default_folder("EffectWaraq").and_then(|p| Some(p.ancestors().nth(3)?.join("Waraq").join("Agents").join("EffectWaraq"))),
+            default_folder: waraq_control::agents::default_folder("EffectWaraq").and_then(|p| Some(p.ancestors().nth(3)?.join("Waraq").join("Agents").join("EffectWaraq"))),
         }
     }
 
@@ -93,9 +93,9 @@ impl Agents {
         self.switch.mcp_flag()
     }
 
-    /// Whether the launcher's switch lets agents use EffectCraft now.
+    /// Whether the launcher's switch lets agents use EffectWaraq now.
     pub fn allowed(&self) -> bool {
-        // EffectCraft had no agent consent of its own before the switch.
+        // EffectWaraq had no agent consent of its own before the switch.
         self.switch.allows(false)
     }
 
@@ -137,7 +137,7 @@ impl Agents {
         }
     }
 
-    /// Whether a request with `scope` may still run: agents may use EffectCraft, and the folders
+    /// Whether a request with `scope` may still run: agents may use EffectWaraq, and the folders
     /// it was given are still the agent folders. A request queued before the switch turned off,
     /// or before the folders changed, doesn't run.
     pub fn still_allows(&self, scope: &Arc<AgentScope>) -> bool {
@@ -174,14 +174,14 @@ impl Agents {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use craft_control::agents::{AgentSwitch, CONNECTION_FILE};
+    use waraq_control::agents::{AgentSwitch, CONNECTION_FILE};
 
     fn scope_for_test(folders: &AgentFolders) -> Result<AgentScope, String> {
         scope(folders)
     }
 
     fn scope(_: &AgentFolders) -> Result<AgentScope, String> {
-        let gate: effectcraft_engine::CommandGate = Arc::new(|_: &mut effectcraft_engine::Session, _: &str, _: &Value| Ok(()));
+        let gate: effectwaraq_engine::CommandGate = Arc::new(|_: &mut effectwaraq_engine::Session, _: &str, _: &Value| Ok(()));
         Ok(AgentScope { gate, check_write: Box::new(|_| Ok(())), folders: json!({}), footage: Arc::new(|f| f) })
     }
 

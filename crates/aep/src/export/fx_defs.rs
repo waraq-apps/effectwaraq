@@ -712,7 +712,7 @@ pub(crate) static FX_DEFS: &[FxDef] = &[
 mod tests {
     use super::*;
     use crate::container::effect_map::by_match_name;
-    use effectcraft_project::ParamUi;
+    use effectwaraq_project::ParamUi;
 
     /// Effect parameters whose hard range (`ParamUi::Slider` min..max, which `prop.set` and the
     /// value editors clamp to) is still narrower than After Effects' recorded valid range, each
@@ -739,7 +739,7 @@ mod tests {
     }
 
     /// Every effect parameter the .aep table maps to a recorded After Effects definition accepts
-    /// at least After Effects' valid range, converted to EffectCraft's units the way the importer
+    /// at least After Effects' valid range, converted to EffectWaraq's units the way the importer
     /// converts values (`Conv::number_scale`). Only `ParamUi::Slider` limits values (`prop.set`,
     /// the Effect Controls and Timeline editors); other controls take any number. A mapping with
     /// a declared narrower range (`ParamMap::limit`) must match the effect's range instead.
@@ -749,7 +749,7 @@ mod tests {
         let mut narrower = Vec::new();
         for fx in FX_DEFS {
             let Some(map) = by_match_name(fx.match_name) else { continue };
-            let Some(spec) = effectcraft_effects::find(map.effect) else {
+            let Some(spec) = effectwaraq_effects::find(map.effect) else {
                 problems.push(format!("{}: no effect {}", fx.match_name, map.effect));
                 continue;
             };

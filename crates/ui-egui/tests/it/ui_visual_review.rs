@@ -1,8 +1,8 @@
 //! Opt-in visual review of every built-in panel, workspaces and common dialogs.
 //! Original fixture; captures are review outputs, not shipped assets.
 use crate::gpu_test::RenderSerial;
-use effectcraft_engine::Session;
-use effectcraft_ui_egui::{Dialog, EffectcraftApp, dock::PanelKind};
+use effectwaraq_engine::Session;
+use effectwaraq_ui_egui::{Dialog, EffectwaraqApp, dock::PanelKind};
 use egui_kittest::Harness;
 use serde_json::json;
 
@@ -19,14 +19,14 @@ fn all_ui_review_captures() {
         s.execute("renderQueue.add", json!({"format":"png","output":"review-[#####].png"})).unwrap();
         std::sync::Arc::make_mut(&mut s.project).settings.gpu_acceleration = false;
         let mut h =
-            Harness::builder().with_size(size).with_context_setup(effectcraft_ui_egui::framework::install_headless).build_eframe(|_| EffectcraftApp::new(s));
+            Harness::builder().with_size(size).with_context_setup(effectwaraq_ui_egui::framework::install_headless).build_eframe(|_| EffectwaraqApp::new(s));
         h.run_steps(4);
         h.render_serialized().unwrap().save(out.join(format!("{label}-workspace.png"))).unwrap();
         let ctx = h.ctx.clone();
-        h.state_mut().set_theme(&ctx, effectcraft_ui_egui::theme::ThemeKind::Light);
+        h.state_mut().set_theme(&ctx, effectwaraq_ui_egui::theme::ThemeKind::Light);
         h.run_steps(4);
         h.render_serialized().unwrap().save(out.join(format!("{label}-workspace-light.png"))).unwrap();
-        h.state_mut().set_theme(&ctx, effectcraft_ui_egui::theme::ThemeKind::Dark);
+        h.state_mut().set_theme(&ctx, effectwaraq_ui_egui::theme::ThemeKind::Dark);
         for p in PanelKind::ALL {
             h.state_mut().show_panel(p);
             h.state_mut().ui.maximized = Some(p);

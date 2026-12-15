@@ -1,14 +1,14 @@
-//! Agents in the open window: EffectCraft's side of the ArtCraft Launcher's switch.
+//! Agents in the open window: EffectWaraq's side of the Waraq Hub's switch.
 //!
-//! While the launcher's *Settings › AI agents* switch names EffectCraft (behind the suite's
+//! While the launcher's *Settings › AI agents* switch names EffectWaraq (behind the suite's
 //! `AI-MCP` flag), the desktop app serves agents on loopback and publishes where in its settings
-//! folder (`craft_automation::agents::AgentLink`). Plain `effectwaraq-cli mcp` reads that file on
-//! every tool call ([`live`], over the shared `craft_control::agents::Live`), so an MCP client's
+//! folder (`waraq_automation::agents::AgentLink`). Plain `effectwaraq-cli mcp` reads that file on
+//! every tool call ([`live`], over the shared `waraq_control::agents::Live`), so an MCP client's
 //! configuration holds no port and no token, and the app may start, quit or move to another port
-//! while the client stays connected. Adding EffectCraft to MCP clients is the launcher's job (one
-//! entry for every Craft app); EffectCraft writes no client configuration.
+//! while the client stays connected. Adding EffectWaraq to MCP clients is the launcher's job (one
+//! entry for every Waraq app); EffectWaraq writes no client configuration.
 //!
-//! What is EffectCraft's here: its launcher id, its agent settings file ([`SETTINGS_FILE`], which
+//! What is EffectWaraq's here: its launcher id, its agent settings file ([`SETTINGS_FILE`], which
 //! the app writes and the CLI reads), the folders a session confines to ([`confinement_for`]) and
 //! the `agent_folders` answer ([`folders_answer`]).
 
@@ -17,20 +17,20 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use craft_control::agents::{self as shared, AgentFolders, AgentSettings, Consent, HeadlessFolders, WhenAppClosed};
+use waraq_control::agents::{self as shared, AgentFolders, AgentSettings, Consent, HeadlessFolders, WhenAppClosed};
 use serde_json::{Value, json};
 
 use crate::confine::Confinement;
 use crate::{Backend, BridgeClient, Error, Result};
 
-/// The id the ArtCraft Launcher's app list names EffectCraft by (its catalog id).
-pub const LAUNCHER_APP_ID: &str = "effectcraft";
-/// The app's name in messages and its default agent folder (`Documents/ArtCraft/Agents/EffectCraft`).
+/// The id the Waraq Hub's app list names EffectWaraq by (its catalog id).
+pub const LAUNCHER_APP_ID: &str = "effectwaraq";
+/// The app's name in messages and its default agent folder (`Documents/Waraq/Agents/EffectWaraq`).
 pub const APP_NAME: &str = "EffectWaraq";
 /// The desktop app's file name beside the CLI (without `.exe`).
 pub const APP_EXE: &str = "EffectWaraq";
 /// The agent settings in the settings folder: `{"controlPort", "readRoot", "writeRoot",
-/// "whenAppClosed", "allowAgentControl"}` (`craft_control::agents::AgentSettings`). The app writes it
+/// "whenAppClosed", "allowAgentControl"}` (`waraq_control::agents::AgentSettings`). The app writes it
 /// when they change, so `effectwaraq-cli mcp` reads the current choice on every tool call.
 pub const SETTINGS_FILE: &str = "agents.json";
 /// The control method the `agent_folders` tool calls in the open window.
@@ -75,8 +75,8 @@ pub fn write_settings(dir: &Path, settings: &AgentSettings) -> std::io::Result<(
     })
 }
 
-/// Whether the person lets agents use EffectCraft now: with the suite's `AI-MCP` flag, the
-/// launcher's switch. EffectCraft had no agent consent of its own before the switch, so without the
+/// Whether the person lets agents use EffectWaraq now: with the suite's `AI-MCP` flag, the
+/// launcher's switch. EffectWaraq had no agent consent of its own before the switch, so without the
 /// flag agents get a session without a window, as `mcp` always gave them.
 pub fn allowed_now() -> bool {
     shared::agents_allowed(shared::mcp_flag(), shared::launcher_allows(LAUNCHER_APP_ID), false)
@@ -154,7 +154,7 @@ pub(crate) type Live = shared::Live<Arc<Mutex<Backend>>, Arc<Mutex<Backend>>>;
 
 /// Plain `effectwaraq-cli mcp`: every call goes to the open window while the person lets agents
 /// use it, otherwise to a headless session; a closed app follows the closed-app choice. The lookup
-/// is the shared `craft_control::agents::Live`; a session that went headless stays headless.
+/// is the shared `waraq_control::agents::Live`; a session that went headless stays headless.
 pub fn live(cfg: LiveConfig) -> Result<Backend> {
     let LiveConfig { config_dir, when_closed, read_roots, write_root, launch, launch_timeout, allowed, default_folder, headless } = cfg;
     let consent = move |dir: &Path| Consent::new(allowed(), read_settings(dir));
@@ -185,7 +185,7 @@ pub fn live(cfg: LiveConfig) -> Result<Backend> {
             // would let a command that gave only a read folder write there.
             session.confine(roots.clone());
         } else {
-            // The agent folders, as in every Craft app's `mcp`: a direction without a folder
+            // The agent folders, as in every Waraq app's `mcp`: a direction without a folder
             // grants nothing, and no folder at all (agents not let in and no automation roots, or
             // an agent folder that couldn't be made) means nothing may be opened or saved.
             session.confine(Confinement::new(&folders.read, &folders.write.iter().cloned().collect::<Vec<_>>()).map_err(|e| e.to_string())?);

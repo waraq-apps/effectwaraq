@@ -14,9 +14,9 @@
 //!
 //! Animation, expressions and values are kept.
 
-use effectcraft_keyframe::Value;
-use effectcraft_project::build::Ids;
-use effectcraft_project::{Node, ParamUi, PropGroup, Property};
+use effectwaraq_keyframe::Value;
+use effectwaraq_project::build::Ids;
+use effectwaraq_project::{Node, ParamUi, PropGroup, Property};
 
 use crate::{EffectSpec, ParamSpec, default_value, group_name, layer_source_id, nested_group};
 
@@ -500,7 +500,7 @@ enum Data {
     Point,
     /// Liquify's Distortion Mesh text (`distort4::LiquifyStroke` lines).
     Liquify,
-    /// Roto Brush's Strokes JSON ([`effectcraft_track::roto::RotoData`]).
+    /// Roto Brush's Strokes JSON ([`effectwaraq_track::roto::RotoData`]).
     Roto,
 }
 
@@ -526,7 +526,7 @@ fn shift_value(v: &mut Value, kind: Data, d: [f64; 2]) {
         }
         (Data::Roto, Value::Str(s)) => {
             // Unreadable data is kept as it is.
-            if let Ok(mut r) = serde_json::from_str::<effectcraft_track::roto::RotoData>(s) {
+            if let Ok(mut r) = serde_json::from_str::<effectwaraq_track::roto::RotoData>(s) {
                 r.strokes.iter_mut().flat_map(|st| st.points.iter_mut()).for_each(add);
                 *s = r.to_json();
             }
@@ -558,11 +558,11 @@ mod tests {
         assert!(pr.static_only, "no stopwatch");
         pr.static_only = false;
         // (keys at 0 s and 1 s)
-        let first = effectcraft_keyframe::Keyframe::new(Default::default(), Value::Enum(2));
-        let mut second = effectcraft_keyframe::Keyframe::new(Default::default(), Value::Enum(0));
+        let first = effectwaraq_keyframe::Keyframe::new(Default::default(), Value::Enum(2));
+        let mut second = effectwaraq_keyframe::Keyframe::new(Default::default(), Value::Enum(0));
         second.time.0 = 254_016_000_000;
         pr.keys = vec![first, second];
-        g.get_mut("layerName").unwrap().expr = Some(effectcraft_project::Expression { text: "'CryptoObject'".into(), enabled: true });
+        g.get_mut("layerName").unwrap().expr = Some(effectwaraq_project::Expression { text: "'CryptoObject'".into(), enabled: true });
         assert_eq!(static_channel_params(spec, &mut g), ["Layer", "Layer Name"]);
         let pr = g.get_mut("layer").unwrap();
         assert!(pr.static_only && pr.keys.is_empty());
@@ -638,7 +638,7 @@ mod tests {
         let spec = find("ec.vr.planetosphere").unwrap();
         let (w, h) = (32u32, 16u32);
         let size = [w as f64, h as f64];
-        let mut pic = effectcraft_raster::Image::new(w, h);
+        let mut pic = effectwaraq_raster::Image::new(w, h);
         for y in 0..h {
             for x in 0..w {
                 let (u, v) = (x as f32 / w as f32, y as f32 / h as f32);
@@ -652,7 +652,7 @@ mod tests {
             let ctx = EffectCtx { params: &params, time: 0.0, layer_size: size, seed: 1, adjustment: false, env: EffectEnv::default() };
             (crate::vr::cpu_only(spec.id, &params), apply(spec, &ctx, Buf { img: pic.clone(), offset: [0.0; 2], scale: 1.0 }).img)
         };
-        let matches = |img: &effectcraft_raster::Image| {
+        let matches = |img: &effectwaraq_raster::Image| {
             img.data.iter().flat_map(|p| p.iter()).zip(&golden).all(|(c, g)| ((c.clamp(0.0, 1.0) * 255.0).round() - f32::from(*g)).abs() <= 1.0)
         };
         for lay in [1u32, 2] {
@@ -889,11 +889,11 @@ mod tests {
             take_prop(g.sub_mut(grp).unwrap(), leaf);
         }
         let shared = prop_at(&mut g, "positionJitter/jitterSpeed").unwrap();
-        let key = |v: f64| effectcraft_keyframe::Keyframe::new(Default::default(), Value::Scalar(v));
+        let key = |v: f64| effectwaraq_keyframe::Keyframe::new(Default::default(), Value::Scalar(v));
         let mut later = key(3.0);
         later.time = serde_json::from_value(serde_json::json!(254_016_000_000i64)).unwrap();
         shared.keys = vec![key(1.0), later];
-        shared.expr = Some(effectcraft_project::Expression { text: "value * 2".into(), enabled: true });
+        shared.expr = Some(effectwaraq_project::Expression { text: "value * 2".into(), enabled: true });
         let shared = shared.clone();
         assert!(upgrade_instance(spec, &mut g, &mut Ids(&mut next), [100.0, 50.0]));
         for id in ["positionJitter/yJitterSpeed", "positionJitter/zJitterSpeed"] {
@@ -981,7 +981,7 @@ mod tests {
         let c = twirl.get_mut("center").unwrap();
         c.value = Value::Vec2([-30.0, -10.0]);
         let key = |t: i64, v: Value| {
-            let mut k = effectcraft_keyframe::Keyframe::new(Default::default(), v);
+            let mut k = effectwaraq_keyframe::Keyframe::new(Default::default(), v);
             k.time.0 = t;
             k
         };
@@ -1057,11 +1057,11 @@ not a stroke",
 
         // Roto Brush strokes.
         let (spec, mut roto) = instance(crate::roto::ID, &mut next);
-        let data = effectcraft_track::roto::RotoData {
+        let data = effectwaraq_track::roto::RotoData {
             base: Some(0),
             span: [0, 10],
-            strokes: vec![effectcraft_track::roto::Stroke {
-                kind: effectcraft_track::roto::StrokeKind::Fg,
+            strokes: vec![effectwaraq_track::roto::Stroke {
+                kind: effectwaraq_track::roto::StrokeKind::Fg,
                 frame: 0,
                 radius: 5.0,
                 points: vec![[2.0, 2.0]],
@@ -1071,7 +1071,7 @@ not a stroke",
         roto.get_mut(crate::roto::STROKES).unwrap().value = Value::Str(data.to_json());
         to_effect_space(spec, &mut roto, SIZE, D, &own);
         let Value::Str(text) = &roto.get(crate::roto::STROKES).unwrap().value else { panic!("no strokes") };
-        assert_eq!(effectcraft_track::roto::RotoData::from_json(text).strokes[0].points, vec![[102.0, 52.0]]);
+        assert_eq!(effectwaraq_track::roto::RotoData::from_json(text).strokes[0].points, vec![[102.0, 52.0]]);
     }
 
     #[test]
@@ -1096,8 +1096,8 @@ not a stroke",
         take_prop(&mut g, "version");
         let gamma = g.get_mut("gamma").unwrap();
         gamma.value = Value::Scalar(2.2);
-        gamma.keys = vec![effectcraft_keyframe::Keyframe::new(Default::default(), Value::Scalar(3.4))];
-        gamma.expr = Some(effectcraft_project::Expression { text: "value * 2".into(), enabled: true });
+        gamma.keys = vec![effectwaraq_keyframe::Keyframe::new(Default::default(), Value::Scalar(3.4))];
+        gamma.expr = Some(effectwaraq_project::Expression { text: "value * 2".into(), enabled: true });
         let saved = gamma.clone();
         assert!(upgrade_instance(spec, &mut g, &mut Ids(&mut next), [100.0, 50.0]));
         assert_eq!(g.get("version").unwrap().value, Value::Scalar(1.0));

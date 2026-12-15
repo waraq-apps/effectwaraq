@@ -29,9 +29,9 @@ use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 
 use rayon::prelude::*;
 
-use effectcraft_raster::channels3d::AuxNeed;
-use effectcraft_raster::{AuxChannels, Image};
-use effectcraft_render::reads::ReadFile;
+use effectwaraq_raster::channels3d::AuxNeed;
+use effectwaraq_raster::{AuxChannels, Image};
+use effectwaraq_render::reads::ReadFile;
 
 use crate::convert::AlphaOp;
 use crate::exr_channels::CACHE_BUDGET;
@@ -197,12 +197,12 @@ struct Flight {
     /// The cancel flag and decoding hints of the request that asked for the decode: a decode
     /// thread that claims it decodes under them (its own being called off doesn't call off the
     /// asker's decode).
-    hints: filmcraft_media::cancel::Context,
-    /// When the decode was asked for ([`effectcraft_render::memory::tick`]): what it took is the
+    hints: filmwaraq_media::cancel::Context,
+    /// When the decode was asked for ([`effectwaraq_render::memory::tick`]): what it took is the
     /// planes' cost to the memory accountant.
     asked: u64,
     /// The decode limit's generation when the decode was asked for
-    /// ([`effectcraft_render::memory::decode_limit_generation`]): a refusal for its size holds
+    /// ([`effectwaraq_render::memory::decode_limit_generation`]): a refusal for its size holds
     /// only while the limit stays as it was.
     limit_generation: u64,
 }
@@ -240,9 +240,9 @@ impl Flight {
             base: Mutex::new(base),
             live,
             since,
-            hints: filmcraft_media::cancel::Context::current(),
-            asked: effectcraft_render::memory::tick(),
-            limit_generation: effectcraft_render::memory::decode_limit_generation(),
+            hints: filmwaraq_media::cancel::Context::current(),
+            asked: effectwaraq_render::memory::tick(),
+            limit_generation: effectwaraq_render::memory::decode_limit_generation(),
         })
     }
 
@@ -315,7 +315,7 @@ struct Entry {
     /// (the last number: its generation when the request was made).
     failed: Vec<(Arc<ExrIndex>, Want, Refused, u64)>,
     bytes: usize,
-    /// When it was last asked for or finished decoding ([`effectcraft_render::memory::tick`]).
+    /// When it was last asked for or finished decoding ([`effectwaraq_render::memory::tick`]).
     used: u64,
     /// What decoding its planes took, in microseconds (0: not decoded yet).
     cost_us: u64,
@@ -361,7 +361,7 @@ impl Owning<'_> {
         self.ended = true;
         let (outcome, grown) = self.store.finish(self.path, self.flight, outcome);
         self.flight.end(outcome.clone());
-        effectcraft_render::memory::Accountant::global().note_growth(grown);
+        effectwaraq_render::memory::Accountant::global().note_growth(grown);
         outcome
     }
 }
@@ -486,7 +486,7 @@ pub(crate) fn set_before_read(path: &str, hook: Option<Hook>) {
 
 /// Planes of `path` may take at most this many bytes in a read (tests: a cap of the caller's own,
 /// below the system's limit; outside tests there is none, `usize::MAX`, and only
-/// [`effectcraft_render::memory::decode_limit`] applies).
+/// [`effectwaraq_render::memory::decode_limit`] applies).
 #[cfg(test)]
 static CAPS: Mutex<Vec<(String, usize)>> = Mutex::new(Vec::new());
 
@@ -496,7 +496,7 @@ pub(crate) fn set_cap(path: &str, bytes: usize) {
 }
 
 /// The most bytes of planes one read of `path` may allocate by the caller's own limit (none: the
-/// system's, [`effectcraft_render::memory::decode_limit`]).
+/// system's, [`effectwaraq_render::memory::decode_limit`]).
 fn cap_of(path: &str) -> usize {
     #[cfg(test)]
     if let Some((_, c)) = CAPS.lock().unwrap_or_else(PoisonError::into_inner).iter().find(|(p, _)| p == path) {
@@ -574,7 +574,7 @@ impl PlaneStore {
     fn step(&self, path: &str, source: &ExrSource, index: &Arc<ExrIndex>, want: &Want, by: Use, opened: &mut Option<Opened>, since: u64) -> Step {
         let mut st = self.lock();
         // (shared with the footage frames: one least-recently-used order across both)
-        let clock = effectcraft_render::memory::tick();
+        let clock = effectwaraq_render::memory::tick();
         let at = match st.entries.iter().position(|e| e.path == path) {
             Some(i) => i,
             None => {
@@ -592,7 +592,7 @@ impl PlaneStore {
             return Step::Done(Ok(b));
         }
         // (a failure of the file as it was before: the file changed since, it is read again)
-        let limit = effectcraft_render::memory::decode_limit_generation();
+        let limit = effectwaraq_render::memory::decode_limit_generation();
         if let Some((_, _, why, _)) = e.failed.iter().find(|(of, failed, refusal, made_at)| {
             Arc::ptr_eq(of, index) && (!matches!(refusal, Refused::TooLarge(_)) || *made_at == limit) && asks_at_least(index, want, failed)
         }) {
@@ -746,7 +746,7 @@ impl PlaneStore {
     fn finish(&self, path: &str, flight: &Arc<Flight>, outcome: Result<Arc<Batch>, Refused>) -> (Result<Arc<Batch>, Refused>, usize) {
         let mut st = self.lock();
         // (shared with the footage frames: one least-recently-used order across both)
-        let clock = effectcraft_render::memory::tick();
+        let clock = effectwaraq_render::memory::tick();
         let Some(e) = st.entries.iter_mut().find(|e| e.path == path && e.flight.as_ref().is_some_and(|f| Arc::ptr_eq(f, flight))) else {
             let outcome = match outcome {
                 Err(e @ (Refused::Cancelled | Refused::Stopped | Refused::NoMemory(_) | Refused::Held(_))) => Err(e),
@@ -845,12 +845,12 @@ impl PlaneStore {
 
     /// The entry the memory accountant may drop next ([`PlaneStore::oldest_droppable`]), with
     /// what decoding it took (a typical cost when not timed).
-    fn oldest_candidate(&self) -> Option<effectcraft_render::memory::Candidate> {
+    fn oldest_candidate(&self) -> Option<effectwaraq_render::memory::Candidate> {
         let st = self.lock();
         let e = st.entries.get(Self::oldest_droppable(&st, None, false)?)?;
         let cost_us =
-            if e.cost_us > 0 { e.cost_us } else { effectcraft_render::memory::default_cost(e.bytes, effectcraft_render::memory::DEFAULT_PLANE_US_PER_MB) };
-        Some(effectcraft_render::memory::Candidate { used: e.used, bytes: e.bytes, cost_us, protected: false })
+            if e.cost_us > 0 { e.cost_us } else { effectwaraq_render::memory::default_cost(e.bytes, effectwaraq_render::memory::DEFAULT_PLANE_US_PER_MB) };
+        Some(effectwaraq_render::memory::Candidate { used: e.used, bytes: e.bytes, cost_us, protected: false })
     }
 
     /// Drop [`PlaneStore::oldest_candidate`]; the bytes freed.
@@ -873,7 +873,7 @@ impl PlaneStore {
             if let Some(o) = fs.outcome.as_ref() {
                 return Waited::Got(o.clone());
             }
-            if filmcraft_media::cancel::cancelled() {
+            if filmwaraq_media::cancel::cancelled() {
                 return Waited::Cancelled;
             }
             let left = until.saturating_duration_since(std::time::Instant::now());
@@ -1022,7 +1022,7 @@ fn run(path: &str, source: &ExrSource, flight: &Arc<Flight>, opened: Option<Open
         let (tx, rx) = std::sync::mpsc::sync_channel(1);
         let (path, source, queued) = (path.to_string(), source.clone(), flight.clone());
         // The request's cancel flag and decoding hints go with it.
-        let hints = filmcraft_media::cancel::Context::current();
+        let hints = filmwaraq_media::cancel::Context::current();
         #[cfg(test)]
         run_hook(&QUEUING, &path);
         threads.spawn(move || {
@@ -1212,7 +1212,7 @@ fn decode(path: &str, source: &ExrSource, flight: &Arc<Flight>, base: Option<Arc
     let unique = index.channels.iter().map(|c| c.name.as_str()).collect::<std::collections::HashSet<_>>().len() == index.channels.len();
     let disk = disk_cache_for(path).filter(|_| !missing.is_empty() && unique);
     let since = flight.since;
-    let key = |name: &str| effectcraft_render::disk_cache::plane_key(path, &opened.stamp, name);
+    let key = |name: &str| effectwaraq_render::disk_cache::plane_key(path, &opened.stamp, name);
     // (read and decompressed side by side on this pool's threads)
     let mut kept: Vec<Option<Vec<f32>>> = match &disk {
         Some(d) => names
@@ -1227,7 +1227,7 @@ fn decode(path: &str, source: &ExrSource, flight: &Arc<Flight>, base: Option<Arc
     let to_read: Vec<usize> = missing.iter().zip(&kept).filter(|(_, k)| k.is_none()).map(|(id, _)| *id).collect();
     let from_disk = to_read.is_empty();
     // (what reading the planes took: their cost, against reading them back from the disk cache)
-    let read_from = effectcraft_render::memory::tick();
+    let read_from = effectwaraq_render::memory::tick();
     let (read, stats) = if to_read.is_empty() {
         (Ok(vec![]), Default::default())
     } else if let Some(e) = forced_read_error(path, &to_read) {
@@ -1236,7 +1236,7 @@ fn decode(path: &str, source: &ExrSource, flight: &Arc<Flight>, base: Option<Arc
         let request = ReadRequest { max_bytes: cap_of(path), ..ReadRequest::full(to_read.clone()) };
         read_planes(&mut *opened.reader, &index, &request)
     };
-    let read_took = effectcraft_render::memory::tick().saturating_sub(read_from);
+    let read_took = effectwaraq_render::memory::tick().saturating_sub(read_from);
     #[cfg(test)]
     DECODES.lock().unwrap_or_else(PoisonError::into_inner).push((path.to_string(), DecodeRecord { channels: names.clone(), stats: stats.clone(), from_disk }));
     #[cfg(not(test))]
@@ -1275,16 +1275,16 @@ fn decode(path: &str, source: &ExrSource, flight: &Arc<Flight>, base: Option<Arc
     // copied at all)
     let plane_bytes = w.saturating_mul(h).saturating_mul(std::mem::size_of::<f32>());
     if let Some(d) = disk.as_ref().filter(|d| d.accepts_writes() && plane_bytes as u64 <= d.limit_bytes()) {
-        let mut files = effectcraft_render::reads::ReadFiles::default();
+        let mut files = effectwaraq_render::reads::ReadFiles::default();
         files.add(batch.file.clone());
-        if let Some(entry) = effectcraft_render::disk_cache::EntryFiles::of(&files, None) {
+        if let Some(entry) = effectwaraq_render::disk_cache::EntryFiles::of(&files, None) {
             // The planes read now that the disk cache doesn't hold yet.
             let fresh: Vec<(u128, &String, &Vec<f32>)> = to_read
                 .iter()
                 .filter_map(|id| {
                     let (name, plane) = batch.aux.channels.get(batch.ids.binary_search(id).ok()?)?;
                     let k = key(name);
-                    (!d.contains(effectcraft_render::disk_cache::Kind::Plane, k)).then_some((k, name, plane))
+                    (!d.contains(effectwaraq_render::disk_cache::Kind::Plane, k)).then_some((k, name, plane))
                 })
                 .collect();
             // (only planes that cost more to decode again than to read back, #3301)
@@ -1328,21 +1328,21 @@ fn decode(path: &str, source: &ExrSource, flight: &Arc<Flight>, base: Option<Arc
 }
 
 /// The disk cache decoded planes are kept in ([`set_disk_cache`]).
-static DISK: Mutex<Option<std::sync::Weak<effectcraft_render::disk_cache::DiskCache>>> = Mutex::new(None);
+static DISK: Mutex<Option<std::sync::Weak<effectwaraq_render::disk_cache::DiskCache>>> = Mutex::new(None);
 
 /// Keep decoded planes in `cache` too (`None`: no disk tier), #3271. Held weakly: switching the
 /// disk cache off drops it.
-pub(crate) fn set_disk_cache(cache: Option<&Arc<effectcraft_render::disk_cache::DiskCache>>) {
+pub(crate) fn set_disk_cache(cache: Option<&Arc<effectwaraq_render::disk_cache::DiskCache>>) {
     *DISK.lock().unwrap_or_else(PoisonError::into_inner) = cache.map(Arc::downgrade);
 }
 
-fn disk_cache() -> Option<Arc<effectcraft_render::disk_cache::DiskCache>> {
+fn disk_cache() -> Option<Arc<effectwaraq_render::disk_cache::DiskCache>> {
     DISK.lock().unwrap_or_else(PoisonError::into_inner).as_ref().and_then(std::sync::Weak::upgrade)
 }
 
 /// The disk cache planes of `path` are kept in (tests: only for the paths of the test that set
 /// it, [`use_disk_for`], so tests running beside it don't share it).
-fn disk_cache_for(path: &str) -> Option<Arc<effectcraft_render::disk_cache::DiskCache>> {
+fn disk_cache_for(path: &str) -> Option<Arc<effectwaraq_render::disk_cache::DiskCache>> {
     #[cfg(test)]
     if !DISK_PATHS.lock().unwrap_or_else(PoisonError::into_inner).iter().any(|p| path.starts_with(p.as_str())) {
         return None;
@@ -1365,10 +1365,10 @@ static STORE: PlaneStore = PlaneStore::new(CACHE_BUDGET);
 
 fn store() -> &'static PlaneStore {
     // In the common memory budget (#3271), registered once.
-    static HOLDER: std::sync::OnceLock<Arc<dyn effectcraft_render::memory::MemoryHolder>> = std::sync::OnceLock::new();
+    static HOLDER: std::sync::OnceLock<Arc<dyn effectwaraq_render::memory::MemoryHolder>> = std::sync::OnceLock::new();
     HOLDER.get_or_init(|| {
-        let h: Arc<dyn effectcraft_render::memory::MemoryHolder> = Arc::new(SharedStore);
-        effectcraft_render::memory::Accountant::global().register(&h);
+        let h: Arc<dyn effectwaraq_render::memory::MemoryHolder> = Arc::new(SharedStore);
+        effectwaraq_render::memory::Accountant::global().register(&h);
         h
     });
     &STORE
@@ -1378,14 +1378,14 @@ fn store() -> &'static PlaneStore {
 /// read, each file's worth what decoding it took, per byte.
 struct SharedStore;
 
-impl effectcraft_render::memory::MemoryHolder for SharedStore {
+impl effectwaraq_render::memory::MemoryHolder for SharedStore {
     fn name(&self) -> &'static str {
         "footage planes"
     }
     fn bytes(&self) -> usize {
         STORE.lock().entries.iter().map(|e| e.bytes).fold(0, usize::saturating_add)
     }
-    fn oldest(&self) -> Option<effectcraft_render::memory::Candidate> {
+    fn oldest(&self) -> Option<effectwaraq_render::memory::Candidate> {
         STORE.oldest_candidate()
     }
     fn drop_oldest(&self) -> usize {
@@ -1479,11 +1479,11 @@ pub(crate) fn picture(path: &str, source: &ExrSource, op: AlphaOp, extra: Option
                 Some(wait) => {
                     #[cfg(test)]
                     run_hook(&HELD, path);
-                    if filmcraft_media::cancel::cancelled() {
+                    if filmwaraq_media::cancel::cancelled() {
                         return Picture::Cancelled;
                     }
                     std::thread::sleep(*wait);
-                    if filmcraft_media::cancel::cancelled() {
+                    if filmwaraq_media::cancel::cancelled() {
                         return Picture::Cancelled;
                     }
                     continue;
@@ -1616,7 +1616,7 @@ pub(crate) fn aux(path: &str, source: &ExrSource, need: &AuxNeed) -> Option<Arc<
 /// Every channel of the OpenEXR at `path`, the picture's too ([`FootageSource::aux`]: no render
 /// asks for that; a render asks for what its effects read, [`aux`]).
 ///
-/// [`FootageSource::aux`]: effectcraft_render::FootageSource::aux
+/// [`FootageSource::aux`]: effectwaraq_render::FootageSource::aux
 pub(crate) fn every_channel(path: &str, source: &ExrSource) -> Option<Arc<AuxChannels>> {
     aux_of(path, source, &AuxNeed::All, true)
 }

@@ -47,7 +47,7 @@ pub enum Item {
     },
     /// Read-only information line.
     Note(&'static str),
-    /// Memory & CPU: how much RAM EffectCraft's caches may use, of the installed RAM
+    /// Memory & CPU: how much RAM EffectWaraq's caches may use, of the installed RAM
     /// (`Prefs::memory_budget`, `Session::memory_budget`).
     MemoryUse,
     /// The browser's storage manager (web app only, `storage.*`): usage and quota, persistent
@@ -55,7 +55,7 @@ pub enum Item {
     BrowserStorage,
     /// A task's trained models (`roto.models`, `face.models`): authors, licence, size, install,
     /// choose.
-    Models(effectcraft_segment::Task),
+    Models(effectwaraq_segment::Task),
     /// The Plug-in Library (`library.*`): the community catalog's packages, installed ones,
     /// install / update / remove.
     PluginLibrary,
@@ -367,7 +367,7 @@ pub fn pages() -> Vec<Page> {
                 Note(
                     "Roto Brush 2.0 and 3.0 use the model chosen here (Version 1.0 always uses the classic engine). Models are open source, downloaded only when you ask, and checked against their published SHA-256.",
                 ),
-                Models(effectcraft_segment::Task::Mask),
+                Models(effectwaraq_segment::Task::Mask),
             ],
         },
         Page {
@@ -378,7 +378,7 @@ pub fn pages() -> Vec<Page> {
                 Note(
                     "Face tracking in the Tracker panel (Outline Only and Detailed Features) uses the model chosen here. Models are open source, downloaded only when you ask, and checked against their published SHA-256.",
                 ),
-                Models(effectcraft_segment::Task::Face),
+                Models(effectwaraq_segment::Task::Face),
             ],
         },
         Page {
@@ -447,7 +447,7 @@ pub fn pages_json() -> Value {
                     Item::BrowserStorage => json!({"browserStorage": "storage.info / storage.persist / storage.clear (web app)"}),
                     Item::PluginLibrary => json!({"pluginLibrary": "library.list / library.refresh / library.install / library.update / library.uninstall"}),
                     Item::Models(task) => {
-                        let p = if *task == effectcraft_segment::Task::Face { "face" } else { "roto" };
+                        let p = if *task == effectwaraq_segment::Task::Face { "face" } else { "roto" };
                         json!({"models": format!("{p}.models / {p}.model.select / {p}.model.download / {p}.model.install / {p}.model.remove"), "key": format!("{p}.model")})
                     }
                 })

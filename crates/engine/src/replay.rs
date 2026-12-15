@@ -2,7 +2,7 @@
 //!
 //! The session's command journal ([`Session::journal`]) becomes a JSON-lines script
 //! (`journal.export`, `help.exportRepro`, and automatically when the last-resort guard catches a
-//! panic, see [`after_command`]); `effectcraft-cli replay script.jsonl` runs one headless and
+//! panic, see [`after_command`]); `effectwaraq-cli replay script.jsonl` runs one headless and
 //! `crates/host/tests/it/repros.rs` runs every `tests/repros/*.jsonl` as a regression test.
 //!
 //! Format (one JSON object per line; blank lines and lines starting with `//` or `#` are

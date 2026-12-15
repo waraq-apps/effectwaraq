@@ -1,18 +1,18 @@
-//! Lottie document → EffectCraft compositions (the inverse of [`crate::export`]).
+//! Lottie document → EffectWaraq compositions (the inverse of [`crate::export`]).
 
 use std::collections::{BTreeMap, HashMap};
 use std::sync::Arc;
 
-use craft_lottie::model::{Asset, Effect, Layer as LottieLayer, LayerContent, Mask, Transform};
-use craft_lottie::{Animated, Animation, Json};
-use effectcraft_color::Label;
-use effectcraft_keyframe::{ShapePath, Value};
-use effectcraft_project::build::{self, Ids};
-use effectcraft_project::{
+use waraq_lottie::model::{Asset, Effect, Layer as LottieLayer, LayerContent, Mask, Transform};
+use waraq_lottie::{Animated, Animation, Json};
+use effectwaraq_color::Label;
+use effectwaraq_keyframe::{ShapePath, Value};
+use effectwaraq_project::build::{self, Ids};
+use effectwaraq_project::{
     AlphaMode, AutoOrient, Comp, Footage, FootageKind, GroupKind, ItemId, ItemKind, Layer, LayerId, LayerSource, Marker, MatteKind, Node, ParamUi, Project,
     PropGroup, Property, Solid, TrackMatte,
 };
-use effectcraft_time::{FrameRate, Tick};
+use effectwaraq_time::{FrameRate, Tick};
 
 use crate::anim::{self, Im, import_animated, import_prop};
 use crate::export::{fx_by_id, fx_by_type, fx_params, mask_mode_from};
@@ -42,11 +42,11 @@ pub struct ImportResult {
 }
 
 /// The Lottie document inside raw bytes (plain JSON, or a dotLottie archive), read into
-/// `craft-lottie`'s model within its default limits.
+/// `waraq-lottie`'s model within its default limits.
 fn document(bytes: &[u8]) -> Result<Animation, LottieError> {
     let read = |b: &[u8]| {
         Animation::read(b).map_err(|e| match e {
-            craft_lottie::LottieError::Parse(m) => LottieError::Parse(m),
+            waraq_lottie::LottieError::Parse(m) => LottieError::Parse(m),
             other => LottieError::Invalid(other.to_string()),
         })
     };
@@ -87,15 +87,15 @@ impl Ctx<'_> {
 
 /// The file an external image asset (`u` + `p`) names, taken from `base_dir`, the folder of the
 /// Lottie file. Only local files, or files on the network share the Lottie file is on, are
-/// imported (see `craft_docpath`).
+/// imported (see `waraq_docpath`).
 fn external_image(stored: &str, base_dir: &str) -> Result<String, String> {
     let doc = (!base_dir.is_empty()).then(|| {
         let doc = std::path::Path::new(base_dir).join("lottie.json");
         std::path::absolute(&doc).unwrap_or(doc)
     });
-    match craft_docpath::resolve_absolute(stored, doc.as_deref()) {
+    match waraq_docpath::resolve_absolute(stored, doc.as_deref()) {
         Ok(path) => Ok(path.to_string_lossy().into_owned()),
-        Err(craft_docpath::Refused::Invalid) if doc.is_none() && craft_docpath::resolve(stored, None).is_ok() => {
+        Err(waraq_docpath::Refused::Invalid) if doc.is_none() && waraq_docpath::resolve(stored, None).is_ok() => {
             Err(format!("{stored} is relative and the Lottie file's folder is not known"))
         }
         Err(why) => Err(format!("{stored}: {why}")),
@@ -165,7 +165,7 @@ pub fn import(
         } else if let Some(p) = a.path.as_deref() {
             let (aw, ah) = (a.width.unwrap_or(0.0) as u32, a.height.unwrap_or(0.0) as u32);
             let nm = a.name.as_deref().unwrap_or(id).to_string();
-            let path = if let Some((mime, data)) = craft_lottie::base64::data_uri(p) {
+            let path = if let Some((mime, data)) = waraq_lottie::base64::data_uri(p) {
                 let ext = match mime.as_str() {
                     "image/jpeg" | "image/jpg" => "jpg",
                     "image/webp" => "webp",
@@ -337,8 +337,8 @@ fn effects(im: &mut Im, ids: &mut Ids, list: &[Effect], g: &mut PropGroup, size:
             im.warn(format!("effect `{nm}` (type {ty}) is not supported (skipped)"));
             continue;
         };
-        let Some(spec) = effectcraft_effects::find(map.id) else { continue };
-        let mut fg = effectcraft_effects::instantiate(spec, ids, nm, size);
+        let Some(spec) = effectwaraq_effects::find(map.id) else { continue };
+        let mut fg = effectwaraq_effects::instantiate(spec, ids, nm, size);
         if e.enabled == Some(0) {
             fg.enabled = false;
         }
@@ -380,7 +380,7 @@ fn layer_source(cx: &mut Ctx, project: &mut Project, comp: &Comp, j: &LottieLaye
         LayerContent::Solid(sl) => {
             let sw = sl.width.unwrap_or(comp.width as f64).round().max(1.0) as u32;
             let sh = sl.height.unwrap_or(comp.height as f64).round().max(1.0) as u32;
-            let color = craft_lottie::hex_color(sl.color.as_deref().unwrap_or("#000000"));
+            let color = waraq_lottie::hex_color(sl.color.as_deref().unwrap_or("#000000"));
             let name = nm.unwrap_or("Solid");
             let folder = cx.folder(project);
             let item = project.add_item(name, Label::Red, Some(folder), ItemKind::Solid(Solid { color, width: sw, height: sh, pixel_aspect: 1.0 }));
@@ -438,7 +438,7 @@ fn build_layers(cx: &mut Ctx, project: &mut Project, comp: &mut Comp, layers: &[
         let sr = j.stretch.unwrap_or(1.0);
         l.stretch = if sr.is_finite() && sr.abs() >= 0.01 {
             // Past ±9900 % too (#3247): the largest stretch a layer supports, sign kept.
-            let pct = effectcraft_project::limits::stretch(sr * 100.0);
+            let pct = effectwaraq_project::limits::stretch(sr * 100.0);
             if pct.to_bits() != (sr * 100.0).to_bits() {
                 cx.im.warn(format!("{name}: a time stretch of {} % is not supported ({pct} % used)", sr * 100.0));
             }

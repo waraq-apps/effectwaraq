@@ -1,15 +1,15 @@
 //! Shape layer contents ↔ Lottie shape items (`gr`, `rc`, `el`, `sr`, `sh`, `fl`, `st`, `gf`,
-//! `gs`, `tm`, `rp`, `rd`, `op`, `pb`, `tw`, `zz`, `mm`, `tr`), on `craft-lottie`'s model.
+//! `gs`, `tm`, `rp`, `rd`, `op`, `pb`, `tw`, `zz`, `mm`, `tr`), on `waraq-lottie`'s model.
 
-use craft_lottie::model::{
+use waraq_lottie::model::{
     Dash, Ellipse, Fill, GradientColors, GradientFill, GradientStroke, Group, Map, Merge, OffsetPath, Path, PolyStar, PuckerBloat, Rect, Repeater,
     RepeaterTransform, RoundCorners, Shape, ShapeKind, Stroke, Transform, Trim, Twist, ZigZag,
 };
-use craft_lottie::{Animated, Bezier, Json};
-use effectcraft_color::BlendMode;
-use effectcraft_keyframe::{Gradient, ShapePath, Value};
-use effectcraft_project::build::{self, EXTRA_DASHES, Ids};
-use effectcraft_project::{Node, ParamUi, PropGroup};
+use waraq_lottie::{Animated, Bezier, Json};
+use effectwaraq_color::BlendMode;
+use effectwaraq_keyframe::{Gradient, ShapePath, Value};
+use effectwaraq_project::build::{self, EXTRA_DASHES, Ids};
+use effectwaraq_project::{Node, ParamUi, PropGroup};
 use serde_json::json;
 
 use crate::anim::{self, Ex, Im, export_prop, import_prop};
@@ -44,7 +44,7 @@ pub(crate) fn gradient_flat(v: &Value) -> Json {
         Value::Gradient(g) => g.clone(),
         _ => Gradient::default(),
     };
-    craft_lottie::Gradient {
+    waraq_lottie::Gradient {
         colors: g.colors.iter().map(|(p, c)| (*p, [f64::from(c[0]), f64::from(c[1]), f64::from(c[2])])).collect(),
         opacities: g.opacities.iter().map(|(p, a)| (*p, f64::from(*a))).collect(),
     }
@@ -52,7 +52,7 @@ pub(crate) fn gradient_flat(v: &Value) -> Json {
 }
 
 pub(crate) fn to_gradient(j: &Json, ncolors: usize) -> Option<Value> {
-    let g = craft_lottie::Gradient::from_flat(j, ncolors)?;
+    let g = waraq_lottie::Gradient::from_flat(j, ncolors)?;
     Some(Value::Gradient(Gradient {
         colors: g.colors.iter().map(|(p, [r, gr, b])| (*p, [*r as f32, *gr as f32, *b as f32, 1.0])).collect(),
         opacities: g.opacities.iter().map(|(p, a)| (*p, *a as f32)).collect(),
@@ -245,7 +245,7 @@ pub(crate) fn export_items(ex: &mut Ex, contents: &PropGroup, label: &str) -> Ve
                     // Lottie `rc` has one `r`: four equal static radii export as that value.
                     // `r` is a property (`{a, k}`) like the uniform branch writes, not a bare number.
                     if radii.iter().all(|v| (v - radii[0]).abs() < 1e-6) && !names.iter().any(|m| o.animated(m)) && radii[0] >= 0.0 {
-                        Some(fixed(json!(craft_lottie::round6(radii[0]))))
+                        Some(fixed(json!(waraq_lottie::round6(radii[0]))))
                     } else {
                         o.ex.warn(format!("{}: per-corner roundness has no Lottie rectangle equivalent (roundness 0 exported)", o.label));
                         Some(fixed(json!(0)))
@@ -346,7 +346,7 @@ pub(crate) fn export_items(ex: &mut Ex, contents: &PropGroup, label: &str) -> Ve
             }),
             "repeater" => {
                 let (copies, offset) = (o.put("copies", &anim::num), o.put("offset", &anim::num));
-                // Lottie: 1 = Above, 2 = Below; EffectCraft: 0 = Below, 1 = Above.
+                // Lottie: 1 = Above, 2 = Below; EffectWaraq: 0 = Below, 1 = Above.
                 let composite = Some(if o.e("composite") == 1 { 1 } else { 2 });
                 let transform = g.sub("transform").map(|t| repeater_transform(shape_transform(o.ex, t, &lbl)));
                 ShapeKind::Repeater(Repeater { copies, offset, composite, transform })

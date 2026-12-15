@@ -5,8 +5,8 @@ use std::f64::consts::PI;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use effectcraft_media::{MediaPool, probe};
-use effectcraft_time::Tick;
+use effectwaraq_media::{MediaPool, probe};
+use effectwaraq_time::Tick;
 
 const RATE: u32 = 48_000;
 
@@ -169,12 +169,12 @@ fn each_channel_reaches_stereo_at_its_bs775_gain() {
 }
 
 /// `p`, or a copy whose AAC sample entry names all `channels` of its PCE layout: ffmpeg 4.2 writes
-/// 2 there for a PCE layout (8.1 the real count), and FilmCraft decodes as many channels as the
+/// 2 there for a PCE layout (8.1 the real count), and FilmWaraq decodes as many channels as the
 /// sample entry names, so the other five of a 6.1 would never reach the mix.
 fn whole_pce_entry(p: &Path, channels: usize) -> PathBuf {
     let mut bytes = std::fs::read(p).expect("read");
     let Some((asc, 2)) = aac_entry(&bytes) else { return p.to_path_buf() };
-    if channels <= 2 || craft_audio::aac::AudioSpecificConfig::parse(&asc).map(|a| a.channel_config).ok() != Some(0) {
+    if channels <= 2 || waraq_audio::aac::AudioSpecificConfig::parse(&asc).map(|a| a.channel_config).ok() != Some(0) {
         return p.to_path_buf();
     }
     // the `mp4a` entry's channelcount follows its 6 reserved bytes, data reference index and
@@ -189,9 +189,9 @@ fn whole_pce_entry(p: &Path, channels: usize) -> PathBuf {
 
 /// The AudioSpecificConfig and sample entry channel count of an MP4's first AAC track.
 fn aac_entry(bytes: &[u8]) -> Option<(Vec<u8>, u32)> {
-    let file = craft_media::isobmff::open(bytes).ok()?;
+    let file = waraq_media::isobmff::open(bytes).ok()?;
     file.tracks.iter().flat_map(|t| &t.entries).find_map(|e| match &e.codec {
-        craft_media::isobmff::CodecConfig::Aac(a) => Some((a.asc.clone(), e.audio.as_ref()?.channels)),
+        waraq_media::isobmff::CodecConfig::Aac(a) => Some((a.asc.clone(), e.audio.as_ref()?.channels)),
         _ => None,
     })
 }

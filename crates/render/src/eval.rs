@@ -5,12 +5,12 @@
 
 use std::borrow::Cow;
 
-use effectcraft_geom::{Mat3, Mat4, Vec3, vec2, vec3};
-use effectcraft_keyframe::{Value, evaluate, evaluate_orientation};
-use effectcraft_project::{Comp, ItemId, Layer, LayerId, LayerSource, Project, PropGroup, Property};
-use effectcraft_time::Tick;
+use effectwaraq_geom::{Mat3, Mat4, Vec3, vec2, vec3};
+use effectwaraq_keyframe::{Value, evaluate, evaluate_orientation};
+use effectwaraq_project::{Comp, ItemId, Layer, LayerId, LayerSource, Project, PropGroup, Property};
+use effectwaraq_time::Tick;
 
-/// Expression evaluation hook (implemented by `effectcraft-expr`).
+/// Expression evaluation hook (implemented by `effectwaraq-expr`).
 pub trait ExprHost: Send + Sync {
     /// Evaluate the expression of `prop` (on `layer`, comp time `t`), given the keyframed value.
     fn eval(&self, ctx: &EvalCtx, layer: &Layer, prop: &Property, value: &Value) -> Result<Value, String>;
@@ -187,9 +187,9 @@ impl<'a> EvalCtx<'a> {
             _ => None,
         };
         let par = match item.and_then(|item| self.project.item(item)).map(|i| &i.kind) {
-            Some(effectcraft_project::ItemKind::Footage(f)) => f.pixel_aspect,
-            Some(effectcraft_project::ItemKind::Solid(s)) => s.pixel_aspect,
-            Some(effectcraft_project::ItemKind::Comp(c)) => c.pixel_aspect,
+            Some(effectwaraq_project::ItemKind::Footage(f)) => f.pixel_aspect,
+            Some(effectwaraq_project::ItemKind::Solid(s)) => s.pixel_aspect,
+            Some(effectwaraq_project::ItemKind::Comp(c)) => c.pixel_aspect,
             _ => 1.0,
         };
         let r = par / if self.comp.pixel_aspect > 0.0 { self.comp.pixel_aspect } else { 1.0 };
@@ -305,9 +305,9 @@ impl crate::PropertyOverride {
         if self.font {
             // A Font control merges only the font into the target text, as
             // `essential::with_overrides` does. The target's own text and keyframes stay.
-            effectcraft_project::essential::merge_font(&mut property.value, &self.value);
+            effectwaraq_project::essential::merge_font(&mut property.value, &self.value);
             for key in &mut property.keys {
-                effectcraft_project::essential::merge_font(&mut key.value, &self.value);
+                effectwaraq_project::essential::merge_font(&mut key.value, &self.value);
             }
         } else {
             property.keys = self.keys.clone();
@@ -322,7 +322,7 @@ impl crate::PropertyOverride {
             // value that history selects. The same font is merged into every key, so merging
             // after evaluation is equivalent and avoids cloning all the target's keys.
             let mut value = prop.value_at(layer_time);
-            effectcraft_project::essential::merge_font(&mut value, &self.value);
+            effectwaraq_project::essential::merge_font(&mut value, &self.value);
             return value;
         }
         if self.keys.is_empty() {
@@ -404,7 +404,7 @@ pub fn responsive_source_time(comp: &Comp, stretch: f64, elapsed: f64) -> Option
     Some(Tick::from_seconds_f64(d + (elapsed - pos) / k))
 }
 
-/// A layer's effect bounds ([`effectcraft_effects::EffectCtx::layer_size`]) and their top-left
+/// A layer's effect bounds ([`effectwaraq_effects::EffectCtx::layer_size`]) and their top-left
 /// corner in layer coordinates: the source rectangle at (0, 0), or for layers without one
 /// (shape, text) a comp-sized rectangle centred on the layer's origin, which their content
 /// surrounds. Effects work in **effect space**, measured from that corner (After Effects' layer
@@ -424,7 +424,7 @@ fn effect_bounds_of(comp: &Comp, size: (u32, u32)) -> ([f64; 2], [f64; 2]) {
 }
 
 /// The layer's source time range in layer time seconds as (first, end) for
-/// [`effectcraft_effects::EffectEnv::layer_span`]: footage and nested comps last their item's
+/// [`effectwaraq_effects::EffectEnv::layer_span`]: footage and nested comps last their item's
 /// duration from layer time 0. With Time Remap layer time is no longer source time, so the layer's
 /// visible span (in to out point, in layer time) is reported instead. `None` for sources without
 /// a duration (stills, solids, text, shapes...).

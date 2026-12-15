@@ -19,9 +19,9 @@ turned off. This page covers only what is different for video.
   [Using helpers](external-helpers.md#using-helpers)). Opening a project whose output module says
   Hardware Encoding: Auto does not start it. Confined agents and scripts without write and network
   permission cannot start it either.
-- **Only the app's own install folder.** The program is `effectcraft-helper-video`, found in
+- **Only the app's own install folder.** The program is `effectwaraq-helper-video`, found in
   `helpers/` next to the EffectWaraq executable (`Contents/Helpers` in a macOS bundle). It is not
-  looked for in the settings folder, in `EFFECTCRAFT_HELPER_PATH`, in `PATH` or in the current
+  looked for in the settings folder, in `EFFECTWARAQ_HELPER_PATH`, in `PATH` or in the current
   folder. Effect-helper scans skip it.
 - **Checked before any work.** EffectWaraq reads the `hello` reply (below) first and sends nothing
   else until the versions fit.
@@ -156,8 +156,8 @@ and the helper carries on; it does not count.
 
 - **Per frame, not per export.** A frame is outstanding from `encode.frame` until its reply, until
   `cancelled`, or until the helper has exited. If the oldest outstanding frame waits longer than the
-  timeout (30 s by default, set with `EFFECTCRAFT_HELPER_VIDEO_TIMEOUT`, as
-  `EFFECTCRAFT_HELPER_TIMEOUT` is for effects), EffectWaraq stops (kills) the helper and waits for
+  timeout (30 s by default, set with `EFFECTWARAQ_HELPER_VIDEO_TIMEOUT`, as
+  `EFFECTWARAQ_HELPER_TIMEOUT` is for effects), EffectWaraq stops (kills) the helper and waits for
   it to exit. A GPU that hangs without exiting ends the helper instead of making the export look
   busy. The timeout detects a hung helper; it is not a strict arrival deadline: a reply that is
   already queued when EffectWaraq next reads is accepted even if it came after the timeout.
@@ -219,4 +219,4 @@ requires.
 - Who builds, signs and releases the helper, and where its code lives.
 - 10-bit pictures, zero-copy transfer from GPU textures and codecs other than H.264 and HEVC.
 
-[rfc-0031]: https://github.com/storytold/craft-contrib/blob/main/rfcs/0031-hardware-video-helper.md
+[rfc-0031]: https://github.com/storytold/waraq-contrib/blob/main/rfcs/0031-hardware-video-helper.md

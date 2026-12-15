@@ -1,5 +1,5 @@
-//! After Effects project (`.aep`) import: the typed view of [`effectcraft_aep`] mapped into an
-//! EffectCraft [`Project`]. The XML form (`.aepx`) is accepted as well: both are read into the same
+//! After Effects project (`.aep`) import: the typed view of [`effectwaraq_aep`] mapped into an
+//! EffectWaraq [`Project`]. The XML form (`.aepx`) is accepted as well: both are read into the same
 //! flat chunk index (an `.aep` in place, an `.aepx` decoded into one buffer first).
 //!
 //! What arrives: the project item tree (folders), project settings (depth, working space, time
@@ -21,7 +21,7 @@
 //! is refused when anything would be lost ([`ImportOptions::allow_losses`] lifts that); a refusal
 //! changes nothing. A damaged file yields an error or a report, never a panic.
 //!
-//! The crate sits at L3 (above `effectcraft-project`, as `effectcraft-lottie` does) so it builds
+//! The crate sits at L3 (above `effectwaraq-project`, as `effectwaraq-lottie` does) so it builds
 //! for wasm32; it reads no files itself: the caller passes the bytes, a way to ask whether a
 //! footage path exists and one to ask whether a font is installed.
 
@@ -42,7 +42,7 @@ mod text;
 mod text_anim;
 mod time;
 
-use effectcraft_project::{ItemId, Project, ProjectSettings};
+use effectwaraq_project::{ItemId, Project, ProjectSettings};
 
 use crate::container::index::{Root, TreeIndex};
 use crate::container::{AepxDrafts, Limits, index_aepx};
@@ -78,7 +78,7 @@ pub struct ImportOptions<'a> {
     /// The folder every imported item goes into (After Effects names it after the file).
     pub folder_name: &'a str,
     /// Whether the caller takes over the file's project settings ([`ImportResult::settings`]).
-    /// When not, a setting EffectCraft has no counterpart for is no loss (nothing is changed), so it
+    /// When not, a setting EffectWaraq has no counterpart for is no loss (nothing is changed), so it
     /// is not reported.
     pub settings: bool,
 }
@@ -245,11 +245,11 @@ mod tests {
         both(&write(&file).expect("write"), "synthetic");
     }
 
-    /// The `.<ext>` files of the fixture directory (`EFFECTCRAFT_AEP_FIXTURES`), sorted; none when
-    /// it is not set or holds none, unless `EFFECTCRAFT_AEP_FIXTURES_REQUIRED` is set, which fails
+    /// The `.<ext>` files of the fixture directory (`EFFECTWARAQ_AEP_FIXTURES`), sorted; none when
+    /// it is not set or holds none, unless `EFFECTWARAQ_AEP_FIXTURES_REQUIRED` is set, which fails
     /// the test instead so a corpus run cannot pass by skipping.
     fn fixture_files(ext: &str) -> Vec<std::path::PathBuf> {
-        let dir = std::env::var_os("EFFECTCRAFT_AEP_FIXTURES").filter(|d| !d.is_empty()).map(std::path::PathBuf::from);
+        let dir = std::env::var_os("EFFECTWARAQ_AEP_FIXTURES").filter(|d| !d.is_empty()).map(std::path::PathBuf::from);
         // Only a missing folder counts as no fixture: any other I/O error fails the test.
         let entries: Vec<std::fs::DirEntry> = match &dir {
             None => Vec::new(),
@@ -263,16 +263,16 @@ mod tests {
         paths.sort();
         if paths.is_empty() {
             assert!(
-                std::env::var_os("EFFECTCRAFT_AEP_FIXTURES_REQUIRED").is_none_or(|v| v.is_empty()),
-                "fixture *.{ext} missing (EFFECTCRAFT_AEP_FIXTURES_REQUIRED is set; EFFECTCRAFT_AEP_FIXTURES = {:?})",
-                std::env::var_os("EFFECTCRAFT_AEP_FIXTURES")
+                std::env::var_os("EFFECTWARAQ_AEP_FIXTURES_REQUIRED").is_none_or(|v| v.is_empty()),
+                "fixture *.{ext} missing (EFFECTWARAQ_AEP_FIXTURES_REQUIRED is set; EFFECTWARAQ_AEP_FIXTURES = {:?})",
+                std::env::var_os("EFFECTWARAQ_AEP_FIXTURES")
             );
             println!("SKIPPED: fixture *.{ext} missing");
         }
         paths
     }
 
-    /// Every `.aep` of the fixture directory (skipped without `EFFECTCRAFT_AEP_FIXTURES`).
+    /// Every `.aep` of the fixture directory (skipped without `EFFECTWARAQ_AEP_FIXTURES`).
     #[test]
     fn every_fixture_imports_the_same_through_the_index() {
         for path in fixture_files("aep") {
@@ -310,7 +310,7 @@ mod tests {
         assert!(matches!(both_aepx(b"<AfterEffectsProject><a>", "broken"), Err(AepImportError::Container(crate::AepError::Xml { .. }))));
     }
 
-    /// Every `.aepx` of the fixture directory (skipped without `EFFECTCRAFT_AEP_FIXTURES`).
+    /// Every `.aepx` of the fixture directory (skipped without `EFFECTWARAQ_AEP_FIXTURES`).
     #[test]
     fn every_fixture_aepx_imports_the_same_through_the_index() {
         for path in fixture_files("aepx") {

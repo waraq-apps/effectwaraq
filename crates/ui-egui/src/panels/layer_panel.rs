@@ -14,16 +14,16 @@
 use std::sync::Arc;
 
 use crate::i18n::{tr, tr_args};
-use effectcraft_engine::effects::paint;
-use effectcraft_engine::project::{Comp, ItemId, Layer, LayerId, Project};
-use effectcraft_engine::render::{EvalCtx, ExprHost, FootageSource, LayerCache, RenderOpts, Renderer};
-use effectcraft_engine::time::Tick;
+use effectwaraq_engine::effects::paint;
+use effectwaraq_engine::project::{Comp, ItemId, Layer, LayerId, Project};
+use effectwaraq_engine::render::{EvalCtx, ExprHost, FootageSource, LayerCache, RenderOpts, Renderer};
+use effectwaraq_engine::time::Tick;
 use egui::{Align2, Color32, Pos2, Rect, Sense, Stroke, StrokeKind, pos2, vec2};
 use serde_json::json;
 
 use crate::state::Tool;
 use crate::theme::Tokens;
-use crate::{EffectcraftApp, widgets};
+use crate::{EffectwaraqApp, widgets};
 
 /// A stroke being drawn.
 #[derive(Clone, Debug)]
@@ -111,7 +111,7 @@ pub fn last_fit(ctx: &egui::Context) -> f32 {
 }
 
 /// Zoom to `nz` (points per layer pixel) keeping layer point `q` under screen point `at`.
-fn zoom_at(app: &mut EffectcraftApp, area: Rect, size: [f64; 2], at: Pos2, q: [f64; 2], nz: f32) {
+fn zoom_at(app: &mut EffectwaraqApp, area: Rect, size: [f64; 2], at: Pos2, q: [f64; 2], nz: f32) {
     let nz = nz.clamp(0.01, 32.0);
     let origin = at - vec2(q[0] as f32 * nz, q[1] as f32 * nz);
     let pan = origin + vec2(size[0] as f32 * nz / 2.0, size[1] as f32 * nz / 2.0) - area.center();
@@ -122,7 +122,7 @@ fn zoom_at(app: &mut EffectcraftApp, area: Rect, size: [f64; 2], at: Pos2, q: [f
 }
 
 /// The layer shown: the opened one, else the first selected layer.
-pub fn current_layer(app: &EffectcraftApp) -> Option<Layer> {
+pub fn current_layer(app: &EffectwaraqApp) -> Option<Layer> {
     let comp = app.session.active_comp()?;
     let id = app.ui.layer_panel.map(LayerId).filter(|id| comp.layer(*id).is_some()).or_else(|| app.session.state.selected_layers.first().copied())?;
     comp.layer(id).cloned()
@@ -161,7 +161,7 @@ struct Source<'a> {
 /// One render at a time: while one is in flight a newer key waits for it, so a fast scrub drops
 /// the frames it passed over instead of queueing a render for each. Only with nothing to draw yet
 /// — the panel just opened — does the frame wait up to [`RENDER_GRACE`] for it.
-fn render_tex(app: &EffectcraftApp, ctx: &egui::Context, cid: ItemId, comp: &Arc<Comp>, layer: &Layer, view: usize, scale: f64) -> Option<Tex> {
+fn render_tex(app: &EffectwaraqApp, ctx: &egui::Context, cid: ItemId, comp: &Arc<Comp>, layer: &Layer, view: usize, scale: f64) -> Option<Tex> {
     // (comp and layer ids restart in every project: the epoch tells the projects apart)
     let key = (app.session.revision, app.session.script_ui.project_epoch, cid.0, layer.id.0, app.session.time().0, view, (scale * 1000.0) as u32);
     let slot = ctx.data_mut(|d| d.get_temp_mut_or_default::<Arc<std::sync::Mutex<Slot>>>(tex_id()).clone());
@@ -205,7 +205,7 @@ fn render_image(src: Source<'_>, view: usize, scale: f64, time: Tick) -> Render 
 /// and layer cache (inline on the web, where there are no threads, or when a spawn fails); `ctx`
 /// repaints when it is done.
 fn render_off_thread(
-    app: &EffectcraftApp,
+    app: &EffectwaraqApp,
     ctx: &egui::Context,
     cid: ItemId,
     comp: &Arc<Comp>,
@@ -253,7 +253,7 @@ struct StrokeCtx<'a> {
 
 /// Records a paint stroke's layer-space points while dragging, previews it, and runs
 /// `paint.stroke` on release (or on a click).
-fn paint_stroke(app: &mut EffectcraftApp, ui: &egui::Ui, painter: &egui::Painter, resp: &egui::Response, sc: &StrokeCtx) {
+fn paint_stroke(app: &mut EffectwaraqApp, ui: &egui::Ui, painter: &egui::Painter, resp: &egui::Response, sc: &StrokeCtx) {
     let StrokeCtx { layer, kind, zoom, did, diameter, color, to_layer, to_screen } = *sc;
     let ctx = ui.ctx().clone();
     let now = ui.input(|i| i.time);
@@ -305,7 +305,7 @@ fn paint_stroke(app: &mut EffectcraftApp, ui: &egui::Ui, painter: &egui::Painter
 
 /// The bottom bar: the magnification menu and the View menu over `names` (Masks, then the
 /// effects). Returns where the View dropdown ends.
-fn bottom_bar(app: &mut EffectcraftApp, ui: &mut egui::Ui, p: &egui::Painter, bar: Rect, names: &[String], view: usize, (zoom, fit): (f64, f32)) -> f32 {
+fn bottom_bar(app: &mut EffectwaraqApp, ui: &mut egui::Ui, p: &egui::Painter, bar: Rect, names: &[String], view: usize, (zoom, fit): (f64, f32)) -> f32 {
     let t = app.tokens;
     p.rect_filled(bar, 0.0, t.panel_bg);
     let mr = Rect::from_min_size(pos2(bar.min.x + 8.0, bar.center().y - 10.0), vec2(80.0, 20.0));
@@ -345,7 +345,7 @@ fn bottom_bar(app: &mut EffectcraftApp, ui: &mut egui::Ui, p: &egui::Painter, ba
 /// points while dragging and run `paint.stroke` on release (or on a click); Alt-click with the
 /// Clone Stamp sets its source. With a Roto Brush effect it hands the canvas to
 /// [`super::roto_tool`]. Without a current layer it shows how to open one.
-pub fn show(app: &mut EffectcraftApp, ui: &mut egui::Ui, rect: Rect) {
+pub fn show(app: &mut EffectwaraqApp, ui: &mut egui::Ui, rect: Rect) {
     let t = app.tokens;
     let ctx = ui.ctx().clone();
     let p = ui.painter().with_clip_rect(rect);
@@ -355,7 +355,7 @@ pub fn show(app: &mut EffectcraftApp, ui: &mut egui::Ui, rect: Rect) {
         app.auto.add("layerPanel.empty", rect, "Layer panel (empty)");
         return;
     };
-    let comp = app.session.project.comp_arc(cid).unwrap_or_else(|| effectcraft_engine::project::Comp::new(1, 1, Default::default(), Default::default()).into());
+    let comp = app.session.project.comp_arc(cid).unwrap_or_else(|| effectwaraq_engine::project::Comp::new(1, 1, Default::default(), Default::default()).into());
     let time = app.session.time();
     let fx_count = layer.effects().map(|f| f.groups().count()).unwrap_or(0);
     let view = app.ui.layer_view.map(|v| v.min(fx_count)).unwrap_or_else(|| default_view(&layer, app.ui.tool));
@@ -371,7 +371,7 @@ pub fn show(app: &mut EffectcraftApp, ui: &mut egui::Ui, rect: Rect) {
     let canvas_bottom = if roto.is_some() { bar.min.y - 18.0 } else { bar.min.y };
     let area = Rect::from_min_max(pos2(rect.min.x, top.max.y), pos2(rect.max.x, canvas_bottom));
     // The layer's effect bounds, in effect space (where paint and Roto Brush strokes are).
-    let [lw, lh] = effectcraft_engine::render::effect_bounds(&app.session.project, &comp, &layer).0;
+    let [lw, lh] = effectwaraq_engine::render::effect_bounds(&app.session.project, &comp, &layer).0;
     let fit = ((area.width() - 40.0) as f64 / lw).min((area.height() - 40.0) as f64 / lh).max(0.01) as f32;
     ctx.data_mut(|d| d.insert_temp(fit_id(), fit));
     let zoom = app.ui.layer_zoom.filter(|z| z.is_finite() && *z > 0.0).unwrap_or(fit) as f64;
@@ -542,31 +542,31 @@ pub fn show(app: &mut EffectcraftApp, ui: &mut egui::Ui, rect: Rect) {
 
 #[cfg(test)]
 mod render_tests {
-    use effectcraft_engine::Session;
+    use effectwaraq_engine::Session;
     use serde_json::json;
 
     use super::*;
 
     /// A comp holding one solid, and the app around it. Large enough that rendering it takes
     /// longer than looking for the result.
-    fn opened() -> (EffectcraftApp, ItemId, LayerId) {
+    fn opened() -> (EffectwaraqApp, ItemId, LayerId) {
         let mut s = Session::default();
         s.execute("comp.new", json!({"name": "Outer", "width": 2400, "height": 1600, "duration": 4})).unwrap();
         s.execute("layer.newSolid", json!({"name": "Art", "width": 2000, "height": 1400, "color": "#e04020"})).unwrap();
         let id = s.active_comp().unwrap().layers[0].id;
         let cid = s.active_comp_id().unwrap();
-        (EffectcraftApp::new(s), cid, id)
+        (EffectwaraqApp::new(s), cid, id)
     }
 
     /// One frame of the panel: what it would draw now.
-    fn frame(app: &EffectcraftApp, ctx: &egui::Context, cid: ItemId, id: LayerId) -> Option<Tex> {
+    fn frame(app: &EffectwaraqApp, ctx: &egui::Context, cid: ItemId, id: LayerId) -> Option<Tex> {
         let comp = app.session.project.comp_arc(cid).unwrap();
         let layer = comp.layer(id).unwrap().clone();
         render_tex(app, ctx, cid, &comp, &layer, 0, 1.0)
     }
 
     /// The panel's texture once a render has landed, and not `not` (at most 30 s).
-    fn landed(app: &EffectcraftApp, ctx: &egui::Context, cid: ItemId, id: LayerId, not: Option<&Tex>) -> Tex {
+    fn landed(app: &EffectwaraqApp, ctx: &egui::Context, cid: ItemId, id: LayerId, not: Option<&Tex>) -> Tex {
         let t0 = std::time::Instant::now();
         loop {
             if let Some(t) = frame(app, ctx, cid, id).filter(|t| not.is_none_or(|n| n.tex.id() != t.tex.id())) {

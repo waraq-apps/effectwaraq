@@ -1,5 +1,5 @@
 //! File access confinement for automation (`effectwaraq-cli mcp --automation-read-root DIR
-//! --automation-write-root DIR`, as in PhotoCraft): an agent may only read files under a read
+//! --automation-write-root DIR`, as in PhotoWaraq): an agent may only read files under a read
 //! root (or a write root) and only write under a write root.
 //!
 //! Every engine command an agent runs ([`crate::Backend::exec`], also each step of an
@@ -18,11 +18,11 @@ use std::path::{Component, Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 
-use effectcraft_engine::Services;
-use effectcraft_engine::project::{Footage, ItemId};
-use effectcraft_engine::raster::{AuxChannels, Image};
-use effectcraft_engine::render::{FloatCurve, FootageSource};
-use effectcraft_engine::time::Tick;
+use effectwaraq_engine::Services;
+use effectwaraq_engine::project::{Footage, ItemId};
+use effectwaraq_engine::raster::{AuxChannels, Image};
+use effectwaraq_engine::render::{FloatCurve, FootageSource};
+use effectwaraq_engine::time::Tick;
 use serde_json::Value;
 
 use crate::{Error, Result};
@@ -41,7 +41,7 @@ pub struct Confinement {
 }
 
 /// Commands that run code, act outside the project or open other applications, besides the
-/// commands that run scripts ([`effectcraft_engine::commands::scripts::RUNS_SCRIPTS`]).
+/// commands that run scripts ([`effectwaraq_engine::commands::scripts::RUNS_SCRIPTS`]).
 const REFUSED: &[&str] = &[
     "file.installScript",
     "file.installScriptUIPanel",
@@ -202,8 +202,8 @@ impl Confinement {
     /// The check the desktop app runs before each command of an agent's request
     /// (`Session::command_gate`): [`Confinement::check_command`], with its lookups made in the
     /// session the command runs in, as [`crate::Backend::exec`] makes them headless.
-    pub fn gate(self) -> effectcraft_engine::CommandGate {
-        Arc::new(move |session: &mut effectcraft_engine::Session, id: &str, params: &Value| {
+    pub fn gate(self) -> effectwaraq_engine::CommandGate {
+        Arc::new(move |session: &mut effectwaraq_engine::Session, id: &str, params: &Value| {
             let empty = Value::Object(Default::default());
             let params = if params.is_null() { &empty } else { params };
             for lookup in self.check_command(id, params).map_err(|e| e.to_string())? {
@@ -256,7 +256,7 @@ impl Confinement {
         }
         // The frame number may sit in a folder name (`shots_[##]/f_[#####].png`): the folders the
         // frames go to are the numbered ones that exist, which the template's own parent is not.
-        let (before, _, after) = effectcraft_engine::project::render_queue::sequence_parts(output);
+        let (before, _, after) = effectwaraq_engine::project::render_queue::sequence_parts(output);
         let sep = ['/', '\\'];
         let Some((dir_tail, rest)) = after.split_once(sep) else { return Ok(()) };
         let (parent, prefix) = before.rsplit_once(sep).unwrap_or(("", &before));
@@ -319,11 +319,11 @@ impl Confinement {
     /// Check engine command `id` with `params` before it runs. Returns what must still be looked
     /// up and passed to [`Confinement::check_lookup`] for commands that write implicitly.
     pub fn check_command(&self, id: &str, params: &Value) -> Result<Vec<Lookup>> {
-        if REFUSED.contains(&id) || effectcraft_engine::commands::scripts::RUNS_SCRIPTS.contains(&id) {
+        if REFUSED.contains(&id) || effectwaraq_engine::commands::scripts::RUNS_SCRIPTS.contains(&id) {
             return Err(Error::BadArgs(format!("`{id}` is not available while file access is confined (--automation-read-root/--automation-write-root)")));
         }
         // Scripts can't grant themselves the access the user withheld
-        // (`effectcraft_engine::prefs::Scripting::same_permissions`), and neither may a confined
+        // (`effectwaraq_engine::prefs::Scripting::same_permissions`), and neither may a confined
         // agent: `prefs.set` saves the settings file, so a script run long after this session
         // would still have it. (`prefs.reset` only puts the defaults back, which grant nothing.)
         if id == "prefs.set" && prefs_keys(params).iter().any(|k| is_scripting_pref(k)) {
@@ -532,7 +532,7 @@ impl FootageSource for ConfinedFootage {
         self.readable(footage) && self.inner.reads_rows(footage, t)
     }
     /// The frame as 8-bit levels, or `None` when the footage lies outside the allowed roots.
-    fn frame8(&self, item: ItemId, footage: &Footage, t: Tick, float: FloatCurve) -> Option<Arc<effectcraft_engine::render::disk_cache::Frame8>> {
+    fn frame8(&self, item: ItemId, footage: &Footage, t: Tick, float: FloatCurve) -> Option<Arc<effectwaraq_engine::render::disk_cache::Frame8>> {
         self.readable(footage).then(|| self.inner.frame8(item, footage, t, float)).flatten()
     }
     /// The footage audio from the inner source, or `None` when the footage lies outside the allowed roots.
@@ -544,7 +544,7 @@ impl FootageSource for ConfinedFootage {
         self.readable(footage).then(|| self.inner.aux(item, footage, t)).flatten()
     }
     /// The channels `need` reads of the footage frame, or `None` when the footage lies outside the allowed roots.
-    fn aux_for(&self, item: ItemId, footage: &Footage, t: Tick, need: &effectcraft_engine::raster::channels3d::AuxNeed) -> Option<Arc<AuxChannels>> {
+    fn aux_for(&self, item: ItemId, footage: &Footage, t: Tick, need: &effectwaraq_engine::raster::channels3d::AuxNeed) -> Option<Arc<AuxChannels>> {
         self.readable(footage).then(|| self.inner.aux_for(item, footage, t, need)).flatten()
     }
     /// The channel names of the footage frame, or `None` when the footage lies outside the allowed roots.
@@ -556,23 +556,23 @@ impl FootageSource for ConfinedFootage {
         self.inner.set_aux_footage(paths)
     }
     /// Forwards the localizer settings to the inner source.
-    fn set_localizer(&self, config: Option<effectcraft_engine::render::LocalizeConfig>) {
+    fn set_localizer(&self, config: Option<effectwaraq_engine::render::LocalizeConfig>) {
         self.inner.set_localizer(config)
     }
     /// The inner source's localizer state.
-    fn localize_status(&self) -> Option<effectcraft_engine::render::LocalizeReport> {
+    fn localize_status(&self) -> Option<effectwaraq_engine::render::LocalizeReport> {
         self.inner.localize_status()
     }
     /// Forwards the disk cache to the inner source.
-    fn set_disk_cache(&self, cache: Option<Arc<effectcraft_engine::render::disk_cache::DiskCache>>) {
+    fn set_disk_cache(&self, cache: Option<Arc<effectwaraq_engine::render::disk_cache::DiskCache>>) {
         self.inner.set_disk_cache(cache)
     }
     /// Forwards what effects read of each auxiliary footage to the inner source.
-    fn set_aux_needs(&self, needs: &[(String, effectcraft_engine::raster::channels3d::AuxNeed)]) {
+    fn set_aux_needs(&self, needs: &[(String, effectwaraq_engine::raster::channels3d::AuxNeed)]) {
         self.inner.set_aux_needs(needs)
     }
     /// The 3D model for the footage, or `None` when the footage lies outside the allowed roots.
-    fn model(&self, item: ItemId, footage: &Footage) -> Option<Arc<effectcraft_model::Model>> {
+    fn model(&self, item: ItemId, footage: &Footage) -> Option<Arc<effectwaraq_model::Model>> {
         self.readable(footage).then(|| self.inner.model(item, footage)).flatten()
     }
     /// The rasterised vector footage at `scale`, or `None` when the footage lies outside the allowed roots.
@@ -614,7 +614,7 @@ impl FootageSource for ConfinedFootage {
     /// nothing, and what is made without it can't be listed by its files: a refused read makes
     /// the list incomplete, so it never outlives the session in a disk cache (another session
     /// with other roots would read the footage).
-    fn recording(&self, reads: &effectcraft_engine::render::reads::ReadLog, f: &mut dyn FnMut()) {
+    fn recording(&self, reads: &effectwaraq_engine::render::reads::ReadLog, f: &mut dyn FnMut()) {
         let refused = refused_reads();
         self.inner.recording(reads, f);
         if refused_reads() != refused {
@@ -795,13 +795,13 @@ mod tests {
         const FILE_KEYS: &[&str] =
             &["path", "paths", "folder", "file", "files", "dir", "directory", "output", "outputs", "source", "target", "projectPath", "footageDir"];
         let mut missing = vec![];
-        for spec in effectcraft_engine::command_specs() {
-            let Some(params) = effectcraft_engine::commands::accepted_params(spec.params) else { continue };
+        for spec in effectwaraq_engine::command_specs() {
+            let Some(params) = effectwaraq_engine::commands::accepted_params(spec.params) else { continue };
             let id = spec.id;
             let classified = keys_of(READS, id).is_some()
                 || keys_of(WRITES, id).is_some()
                 || REFUSED.contains(&id)
-                || effectcraft_engine::commands::scripts::RUNS_SCRIPTS.contains(&id)
+                || effectwaraq_engine::commands::scripts::RUNS_SCRIPTS.contains(&id)
                 || IMPLICIT_WRITES.contains(&id)
                 || id.starts_with("renderQueue.")
                 || id == "render.addOutputModule"
@@ -813,7 +813,7 @@ mod tests {
         assert!(missing.is_empty(), "add these to READS / WRITES / REFUSED or NOT_FILES:\n{}", missing.join("\n"));
         // And every listed command exists.
         for id in READS.iter().chain(WRITES).chain(MIXED_WRITES).map(|(c, _)| *c).chain(NOT_FILES.iter().copied()) {
-            assert!(effectcraft_engine::command_specs().iter().any(|s| s.id == id), "{id} is not a command");
+            assert!(effectwaraq_engine::command_specs().iter().any(|s| s.id == id), "{id} is not a command");
         }
     }
 
@@ -822,7 +822,7 @@ mod tests {
     /// roots. Reads inside the roots record as the inner source tells.
     #[test]
     fn a_refused_footage_read_makes_the_render_unlisted() {
-        use effectcraft_engine::render::reads::{FileStamp, ReadFile, ReadLog};
+        use effectwaraq_engine::render::reads::{FileStamp, ReadFile, ReadLog};
         /// Reads every file, noting it.
         struct Noting;
         impl FootageSource for Noting {

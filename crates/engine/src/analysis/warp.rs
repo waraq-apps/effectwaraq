@@ -2,7 +2,7 @@
 //!
 //! The analysis renders the layer's input to the effect (source → masks → the effects above
 //! the Warp Stabilizer, `Renderer::layer_input`) for every frame between the layer's In and Out
-//! points on a background thread, and feeds the frames to `effectcraft_track::stabilize`'s
+//! points on a background thread, and feeds the frames to `effectwaraq_track::stabilize`'s
 //! analyzer (step 1 of 2, "Analyzing in background"); step 2 ("Stabilizing") derives the
 //! stabilization plan once to validate and cache the result. When the job finishes, the analysis is
 //! written into the effect's hidden Analysis parameter as one undo step, together with a key of
@@ -16,12 +16,12 @@ use crate::offload::{JobKind, rate};
 use std::sync::atomic::Ordering;
 use std::sync::{Arc, Mutex};
 
-use effectcraft_effects::warp_stab::{self, ANALYSIS, ANALYSIS_KEY};
-use effectcraft_keyframe::Value;
-use effectcraft_project::{GroupKind, ItemId, ItemKind, Layer, LayerId, Project, PropGroup, Uid};
-use effectcraft_render::{EvalCtx, ExprHost, FootageSource, LayerCache, Renderer};
-use effectcraft_time::Tick;
-use effectcraft_track::stabilize::{AnalyzeOpts, Analyzer, WarpAnalysis};
+use effectwaraq_effects::warp_stab::{self, ANALYSIS, ANALYSIS_KEY};
+use effectwaraq_keyframe::Value;
+use effectwaraq_project::{GroupKind, ItemId, ItemKind, Layer, LayerId, Project, PropGroup, Uid};
+use effectwaraq_render::{EvalCtx, ExprHost, FootageSource, LayerCache, Renderer};
+use effectwaraq_time::Tick;
+use effectwaraq_track::stabilize::{AnalyzeOpts, Analyzer, WarpAnalysis};
 use serde::Serialize;
 
 use crate::analysis::frames_key;
@@ -173,7 +173,7 @@ async fn run_work(w: WarpWork, shared: &WarpShared) {
         let Some(cur) = next.take() else { return fail(&format!("no frame at {:.3} s", w.times[k].seconds())) };
         let ((), nf) = crate::offload::join_fetch(
             accel.is_some(),
-            || an.push(&effectcraft_track::Frame { img: &cur.0, offset: cur.1 }),
+            || an.push(&effectwaraq_track::Frame { img: &cur.0, offset: cur.1 }),
             || async { if k + 1 < w.times.len() { frame_at(w.times[k + 1]).await } else { None } },
         )
         .await;
@@ -199,7 +199,7 @@ async fn run_work(w: WarpWork, shared: &WarpShared) {
 }
 
 /// Frames to analyse: every comp frame from the layer's In to its Out point (inside the comp).
-pub(crate) fn analysis_times(comp: &effectcraft_project::Comp, layer: &Layer) -> Vec<Tick> {
+pub(crate) fn analysis_times(comp: &effectwaraq_project::Comp, layer: &Layer) -> Vec<Tick> {
     let fd = comp.frame_duration();
     let lo = comp.frame_rate.snap_nearest(layer.in_point.max(Tick::ZERO));
     let hi = layer.out_point.min(comp.duration);
@@ -266,7 +266,7 @@ impl Session {
         if times.len() < 2 {
             return Err("the layer must be at least two frames long".into());
         }
-        let size = effectcraft_render::effect_bounds(&self.project, c, l).0;
+        let size = effectwaraq_render::effect_bounds(&self.project, c, l).0;
         let detailed = g.prop("advanced/detailedAnalysis").is_some_and(|p| p.value.as_bool());
         let fast = g.prop("advanced/fastAnalysis").is_some_and(|p| p.value.as_bool());
         let n = times.len();

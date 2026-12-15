@@ -1,4 +1,4 @@
-//! The EffectCraft document model.
+//! The EffectWaraq document model.
 //!
 //! `Project` → items (folders, compositions, footage, solids) → `Comp` → `Layer` → property tree
 //! ([`props`]). Compositions, and each layer within them ([`Layers`]), sit behind `Arc` so undo
@@ -21,14 +21,14 @@ pub mod tracking;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-pub use effectcraft_color::ColorSpace;
-use effectcraft_color::{BlendMode, Label};
-use effectcraft_time::{FrameRate, Tick};
+pub use effectwaraq_color::ColorSpace;
+use effectwaraq_color::{BlendMode, Label};
+use effectwaraq_time::{FrameRate, Tick};
 pub use props::{Expression, FeatherFalloff, GroupKind, MaskMode, MaskMotionBlur, Node, ParamUi, PropGroup, Property, Uid, parse_path};
 use serde::{Deserialize, Serialize};
 
-pub use effectcraft_keyframe as keyframe;
-pub use effectcraft_keyframe::{Keyframe, Value};
+pub use effectwaraq_keyframe as keyframe;
+pub use effectwaraq_keyframe::{Keyframe, Value};
 
 mod comp;
 mod dirty;
@@ -41,7 +41,7 @@ mod settings;
 
 pub use comp::{Comp, Guide, Renderer, Resolution};
 pub use footage::{
-    AlphaMode, CineonSettings, CineonUnits, FieldOrder, Footage, FootageKind, PCRAFT_MAX_INPUT, Proxy, Solid, SourceLayer, VIDEO_EXTENSIONS, cineon_log_to_lin,
+    AlphaMode, CineonSettings, CineonUnits, FieldOrder, Footage, FootageKind, PWARAQ_MAX_INPUT, Proxy, Solid, SourceLayer, VIDEO_EXTENSIONS, cineon_log_to_lin,
 };
 pub use item::NO_LAYER;
 pub use item::{Heard, Item, ItemId, ItemKind, LayerId};

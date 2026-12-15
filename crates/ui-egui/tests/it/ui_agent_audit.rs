@@ -6,10 +6,10 @@
 //!   it draws: egui's interactive widget rects of the frame are matched against the registered
 //!   automation elements, and any widget no element covers is a gap.
 
-use effectcraft_engine::Session;
-use effectcraft_ui_egui::EffectcraftApp;
-use effectcraft_ui_egui::control::{self, ControlRequest, Outcome};
-use effectcraft_ui_egui::dock::PanelKind;
+use effectwaraq_engine::Session;
+use effectwaraq_ui_egui::EffectwaraqApp;
+use effectwaraq_ui_egui::control::{self, ControlRequest, Outcome};
+use effectwaraq_ui_egui::dock::PanelKind;
 use egui::Rect;
 use egui_kittest::Harness;
 use serde_json::{Value, json};
@@ -20,16 +20,16 @@ fn session() -> Session {
     s
 }
 
-fn harness(s: Session) -> Harness<'static, EffectcraftApp> {
+fn harness(s: Session) -> Harness<'static, EffectwaraqApp> {
     let mut h = Harness::builder()
         .with_size(egui::vec2(1680.0, 1020.0))
-        .with_context_setup(effectcraft_ui_egui::framework::install_headless)
-        .build_eframe(|_| EffectcraftApp::new(s));
+        .with_context_setup(effectwaraq_ui_egui::framework::install_headless)
+        .build_eframe(|_| EffectwaraqApp::new(s));
     h.run_steps(3);
     h
 }
 
-fn send(h: &mut Harness<'_, EffectcraftApp>, method: &str, params: Value) -> Value {
+fn send(h: &mut Harness<'_, EffectwaraqApp>, method: &str, params: Value) -> Value {
     let ctx = h.ctx.clone();
     let (req, _rx) = ControlRequest::new(method, params);
     let now = h.state().now();
@@ -44,7 +44,7 @@ fn every_engine_command_is_reachable_over_the_control_channel() {
     let mut h = harness(session());
     let listed = send(&mut h, "engine.commands", json!({}));
     let ids: std::collections::HashSet<String> = listed["result"].as_array().unwrap().iter().map(|c| c["id"].as_str().unwrap().to_string()).collect();
-    for spec in effectcraft_engine::command_specs() {
+    for spec in effectwaraq_engine::command_specs() {
         assert!(ids.contains(spec.id), "engine.commands misses {}", spec.id);
         let v = send(&mut h, "engine.execute", json!({"command": spec.id, "params": {"__audit": 1}}));
         let e = v["error"].as_str().unwrap_or_default();
@@ -99,7 +99,7 @@ fn covered(w: Rect, elements: &[Rect]) -> bool {
 
 /// (panel, widget rect, label) of every interactive widget no automation element covers, for
 /// one panel shown maximized.
-fn gaps_of(h: &mut Harness<'_, EffectcraftApp>, p: PanelKind) -> Vec<String> {
+fn gaps_of(h: &mut Harness<'_, EffectwaraqApp>, p: PanelKind) -> Vec<String> {
     h.state_mut().show_panel(p);
     h.state_mut().ui.maximized = Some(p);
     h.run_steps(4);
@@ -132,10 +132,10 @@ fn every_panel_registers_automation_ids_for_its_widgets() {
     let mut s = session();
     // Content for the selection-driven panels: the title (text with effects), a Render Queue
     // item, a comp marker.
-    s.execute("layer.select", json!({"layers": ["EFFECTCRAFT"]})).unwrap();
+    s.execute("layer.select", json!({"layers": ["EFFECTWARAQ"]})).unwrap();
     s.execute("renderQueue.add", json!({"format": "png", "output": "/tmp/ec-audit-[#####].png"})).unwrap();
     s.execute("markers.add", json!({})).ok();
-    let title = s.active_comp().unwrap().layers.iter().find(|l| l.name == "EFFECTCRAFT").map(|l| l.id.0).unwrap();
+    let title = s.active_comp().unwrap().layers.iter().find(|l| l.name == "EFFECTWARAQ").map(|l| l.id.0).unwrap();
     let mut h = harness(s);
     h.state_mut().ui.layer_panel = Some(title);
     // egui records widget types (to tell labels from controls) with this debug option, which

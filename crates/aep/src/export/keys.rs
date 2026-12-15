@@ -2,7 +2,7 @@
 //! spatial key record, and the rewrite of a key list (`LIST list`: `lhd3` + `ldat`, aep-format.md
 //! 3.5).
 
-use effectcraft_keyframe::Keyframe;
+use effectwaraq_keyframe::Keyframe;
 
 use crate::Chunk;
 use crate::export::plan::KeyPlan;
@@ -93,8 +93,8 @@ mod tests {
     /// Keys are timed sorted merged and reported.
     #[test]
     fn keys_are_timed_sorted_merged_and_reported() {
-        use effectcraft_keyframe::Value;
-        use effectcraft_time::{TICKS_PER_SECOND, Tick};
+        use effectwaraq_keyframe::Value;
+        use effectwaraq_time::{TICKS_PER_SECOND, Tick};
         let tb = TimeBase { frame_duration: 1024, timescale: 25600 };
         // Out of order; 1/3 s is not on the time base; two keys meet at 1 s (the first one kept).
         let keys = [
@@ -127,8 +127,8 @@ mod tests {
     /// one is kept, and both the rounding and the merge are reported.
     #[test]
     fn keys_that_round_to_the_same_time_are_merged() {
-        use effectcraft_keyframe::Value;
-        use effectcraft_time::Tick;
+        use effectwaraq_keyframe::Value;
+        use effectwaraq_time::Tick;
         let tb = TimeBase { frame_duration: 1024, timescale: 25600 };
         // One tick is far below one unit (1/25600 s): it rounds to unit 0, where the first key is.
         let keys = [Keyframe::new(Tick(0), Value::Scalar(1.0)), Keyframe::new(Tick(1), Value::Scalar(2.0))];

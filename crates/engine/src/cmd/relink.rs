@@ -3,7 +3,7 @@
 use std::collections::{BTreeMap, HashMap};
 use std::path::Path;
 
-use effectcraft_project::{Footage, FootageKind, ItemId, ItemKind};
+use effectwaraq_project::{Footage, FootageKind, ItemId, ItemKind};
 use serde_json::{Value, json};
 
 use super::{CommandSpec, bad, str_p};

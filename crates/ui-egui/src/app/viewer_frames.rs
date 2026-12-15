@@ -1,6 +1,6 @@
 use super::*;
 
-impl EffectcraftApp {
+impl EffectwaraqApp {
     /// The size of the viewer frame's texture (CPU frames; fitted to the GPU's texture limit).
     pub fn viewer_texture_size(&self) -> Option<[usize; 2]> {
         self.viewer_tex.as_ref().map(|(t, _, _)| t.size())
@@ -16,7 +16,7 @@ impl EffectcraftApp {
         if self.viewer_image.is_none()
             && let Some(f) = &self.viewer_f16
         {
-            let pass = effectcraft_engine::viewer::DisplayPass::new(effectcraft_engine::viewer::Channel::Rgb, false, 0.0, f.encoding, None);
+            let pass = effectwaraq_engine::viewer::DisplayPass::new(effectwaraq_engine::viewer::Channel::Rgb, false, 0.0, f.encoding, None);
             self.viewer_image = Some(Arc::new(f.to_color_image(&pass)));
         }
         let to_image = |bytes: Vec<u8>, w: u32, h: u32| {
@@ -166,7 +166,7 @@ impl EffectcraftApp {
 
     /// The frame series a preview with options `o` plays: at its Resolution, or the one the
     /// viewer shows with Auto (it follows the zoom). The Preview panel's cache bar counts it.
-    pub fn preview_series(&self, comp: ItemId, o: &effectcraft_engine::preview::PreviewPreset) -> FrameKey {
+    pub fn preview_series(&self, comp: ItemId, o: &effectwaraq_engine::preview::PreviewPreset) -> FrameKey {
         match o.resolution.factor(o.custom_resolution) {
             Some(n) => self.frame_series(comp, 1.0 / f64::from(n)),
             None => self.shown_series(comp),
@@ -229,7 +229,7 @@ impl EffectcraftApp {
             draft: self.ui.viewer.fast_preview || draft,
             view: self.session.view_camera(comp),
             roi,
-            backend: effectcraft_engine::render::Backend::Auto,
+            backend: effectwaraq_engine::render::Backend::Auto,
             nested_switches: self.session.prefs.general.switches_affect_nested_comps,
             draft_shadows: self.session.prefs.three_d.realtime_shadows,
             // 32 bpc: half-float frames without the HDR step; the display pass applies it after
@@ -273,7 +273,7 @@ mod tests {
             f.set_modified(std::time::UNIX_EPOCH + std::time::Duration::from_secs(secs)).unwrap();
         };
         write("LUT_1D_SIZE 2\n0 0 0\n0 0 0\n", 1_000);
-        let mut session = effectcraft_engine::Session::default();
+        let mut session = effectwaraq_engine::Session::default();
         session.execute("comp.new", serde_json::json!({"width": 64, "height": 36, "duration": 2})).unwrap();
         session.execute("layer.newSolid", serde_json::json!({"color": "#808080"})).unwrap();
         session.execute("effect.apply", serde_json::json!({"layer": 1, "effect": "Apply Color LUT"})).unwrap();
@@ -281,11 +281,11 @@ mod tests {
         let mut harness = egui_kittest::Harness::builder()
             .with_size(egui::vec2(1200.0, 800.0))
             .with_context_setup(crate::framework::install_headless)
-            .build_eframe(|_| crate::EffectcraftApp::new(session));
-        let centre = |h: &egui_kittest::Harness<'_, crate::EffectcraftApp>| {
+            .build_eframe(|_| crate::EffectwaraqApp::new(session));
+        let centre = |h: &egui_kittest::Harness<'_, crate::EffectwaraqApp>| {
             h.state().viewer_image.as_ref().map(|img| img.pixels[img.pixels.len() / 2 + img.size[0] / 2].r())
         };
-        let settle = |h: &mut egui_kittest::Harness<'_, crate::EffectcraftApp>, want: u8| {
+        let settle = |h: &mut egui_kittest::Harness<'_, crate::EffectwaraqApp>, want: u8| {
             for _ in 0..400 {
                 h.step();
                 if centre(h) == Some(want) {
@@ -298,7 +298,7 @@ mod tests {
         settle(&mut harness, 0);
         write("LUT_1D_SIZE 2\n1 1 1\n1 1 1\n", 2_000);
         // (what the app's watcher does every two seconds)
-        effectcraft_engine::lut_reload::check();
+        effectwaraq_engine::lut_reload::check();
         settle(&mut harness, 255);
     }
 
@@ -312,7 +312,7 @@ mod tests {
         let png = dir.path().join("still.png");
         let save = |rgb: [u8; 3]| image::RgbaImage::from_pixel(64, 36, image::Rgba([rgb[0], rgb[1], rgb[2], 255])).save(&png).unwrap();
         save([255, 0, 0]);
-        let mut session = effectcraft_host::session();
+        let mut session = effectwaraq_host::session();
         session.execute("comp.new", serde_json::json!({"width": 64, "height": 36, "duration": 2})).unwrap();
         let cid = session.active_comp_id().unwrap();
         let item = session.execute("file.import", serde_json::json!({"paths": [png.to_string_lossy()]})).unwrap()["items"][0].clone();
@@ -320,11 +320,11 @@ mod tests {
         let mut harness = egui_kittest::Harness::builder()
             .with_size(egui::vec2(1200.0, 800.0))
             .with_context_setup(crate::framework::install_headless)
-            .build_eframe(|_| crate::EffectcraftApp::new(session));
-        let centre = |h: &egui_kittest::Harness<'_, crate::EffectcraftApp>| {
+            .build_eframe(|_| crate::EffectwaraqApp::new(session));
+        let centre = |h: &egui_kittest::Harness<'_, crate::EffectwaraqApp>| {
             h.state().viewer_image.as_ref().map(|img| img.pixels[img.pixels.len() / 2 + img.size[0] / 2].r())
         };
-        let settle = |h: &mut egui_kittest::Harness<'_, crate::EffectcraftApp>, want: u8| {
+        let settle = |h: &mut egui_kittest::Harness<'_, crate::EffectwaraqApp>, want: u8| {
             for _ in 0..400 {
                 h.step();
                 if centre(h) == Some(want) {
@@ -336,17 +336,17 @@ mod tests {
         };
         settle(&mut harness, 255);
         // (every viewer, passive ones too, asks for its frame by this key)
-        let key = |h: &egui_kittest::Harness<'_, crate::EffectcraftApp>| h.state().frame_key(cid, 0, 1.0);
+        let key = |h: &egui_kittest::Harness<'_, crate::EffectwaraqApp>| h.state().frame_key(cid, 0, 1.0);
         let before = key(&harness);
         harness.step();
         assert_eq!(key(&harness), before, "no purge, the same key: nothing is uploaded again");
         // Reload Footage Changed on Disk: the app's watcher saw the file's stamp move.
         let path = png.to_string_lossy().into_owned();
         let stamps = |n| vec![(path.clone(), Some((n, u128::from(n))))];
-        effectcraft_engine::footage_reload::apply_stamps(&mut harness.state_mut().session, stamps(1)).unwrap();
+        effectwaraq_engine::footage_reload::apply_stamps(&mut harness.state_mut().session, stamps(1)).unwrap();
         save([0, 0, 255]);
         let revision = harness.state().session.revision;
-        let reloaded = effectcraft_engine::footage_reload::apply_stamps(&mut harness.state_mut().session, stamps(2)).unwrap();
+        let reloaded = effectwaraq_engine::footage_reload::apply_stamps(&mut harness.state_mut().session, stamps(2)).unwrap();
         assert_eq!(reloaded["files"], 1, "{reloaded}");
         assert_eq!(harness.state().session.revision, revision, "the project is as it was");
         settle(&mut harness, 0);

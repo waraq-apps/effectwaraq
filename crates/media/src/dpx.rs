@@ -1,11 +1,11 @@
 //! DPX (SMPTE 268M) and Kodak Cineon stills, the film-scan interchange formats, read with
-//! `craft-dpx`; this module maps a frame onto footage and 16-bit pixels.
+//! `waraq-dpx`; this module maps a frame onto footage and 16-bit pixels.
 //!
 //! Code values are shown as stored (a log scan looks flat, as in After Effects without a Cineon
 //! conversion); the codec names the transfer (`log`, `linear`, …). Y'CbCr elements and transposed
-//! images are refused with an error naming them; so is everything `craft-dpx` does not read.
+//! images are refused with an error naming them; so is everything `waraq-dpx` does not read.
 
-use effectcraft_project::{AlphaMode, Footage};
+use effectwaraq_project::{AlphaMode, Footage};
 
 use crate::{MediaError, Result};
 
@@ -15,25 +15,25 @@ pub(crate) const EXTENSIONS: &[&str] = &["dpx", "cin"];
 /// Largest image accepted (8192 × 8192): bigger headers are refused before allocating.
 const MAX_PIXELS: u64 = 1 << 26;
 
-fn limits() -> craft_dpx::Limits {
-    let mut l = craft_dpx::Limits::default();
+fn limits() -> waraq_dpx::Limits {
+    let mut l = waraq_dpx::Limits::default();
     l.max_pixels = MAX_PIXELS;
     l
 }
 
-fn error(path: &str, e: craft_dpx::Error) -> MediaError {
+fn error(path: &str, e: waraq_dpx::Error) -> MediaError {
     match e {
-        craft_dpx::Error::Unsupported(_) => MediaError::Unsupported(format!("{path}: {e}")),
+        waraq_dpx::Error::Unsupported(_) => MediaError::Unsupported(format!("{path}: {e}")),
         _ => MediaError::Decode(format!("{path}: {e}")),
     }
 }
 
 /// The header of a DPX or Cineon file this module shows (`None` for other formats).
-fn info(path: &str, bytes: &[u8]) -> Result<Option<craft_dpx::Info>> {
-    if craft_dpx::sniff(bytes).is_none() {
+fn info(path: &str, bytes: &[u8]) -> Result<Option<waraq_dpx::Info>> {
+    if waraq_dpx::sniff(bytes).is_none() {
         return Ok(None);
     }
-    let info = craft_dpx::probe(bytes, &limits()).map_err(|e| error(path, e))?;
+    let info = waraq_dpx::probe(bytes, &limits()).map_err(|e| error(path, e))?;
     if info.layout.is_ycbcr() {
         return Err(MediaError::Unsupported(format!("{path}: DPX with Y'CbCr samples is not supported")));
     }
@@ -43,18 +43,18 @@ fn info(path: &str, bytes: &[u8]) -> Result<Option<craft_dpx::Info>> {
     Ok(Some(info))
 }
 
-fn layout_name(info: &craft_dpx::Info) -> &'static str {
+fn layout_name(info: &waraq_dpx::Info) -> &'static str {
     match info.layout {
-        craft_dpx::Layout::Luma => "luma",
-        craft_dpx::Layout::Rgb => "RGB",
+        waraq_dpx::Layout::Luma => "luma",
+        waraq_dpx::Layout::Rgb => "RGB",
         _ if info.descriptor == 52 => "ABGR",
         _ => "RGBA",
     }
 }
 
 /// The transfer characteristic for the codec name, empty when unstated.
-fn transfer(info: &craft_dpx::Info) -> &'static str {
-    if info.kind == craft_dpx::Kind::Cineon {
+fn transfer(info: &waraq_dpx::Info) -> &'static str {
+    if info.kind == waraq_dpx::Kind::Cineon {
         return "log";
     }
     match info.transfer {
@@ -74,8 +74,8 @@ pub(crate) fn probe(path: &str, bytes: &[u8]) -> Result<Option<Footage>> {
     let mut f = crate::probe::still_footage(path, h.width, h.height, image::ImageFormat::Png, alpha);
     f.alpha = if alpha { AlphaMode::Straight } else { AlphaMode::Ignore };
     f.pixel_aspect =
-        h.pixel_aspect.map(|(x, y)| f64::from(x) / f64::from(y)).filter(|a| (0.1..=10.0).contains(a) && h.kind == craft_dpx::Kind::Dpx).unwrap_or(1.0);
-    let name = if h.kind == craft_dpx::Kind::Dpx { "DPX" } else { "Cineon" };
+        h.pixel_aspect.map(|(x, y)| f64::from(x) / f64::from(y)).filter(|a| (0.1..=10.0).contains(a) && h.kind == waraq_dpx::Kind::Dpx).unwrap_or(1.0);
+    let name = if h.kind == waraq_dpx::Kind::Dpx { "DPX" } else { "Cineon" };
     f.codec = format!("{name} {}-bit {}", h.bits, layout_name(&h));
     let t = transfer(&h);
     if !t.is_empty() {
@@ -88,7 +88,7 @@ pub(crate) fn probe(path: &str, bytes: &[u8]) -> Result<Option<Footage>> {
 pub(crate) fn decode(path: &str, bytes: &[u8]) -> Result<Option<image::DynamicImage>> {
     let Some(h) = info(path, bytes)? else { return Ok(None) };
     let (flip_x, flip_y) = h.flips().unwrap_or_default();
-    let frame = craft_dpx::decode(bytes, &limits()).map_err(|e| error(path, e))?;
+    let frame = waraq_dpx::decode(bytes, &limits()).map_err(|e| error(path, e))?;
     let (w, ht, nc) = (h.width as usize, h.height as usize, h.layout.components());
     let row_len = w.checked_mul(nc).ok_or_else(|| MediaError::Decode(format!("{path}: image dimensions overflow")))?;
     let mut out = frame.codes;
@@ -109,11 +109,11 @@ pub(crate) fn decode(path: &str, bytes: &[u8]) -> Result<Option<image::DynamicIm
             }
         }
     }
-    out.iter_mut().for_each(|c| *c = craft_dpx::widen(*c, h.bits));
+    out.iter_mut().for_each(|c| *c = waraq_dpx::widen(*c, h.bits));
     let (w32, h32) = (h.width, h.height);
     let img = match h.layout {
-        craft_dpx::Layout::Luma => image::ImageBuffer::from_raw(w32, h32, out).map(image::DynamicImage::ImageLuma16),
-        craft_dpx::Layout::Rgb => image::ImageBuffer::from_raw(w32, h32, out).map(image::DynamicImage::ImageRgb16),
+        waraq_dpx::Layout::Luma => image::ImageBuffer::from_raw(w32, h32, out).map(image::DynamicImage::ImageLuma16),
+        waraq_dpx::Layout::Rgb => image::ImageBuffer::from_raw(w32, h32, out).map(image::DynamicImage::ImageRgb16),
         _ => image::ImageBuffer::from_raw(w32, h32, out).map(image::DynamicImage::ImageRgba16),
     };
     img.map(Some).ok_or_else(|| MediaError::Decode(format!("{path}: image buffer size mismatch")))
@@ -180,7 +180,7 @@ mod tests {
             b.extend(std::iter::repeat_n(0, 64));
             assert!(probe("h.dpx", &b).is_err() && decode("h.dpx", &b).is_err(), "{w}x{h} {d} {bits} {p} {o}");
         }
-        // 8192 × 8193 is past this module's own cap, which is below craft-dpx's default.
+        // 8192 × 8193 is past this module's own cap, which is below waraq-dpx's default.
         let mut big = dpx_header(8192, 8193, 6, 8, 0, 0);
         big.extend(std::iter::repeat_n(0, 64));
         assert!(probe("big.dpx", &big).is_err());

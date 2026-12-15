@@ -1,8 +1,8 @@
-//! Placed-layer (smart object) geometry comes from [`craft_psd::smart`]: the corner quad, the
+//! Placed-layer (smart object) geometry comes from [`waraq_psd::smart`]: the corner quad, the
 //! warp and their bake. This module bakes into the app's [`Pixels`].
 
 use crate::Pixels;
-pub use craft_psd::smart::{MAX_BAKE_PIXELS, SmartObject, Warp};
+pub use waraq_psd::smart::{MAX_BAKE_PIXELS, SmartObject, Warp};
 
 /// Bake the content (straight RGBA) as placed: warped and mapped by the quad, rendered at
 /// `k` pixels per document pixel (into `size` pixels when given; see [`SmartObject::placed_size`]).

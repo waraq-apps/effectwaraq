@@ -7,7 +7,7 @@ use std::ops::Deref;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
-use effectcraft_project::{ItemId, LayerId};
+use effectwaraq_project::{ItemId, LayerId};
 
 use crate::tracking::lock;
 
@@ -67,7 +67,7 @@ impl<P: Progress, R, K> Job<P, R, K> {
             crate::offload::run_or_queue(work(sh));
         } else {
             self.thread =
-                Some(std::thread::Builder::new().name(name.into()).spawn(move || effectcraft_render::passes::block_on(work(sh))).map_err(|e| e.to_string())?);
+                Some(std::thread::Builder::new().name(name.into()).spawn(move || effectwaraq_render::passes::block_on(work(sh))).map_err(|e| e.to_string())?);
         }
         Ok(self)
     }

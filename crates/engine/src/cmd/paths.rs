@@ -2,10 +2,10 @@
 //! First Vertex, Free Transform Points) and Layer ▸ Mask ▸ Motion Blur, Feather Falloff and Hide
 //! Locked Masks.
 
-use effectcraft_keyframe::{ShapePath, Value as KV};
-use effectcraft_project::build::{self, Ids};
-use effectcraft_project::{FeatherFalloff, GroupKind, ItemId, LayerId, LayerSource, MaskMotionBlur, Node, PropGroup, Uid};
-use effectcraft_render::EvalCtx;
+use effectwaraq_keyframe::{ShapePath, Value as KV};
+use effectwaraq_project::build::{self, Ids};
+use effectwaraq_project::{FeatherFalloff, GroupKind, ItemId, LayerId, LayerSource, MaskMotionBlur, Node, PropGroup, Uid};
+use effectwaraq_render::EvalCtx;
 use serde_json::{Value, json};
 
 use super::layer_menu::target_masks;
@@ -118,24 +118,24 @@ const PARAMETRIC: [&str; 3] = ["rect", "ellipse", "star"];
 /// converted path is the shape that was on screen rather than an approximation of it; the defaults
 /// match that code for a property a group doesn't carry (a polygon has no inner radius or
 /// roundness).
-fn parametric_path(ctx: &EvalCtx, layer: &effectcraft_project::Layer, g: &PropGroup) -> Option<ShapePath> {
+fn parametric_path(ctx: &EvalCtx, layer: &effectwaraq_project::Layer, g: &PropGroup) -> Option<ShapePath> {
     let f = |id: &str, d: f64| ctx.f(layer, g, id, d);
     let v2 = |id: &str, d: [f64; 2]| ctx.v2(layer, g, id, d);
     let path = match g.match_id.as_str() {
         "rect" => {
             let (size, pos) = (v2("size", [100.0; 2]), v2("position", [0.0; 2]));
             if ctx.b(layer, g, "perCorner") {
-                effectcraft_path::rect_radii(
+                effectwaraq_path::rect_radii(
                     size,
                     pos,
                     [f("topLeftRoundness", 0.0), f("topRightRoundness", 0.0), f("bottomRightRoundness", 0.0), f("bottomLeftRoundness", 0.0)],
                 )
             } else {
-                effectcraft_path::rect(size, pos, f("roundness", 0.0))
+                effectwaraq_path::rect(size, pos, f("roundness", 0.0))
             }
         }
-        "ellipse" => effectcraft_path::ellipse(v2("size", [100.0; 2]), v2("position", [0.0; 2])),
-        "star" => effectcraft_path::polystar(effectcraft_path::Polystar {
+        "ellipse" => effectwaraq_path::ellipse(v2("size", [100.0; 2]), v2("position", [0.0; 2])),
+        "star" => effectwaraq_path::polystar(effectwaraq_path::Polystar {
             star: ctx.e(layer, g, "type") == 0,
             points: f("points", 5.0),
             pos: v2("position", [0.0; 2]),
@@ -148,7 +148,7 @@ fn parametric_path(ctx: &EvalCtx, layer: &effectcraft_project::Layer, g: &PropGr
         _ => return None,
     };
     // A closed parametric shape is one subpath; anything else would not be this shape.
-    effectcraft_path::from_kurbo(&path).into_iter().next()
+    effectwaraq_path::from_kurbo(&path).into_iter().next()
 }
 
 /// How deep [`parametric_in`] looks into nested shape groups; deeper ones are left alone.

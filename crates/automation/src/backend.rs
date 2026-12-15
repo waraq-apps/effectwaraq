@@ -1,7 +1,7 @@
 //! Where tools run: an in-process session, or the desktop app over its control channel.
 
-use effectcraft_engine::Session;
-use effectcraft_engine::time::Tick;
+use effectwaraq_engine::Session;
+use effectwaraq_engine::time::Tick;
 use serde_json::{Value, json};
 
 use crate::confine::{ConfinedFootage, ConfinedServices, Confinement, Lookup};
@@ -72,8 +72,8 @@ impl Backend {
     fn routed(&self) -> Result<Option<std::sync::Arc<std::sync::Mutex<Backend>>>> {
         let Target::Live(live) = &self.target else { return Ok(None) };
         Ok(Some(match live.resolve().map_err(crate::agents::route_error)? {
-            craft_control::agents::Route::Window(w) => w,
-            craft_control::agents::Route::Headless(h) => h,
+            waraq_control::agents::Route::Window(w) => w,
+            waraq_control::agents::Route::Headless(h) => h,
         }))
     }
 

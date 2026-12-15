@@ -3,7 +3,7 @@
 //! repository, see `docs/plugins.md#plug-in-library`), installed, updated and removed without
 //! bundling them into the app.
 //!
-//! * The catalog names, per package, its releases: version, plug-in API, oldest EffectCraft it
+//! * The catalog names, per package, its releases: version, plug-in API, oldest EffectWaraq it
 //!   needs, the `.wasm` file's URL (a GitHub release asset) and its SHA-256. Nothing is compiled
 //!   here: the published file is downloaded, checked against the catalog's SHA-256 and loaded by
 //!   the host's [`PluginLoader`](crate::PluginLoader), so it runs in the same sandbox as any
@@ -15,7 +15,7 @@
 //! * Effects can't be unregistered: removing or updating a package that is loaded takes effect
 //!   at the next start, and the list says so (`restartNeeded`).
 //! * Downloads use the system's `curl`, as trained models do ([`crate::models`]), so no
-//!   networking code is linked into EffectCraft. Only `https://` URLs on GitHub's hosts are
+//!   networking code is linked into EffectWaraq. Only `https://` URLs on GitHub's hosts are
 //!   fetched, and a download whose redirects end anywhere else is refused; a local catalog (`file://`, for plug-in authors testing their entry) may also name
 //!   local files.
 
@@ -23,7 +23,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError};
 
-use effectcraft_segment::sha256;
+use effectwaraq_segment::sha256;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
@@ -31,7 +31,7 @@ use crate::commands::{CommandSpec, always, b_p, bad, str_p};
 use crate::{PluginLoader, PluginPreviewer, Result, Session, cmd, query};
 
 /// The community catalog.
-pub const CATALOG_URL: &str = "https://raw.githubusercontent.com/storytold/effectcraft-plugins/main/index.json";
+pub const CATALOG_URL: &str = "https://raw.githubusercontent.com/waraq-apps/effectwaraq-plugins/main/index.json";
 /// The catalog format this build reads.
 pub const CATALOG_SCHEMA: u32 = 1;
 /// Hosts plug-ins and catalogs may be downloaded from (release assets redirect to the last two).
@@ -103,7 +103,7 @@ pub struct Release {
     pub version: String,
     /// The plug-in API it implements.
     pub api: u32,
-    /// The oldest EffectCraft version it runs in.
+    /// The oldest EffectWaraq version it runs in.
     #[serde(default, rename = "minApp", skip_serializing_if = "Option::is_none")]
     pub min_app: Option<String>,
     pub url: String,
@@ -787,7 +787,7 @@ fn package_json(p: &Package, inst: Option<&InstalledPackage>, st: &Status) -> Va
         "latest": latest.map(|r| r.version.clone()),
         "size": latest.and_then(|r| r.size),
         "effects": latest.map(|r| r.effects.clone()).unwrap_or_default(),
-        // A newer release this build can't run (it needs a newer EffectCraft or plug-in API).
+        // A newer release this build can't run (it needs a newer EffectWaraq or plug-in API).
         "needsNewerApp": newest_any.is_some_and(|v| latest.is_none_or(|l| newer(v, &l.version))),
         "installed": inst.map(|i| i.version.clone()),
         "updateAvailable": matches!((inst, latest), (Some(i), Some(l)) if newer(&l.version, &i.version)),
@@ -1084,7 +1084,7 @@ fn missing(s: &mut Session, _: &Value) -> Result<Value> {
     for (_, comp) in s.project.comps() {
         for l in &comp.layers {
             for g in l.effects().into_iter().flat_map(|fx| fx.groups()) {
-                if let effectcraft_project::GroupKind::Effect { effect } = &g.kind
+                if let effectwaraq_project::GroupKind::Effect { effect } = &g.kind
                     && crate::effects::find(effect).is_none()
                 {
                     effects.insert(effect.clone());

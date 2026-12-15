@@ -1,31 +1,31 @@
-//! Where EffectCraft keeps its per-user data (settings, shortcuts, crash recovery, logs, models,
+//! Where EffectWaraq keeps its per-user data (settings, shortcuts, crash recovery, logs, models,
 //! plug-ins): the one directory [`config_dir`](crate::config_dir) returns.
 //!
 //! In order:
 //! 1. A validated Nightly profile root (`set_profile_root`), set once at startup by the desktop
 //!    app before anything reads this module: every file below then stays in that private folder.
-//! 2. `EFFECTCRAFT_CONFIG_DIR`, when set (tests, agents, custom setups).
+//! 2. `EFFECTWARAQ_CONFIG_DIR`, when set (tests, agents, custom setups).
 //! 3. **Portable mode** (#993): a marker file ([`PORTABLE_MARKERS`]) beside the executable puts
 //!    everything in `<exe dir>/Data`, so a portable copy on a USB stick leaves nothing in
 //!    `%APPDATA%`. The Windows portable zip ships with `portable.txt`; the MSI doesn't. If that
 //!    folder can't be written (read-only medium, Program Files), a warning is logged and the
 //!    platform folder is used.
 //! 4. The platform convention: macOS `~/Library/Application Support/EffectWaraq`, Windows
-//!    `%APPDATA%\EffectWaraq`, Linux `$XDG_CONFIG_HOME/effectcraft` or `~/.config/effectcraft`.
+//!    `%APPDATA%\EffectWaraq`, Linux `$XDG_CONFIG_HOME/effectwaraq` or `~/.config/effectwaraq`.
 
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
 /// Files beside the executable that switch on portable mode (either one; contents are ignored).
-pub const PORTABLE_MARKERS: [&str; 2] = ["portable.txt", "EffectCraft.portable"];
+pub const PORTABLE_MARKERS: [&str; 2] = ["portable.txt", "EffectWaraq.portable"];
 /// The data folder created beside the executable in portable mode.
 pub const PORTABLE_DATA_DIR: &str = "Data";
 
 /// How [`DataDir::dir`] was chosen.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Mode {
-    /// `EFFECTCRAFT_CONFIG_DIR`.
+    /// `EFFECTWARAQ_CONFIG_DIR`.
     Override,
     /// `<exe dir>/Data`.
     Portable,
@@ -83,7 +83,7 @@ pub fn resolve_with_profile(profile: Option<&Path>, env: impl Fn(&str) -> Option
 
 /// Resolve the data directory from the environment (`env`) and the executable's folder.
 pub fn resolve(env: impl Fn(&str) -> Option<OsString>, exe_dir: Option<&Path>) -> DataDir {
-    if let Some(d) = env("EFFECTCRAFT_CONFIG_DIR") {
+    if let Some(d) = env("EFFECTWARAQ_CONFIG_DIR") {
         return DataDir { dir: Some(PathBuf::from(d)), mode: Mode::Override, warning: None };
     }
     let platform = platform_dir(&env);
@@ -111,7 +111,7 @@ pub fn platform_dir(env: &impl Fn(&str) -> Option<OsString>) -> Option<PathBuf> 
     if cfg!(target_os = "windows") {
         return env("APPDATA").map(|a| PathBuf::from(a).join("EffectWaraq"));
     }
-    env("XDG_CONFIG_HOME").map(PathBuf::from).or_else(|| home().map(|h| h.join(".config"))).map(|c| c.join("effectcraft"))
+    env("XDG_CONFIG_HOME").map(PathBuf::from).or_else(|| home().map(|h| h.join(".config"))).map(|c| c.join("effectwaraq"))
 }
 
 /// The first portable marker file in `exe_dir`, if any.
@@ -137,7 +137,7 @@ mod tests {
 
     fn temp(tag: &str) -> PathBuf {
         static N: AtomicUsize = AtomicUsize::new(0);
-        let d = std::env::temp_dir().join(format!("effectcraft-app-dirs-{tag}-{}-{}", std::process::id(), N.fetch_add(1, Ordering::Relaxed)));
+        let d = std::env::temp_dir().join(format!("effectwaraq-app-dirs-{tag}-{}-{}", std::process::id(), N.fetch_add(1, Ordering::Relaxed)));
         let _ = std::fs::remove_dir_all(&d);
         std::fs::create_dir_all(&d).unwrap();
         d
@@ -169,7 +169,7 @@ mod tests {
         } else if cfg!(target_os = "windows") {
             assert_eq!(dir, root.join("appdata").join("EffectWaraq"));
         } else {
-            assert_eq!(dir, root.join("home/.config/effectcraft"));
+            assert_eq!(dir, root.join("home/.config/effectwaraq"));
         }
         assert!(!exe.join(PORTABLE_DATA_DIR).exists(), "no portable folder without a marker");
         let _ = std::fs::remove_dir_all(&root);
@@ -232,7 +232,7 @@ mod tests {
         std::fs::create_dir_all(&exe).unwrap();
         std::fs::write(exe.join("portable.txt"), b"").unwrap();
         let custom = root.join("custom");
-        let d = resolve(env_of(&[("EFFECTCRAFT_CONFIG_DIR", &custom)]), Some(&exe));
+        let d = resolve(env_of(&[("EFFECTWARAQ_CONFIG_DIR", &custom)]), Some(&exe));
         assert_eq!((d.mode, d.dir), (Mode::Override, Some(custom)));
         assert!(!exe.join(PORTABLE_DATA_DIR).exists());
         let _ = std::fs::remove_dir_all(&root);
@@ -245,8 +245,8 @@ mod tests {
         std::fs::create_dir_all(&exe).unwrap();
         std::fs::write(exe.join(PORTABLE_MARKERS[0]), b"").unwrap();
         let custom = root.join("custom");
-        let env = env_of(&[("EFFECTCRAFT_CONFIG_DIR", &custom), ("HOME", &root), ("APPDATA", &root)]);
-        let profile = root.join("launcher/profiles/effectcraft");
+        let env = env_of(&[("EFFECTWARAQ_CONFIG_DIR", &custom), ("HOME", &root), ("APPDATA", &root)]);
+        let profile = root.join("launcher/profiles/effectwaraq");
         let d = resolve_with_profile(Some(&profile), &env, Some(&exe));
         assert_eq!((d.mode, d.dir.as_deref()), (Mode::Override, Some(profile.as_path())));
         assert!(d.warning.is_none());

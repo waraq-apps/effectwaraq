@@ -3,15 +3,15 @@
 
 use std::sync::Arc;
 
-use effectcraft_color::Label;
-use effectcraft_project::{Footage, FootageKind, ItemId, ItemKind, LayerSource, Solid};
+use effectwaraq_color::Label;
+use effectwaraq_project::{Footage, FootageKind, ItemId, ItemKind, LayerSource, Solid};
 use serde_json::json;
 
 use super::comp_640x360;
 use crate::Session;
 
-fn layer(s: &Session, id: u64) -> effectcraft_project::Layer {
-    s.active_comp().unwrap().layer(effectcraft_project::LayerId(id)).unwrap().clone()
+fn layer(s: &Session, id: u64) -> effectwaraq_project::Layer {
+    s.active_comp().unwrap().layer(effectwaraq_project::LayerId(id)).unwrap().clone()
 }
 
 fn solid(s: &mut Session, name: &str) -> u64 {

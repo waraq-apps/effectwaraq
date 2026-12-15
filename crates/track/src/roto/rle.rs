@@ -2,7 +2,7 @@
 //! wrapped in standard base64 (RFC 4648 §4).
 
 pub fn base64_encode(data: &[u8]) -> String {
-    craft_mime::base64::STANDARD.encode(data)
+    waraq_mime::base64::STANDARD.encode(data)
 }
 
 pub fn base64_decode(s: &str) -> Option<Vec<u8>> {

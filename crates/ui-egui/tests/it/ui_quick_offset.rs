@@ -2,10 +2,10 @@
 //! staggers the layers in selection order, onto subframes, as one undo step; a plain drag still
 //! moves them together and Alt alone still scales a key group.
 
-use effectcraft_engine::Session;
-use effectcraft_engine::project::LayerId;
-use effectcraft_engine::time::Tick;
-use effectcraft_ui_egui::EffectcraftApp;
+use effectwaraq_engine::Session;
+use effectwaraq_engine::project::LayerId;
+use effectwaraq_engine::time::Tick;
+use effectwaraq_ui_egui::EffectwaraqApp;
 use egui::{Event, Modifiers, Pos2, pos2, vec2};
 use egui_kittest::Harness;
 use serde_json::json;
@@ -14,7 +14,7 @@ use serde_json::json;
 const F: i64 = 8_467_200_000;
 
 /// A 4 s, 30 fps comp with three solids, each with Opacity keys at 0 s and 1 s, revealed.
-fn harness() -> (Harness<'static, EffectcraftApp>, Vec<u64>) {
+fn harness() -> (Harness<'static, EffectwaraqApp>, Vec<u64>) {
     let mut s = Session::default();
     s.execute("comp.new", json!({"name": "Stagger", "width": 320, "height": 180, "frameRate": 30, "duration": 4})).unwrap();
     let mut ids = vec![];
@@ -29,22 +29,22 @@ fn harness() -> (Harness<'static, EffectcraftApp>, Vec<u64>) {
     s.execute("layer.select", json!({"layers": ids})).unwrap();
     let mut h = Harness::builder()
         .with_size(vec2(1600.0, 1000.0))
-        .with_context_setup(effectcraft_ui_egui::framework::install_headless)
-        .build_eframe(|_| EffectcraftApp::new(s));
+        .with_context_setup(effectwaraq_ui_egui::framework::install_headless)
+        .build_eframe(|_| EffectwaraqApp::new(s));
     h.run_steps(3);
     let ctx = h.ctx.clone();
-    effectcraft_ui_egui::menus::invoke(h.state_mut(), &ctx, "timeline.reveal.opacity", json!({})).unwrap();
+    effectwaraq_ui_egui::menus::invoke(h.state_mut(), &ctx, "timeline.reveal.opacity", json!({})).unwrap();
     h.run_steps(4);
     (h, ids)
 }
 
-fn center(h: &Harness<'_, EffectcraftApp>, id: &str) -> Pos2 {
+fn center(h: &Harness<'_, EffectwaraqApp>, id: &str) -> Pos2 {
     let e = h.state().auto.find(id).unwrap_or_else(|| panic!("no {id}"));
     pos2(e.rect[0] + e.rect[2] / 2.0, e.rect[1] + e.rect[3] / 2.0)
 }
 
 /// Press at `from`, move to `to` in small steps with `modifiers` held (a real drag), release.
-fn drag(h: &mut Harness<'_, EffectcraftApp>, from: Pos2, to: Pos2, modifiers: Modifiers) {
+fn drag(h: &mut Harness<'_, EffectwaraqApp>, from: Pos2, to: Pos2, modifiers: Modifiers) {
     h.input_mut().events.push(Event::PointerMoved(from));
     h.step();
     h.input_mut().events.push(Event::ModifiersChanged(modifiers));
@@ -64,17 +64,17 @@ fn ctrl_alt() -> Modifiers {
     Modifiers { alt: true, ..Modifiers::COMMAND }
 }
 
-fn start(h: &Harness<'_, EffectcraftApp>, id: u64) -> i64 {
+fn start(h: &Harness<'_, EffectwaraqApp>, id: u64) -> i64 {
     h.state().session.active_comp().unwrap().layer(LayerId(id)).unwrap().start_time.0
 }
 
 /// The comp times (ticks) of a layer's Opacity keys.
-fn key_times(h: &Harness<'_, EffectcraftApp>, id: u64) -> Vec<i64> {
+fn key_times(h: &Harness<'_, EffectwaraqApp>, id: u64) -> Vec<i64> {
     let l = h.state().session.active_comp().unwrap().layer(LayerId(id)).unwrap().clone();
     l.props.prop("transform/opacity").unwrap().keys.iter().map(|k| l.comp_time(k.time).0).collect()
 }
 
-fn opacity_uid(h: &Harness<'_, EffectcraftApp>, id: u64) -> u64 {
+fn opacity_uid(h: &Harness<'_, EffectwaraqApp>, id: u64) -> u64 {
     h.state().session.active_comp().unwrap().layer(LayerId(id)).unwrap().props.prop("transform/opacity").unwrap().uid
 }
 
@@ -153,7 +153,7 @@ fn a_quick_offset_drag_shows_the_total_and_per_layer_offset() {
     assert!(text.iter().any(|t| t.starts_with("Total Offset: +") && t.contains("Per Layer: +")), "{text:?}");
 }
 
-fn click(h: &mut Harness<'_, EffectcraftApp>, at: Pos2, modifiers: Modifiers) {
+fn click(h: &mut Harness<'_, EffectwaraqApp>, at: Pos2, modifiers: Modifiers) {
     h.input_mut().events.push(Event::PointerMoved(at));
     h.step();
     h.input_mut().events.push(Event::ModifiersChanged(modifiers));
@@ -170,7 +170,7 @@ fn click(h: &mut Harness<'_, EffectcraftApp>, at: Pos2, modifiers: Modifiers) {
 #[test]
 fn shift_ranges_and_key_boxes_stagger_in_comp_order() {
     let (mut h, ids) = harness();
-    let bar = |h: &Harness<'_, EffectcraftApp>, id: u64| center(h, &format!("timeline.layer.{id}.bar"));
+    let bar = |h: &Harness<'_, EffectwaraqApp>, id: u64| center(h, &format!("timeline.layer.{id}.bar"));
     let (bottom, top) = (bar(&h, ids[0]), bar(&h, ids[2]));
     click(&mut h, bottom, Modifiers::default());
     click(&mut h, top, Modifiers::SHIFT);
@@ -178,7 +178,7 @@ fn shift_ranges_and_key_boxes_stagger_in_comp_order() {
     assert_eq!(selected, vec![ids[2], ids[1], ids[0]], "a Shift range is in comp order");
     h.run_steps(2);
     let one = Tick::from_seconds_f64(1.0).0;
-    let key = |h: &Harness<'_, EffectcraftApp>, id: u64| center(h, &format!("timeline.keyAt.{}.{one}", opacity_uid(h, id)));
+    let key = |h: &Harness<'_, EffectwaraqApp>, id: u64| center(h, &format!("timeline.keyAt.{}.{one}", opacity_uid(h, id)));
     let (low, high) = (key(&h, ids[0]), key(&h, ids[2]));
     drag(&mut h, low + vec2(30.0, 5.0), high - vec2(30.0, 5.0), Modifiers::default());
     let order: Vec<u64> = h.state().session.state.selected_keys.iter().map(|k| k.layer.0).collect();
@@ -197,8 +197,8 @@ fn a_quick_offset_released_off_screen_ends() {
     s.execute("layer.select", json!({"layers": [top, next]})).unwrap();
     let mut h = Harness::builder()
         .with_size(vec2(1600.0, 1000.0))
-        .with_context_setup(effectcraft_ui_egui::framework::install_headless)
-        .build_eframe(|_| EffectcraftApp::new(s));
+        .with_context_setup(effectwaraq_ui_egui::framework::install_headless)
+        .build_eframe(|_| EffectwaraqApp::new(s));
     h.run_steps(3);
     let from = center(&h, &format!("timeline.layer.{top}.bar"));
     h.input_mut().events.push(Event::PointerMoved(from));

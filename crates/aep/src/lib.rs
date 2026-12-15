@@ -1,11 +1,11 @@
-//! After Effects projects: the `.aep` / `.aepx` container, import into an EffectCraft project and
-//! export back to `.aep`, in one crate (like `effectcraft-lottie`).
+//! After Effects projects: the `.aep` / `.aepx` container, import into an EffectWaraq project and
+//! export back to `.aep`, in one crate (like `effectwaraq-lottie`).
 //!
 //! - [`container`]: the RIFX `Egg!` chunk tree (lossless, byte-identical round trip) and its typed,
-//!   read-only view, from `craft-aep`, re-exported at the crate root, plus the effect and
-//!   layer-style tables that map them onto EffectCraft's.
-//! - [`import`]: maps the typed view into an EffectCraft project and reports what it drops.
-//! - [`export`]: writes an EffectCraft project as an `.aep`, every chunk built in code.
+//!   read-only view, from `waraq-aep`, re-exported at the crate root, plus the effect and
+//!   layer-style tables that map them onto EffectWaraq's.
+//! - [`import`]: maps the typed view into an EffectWaraq project and reports what it drops.
+//! - [`export`]: writes an EffectWaraq project as an `.aep`, every chunk built in code.
 //!
 //! See `docs/aep-format.md`, `docs/aep-import.md` and `docs/aep-export.md`.
 

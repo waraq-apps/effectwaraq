@@ -7,7 +7,7 @@ use super::common;
 use std::process::Command;
 
 use common::*;
-use craft_video::av1::{Encoder, EncoderConfig, Packet, RateControl};
+use waraq_video::av1::{Encoder, EncoderConfig, Packet, RateControl};
 
 fn have_libdav1d() -> bool {
     let Ok(out) = Command::new("ffmpeg").args(["-hide_banner", "-decoders"]).output() else {

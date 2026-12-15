@@ -4,12 +4,12 @@
 
 use std::io::Write;
 
-use effectcraft_effects::MaskShape;
-use effectcraft_keyframe::{ShapePath, Value};
-use effectcraft_project::build::{self, Ids};
-use effectcraft_project::{BitDepth, MaskMode};
-use effectcraft_render::RenderOpts;
-use effectcraft_time::Tick;
+use effectwaraq_effects::MaskShape;
+use effectwaraq_keyframe::{ShapePath, Value};
+use effectwaraq_project::build::{self, Ids};
+use effectwaraq_project::{BitDepth, MaskMode};
+use effectwaraq_render::RenderOpts;
+use effectwaraq_time::Tick;
 
 use crate::tests::{Scene, c, check, compare_at, diff, effect_case, gpu, n, on_llvmpipe, opts, pattern};
 
@@ -52,16 +52,16 @@ fn bezier_warp() {
 #[test]
 fn page_turn_shading_is_continuous_at_the_fold() {
     let Some(g) = gpu() else { return };
-    let spec = effectcraft_effects::find("ec.distort.ccpageturn").unwrap();
-    let mut img = effectcraft_raster::Image::new(64, 64);
+    let spec = effectwaraq_effects::find("ec.distort.ccpageturn").unwrap();
+    let mut img = effectwaraq_raster::Image::new(64, 64);
     img.data.fill([0.3, 0.2, 0.1, 0.5]);
-    let buf = effectcraft_effects::Buf { img, offset: [0.0, 0.0], scale: 1.0 };
+    let buf = effectwaraq_effects::Buf { img, offset: [0.0, 0.0], scale: 1.0 };
     for direction in [0.0_f64, 315.0] {
         let phi = direction.to_radians();
         let normal = [-phi.sin(), phi.cos()];
         for render in 0..3 {
             let sample = |d: f64| {
-                let mut params = effectcraft_effects::Params { values: spec.params.iter().map(|p| (p.id.to_owned(), p.default.clone())).collect() };
+                let mut params = effectwaraq_effects::Params { values: spec.params.iter().map(|p| (p.id.to_owned(), p.default.clone())).collect() };
                 for (key, value) in [
                     ("foldPosition", pt(32.5 - d * normal[0], 32.5 - d * normal[1])),
                     ("foldDirection", n(direction)),
@@ -72,7 +72,7 @@ fn page_turn_shading_is_continuous_at_the_fold() {
                 ] {
                     params.values.insert(key.into(), value);
                 }
-                let ctx = || effectcraft_effects::EffectCtx {
+                let ctx = || effectwaraq_effects::EffectCtx {
                     params: &params,
                     time: 0.0,
                     layer_size: [64.0, 64.0],
@@ -81,7 +81,7 @@ fn page_turn_shading_is_continuous_at_the_fold() {
                     env: Default::default(),
                 };
                 let cpu = (spec.render)(&ctx(), buf.clone());
-                let out = effectcraft_render::Accelerator::effects(g, &[effectcraft_render::FxStep { spec, ctx: ctx() }], &buf, None).expect("GPU Page Turn");
+                let out = effectwaraq_render::Accelerator::effects(g, &[effectwaraq_render::FxStep { spec, ctx: ctx() }], &buf, None).expect("GPU Page Turn");
                 let pixel = out.img.get(32, 32);
                 for (a, b) in pixel.into_iter().zip(cpu.img.get(32, 32)) {
                     assert!((a - b).abs() < 0.0001, "CPU/GPU seam mismatch: {pixel:?}");
@@ -137,29 +137,29 @@ fn outlines() -> Vec<MaskShape> {
 /// The effect alone on a buffer with masks (`effect_direct` with the layer's masks).
 fn direct_with_masks(id: &str, vals: &[(&str, Value)]) {
     let Some(g) = gpu() else { return };
-    let spec = effectcraft_effects::find(id).unwrap();
+    let spec = effectwaraq_effects::find(id).unwrap();
     let size = [70.0, 44.0];
     let masks = outlines();
     let mut params =
-        effectcraft_effects::Params { values: spec.params.iter().map(|ps| (ps.id.to_string(), effectcraft_effects::default_value(ps, size))).collect() };
+        effectwaraq_effects::Params { values: spec.params.iter().map(|ps| (ps.id.to_string(), effectwaraq_effects::default_value(ps, size))).collect() };
     for (k, v) in vals {
         params.values.insert(k.to_string(), v.clone());
     }
     for adjustment in [false, true] {
         for scale in [1.0, 0.5] {
             let img = pattern(7, (size[0] * scale) as u32, (size[1] * scale) as u32);
-            let buf = effectcraft_effects::Buf { img, offset: [0.0, 0.0], scale };
-            let ctx = || effectcraft_effects::EffectCtx {
+            let buf = effectwaraq_effects::Buf { img, offset: [0.0, 0.0], scale };
+            let ctx = || effectwaraq_effects::EffectCtx {
                 params: &params,
                 time: 0.25,
                 layer_size: size,
                 seed: 11,
                 adjustment,
-                env: effectcraft_effects::EffectEnv { masks: &masks, ..Default::default() },
+                env: effectwaraq_effects::EffectEnv { masks: &masks, ..Default::default() },
             };
             let cpu = (spec.render)(&ctx(), buf.clone());
             let out =
-                effectcraft_render::Accelerator::effects(g, &[effectcraft_render::FxStep { spec, ctx: ctx() }], &buf, None).expect("the GPU runs the effect");
+                effectwaraq_render::Accelerator::effects(g, &[effectwaraq_render::FxStep { spec, ctx: ctx() }], &buf, None).expect("the GPU runs the effect");
             assert_eq!((out.offset, out.scale), (cpu.offset, cpu.scale), "{id}: geometry");
             assert!(cpu.img.data != buf.img.data, "{id} {vals:?}: the case changes the picture");
             let d = diff(&cpu.img, &out.img, 1.0 / 255.0);
@@ -247,8 +247,8 @@ fn smear_and_reshape() {
 #[test]
 fn bend_it_keeps_the_overlapping_rigid_end_intact() {
     let Some(g) = gpu() else { return };
-    let spec = effectcraft_effects::find("ec.distort.ccbendit").unwrap();
-    let mut img = effectcraft_raster::Image::new(128, 128);
+    let spec = effectwaraq_effects::find("ec.distort.ccbendit").unwrap();
+    let mut img = effectwaraq_raster::Image::new(128, 128);
     // Include translucent checks so a wrong branch cannot hide behind matching alpha.
     for y in 0..128 {
         for x in 0..128 {
@@ -256,19 +256,19 @@ fn bend_it_keeps_the_overlapping_rigid_end_intact() {
             img.set(x, y, [x as f32 / 128.0 * a, y as f32 / 128.0 * a, 0.25 * a, a]);
         }
     }
-    let buf = effectcraft_effects::Buf { img, offset: [0.0, 0.0], scale: 1.0 };
+    let buf = effectwaraq_effects::Buf { img, offset: [0.0, 0.0], scale: 1.0 };
     for bend in [120.0_f64, 225.0, 270.0, 359.0, 450.0, -120.0, -225.0, -270.0, -359.0, -450.0] {
         let beta = bend.abs().to_radians();
         let (sin, cos) = beta.sin_cos();
         let radius = 32.0 / beta;
-        let mut params = effectcraft_effects::Params { values: spec.params.iter().map(|p| (p.id.to_owned(), p.default.clone())).collect() };
+        let mut params = effectwaraq_effects::Params { values: spec.params.iter().map(|p| (p.id.to_owned(), p.default.clone())).collect() };
         for (key, value) in [("bend", n(bend)), ("start", pt(64.0, 48.0)), ("end", pt(64.0, 80.0))] {
             params.values.insert(key.into(), value);
         }
         let ctx =
-            || effectcraft_effects::EffectCtx { params: &params, time: 0.0, layer_size: [128.0, 128.0], seed: 0, adjustment: false, env: Default::default() };
+            || effectwaraq_effects::EffectCtx { params: &params, time: 0.0, layer_size: [128.0, 128.0], seed: 0, adjustment: false, env: Default::default() };
         let cpu = (spec.render)(&ctx(), buf.clone());
-        let out = effectcraft_render::Accelerator::effects(g, &[effectcraft_render::FxStep { spec, ctx: ctx() }], &buf, None).expect("GPU Two-Point Bend");
+        let out = effectwaraq_render::Accelerator::effects(g, &[effectwaraq_render::FxStep { spec, ctx: ctx() }], &buf, None).expect("GPU Two-Point Bend");
         let mut checked = 0;
         for y in 0..128 {
             for x in 0..128 {
@@ -299,16 +299,16 @@ fn bend_it_keeps_the_overlapping_rigid_end_intact() {
 #[test]
 fn bend_it_preserve_length_renders_on_the_cpu() {
     let Some(g) = gpu() else { return };
-    let spec = effectcraft_effects::find("ec.distort.ccbendit").unwrap();
-    let buf = effectcraft_effects::Buf { img: pattern(7, 64, 48), offset: [0.0, 0.0], scale: 1.0 };
+    let spec = effectwaraq_effects::find("ec.distort.ccbendit").unwrap();
+    let buf = effectwaraq_effects::Buf { img: pattern(7, 64, 48), offset: [0.0, 0.0], scale: 1.0 };
     let gpu_runs = |distort: u32| {
-        let mut params = effectcraft_effects::Params {
-            values: spec.params.iter().map(|p| (p.id.to_owned(), effectcraft_effects::default_value(p, [64.0, 48.0]))).collect(),
+        let mut params = effectwaraq_effects::Params {
+            values: spec.params.iter().map(|p| (p.id.to_owned(), effectwaraq_effects::default_value(p, [64.0, 48.0]))).collect(),
         };
         params.values.insert("bend".into(), n(60.0));
         params.values.insert("distort".into(), Value::Enum(distort));
-        let ctx = effectcraft_effects::EffectCtx { params: &params, time: 0.0, layer_size: [64.0, 48.0], seed: 0, adjustment: false, env: Default::default() };
-        effectcraft_render::Accelerator::effects(g, &[effectcraft_render::FxStep { spec, ctx }], &buf, None).is_some()
+        let ctx = effectwaraq_effects::EffectCtx { params: &params, time: 0.0, layer_size: [64.0, 48.0], seed: 0, adjustment: false, env: Default::default() };
+        effectwaraq_render::Accelerator::effects(g, &[effectwaraq_render::FxStep { spec, ctx }], &buf, None).is_some()
     };
     assert!(gpu_runs(0), "Normal stays on the GPU");
     assert!(!gpu_runs(1), "Preserve Length renders on the CPU");

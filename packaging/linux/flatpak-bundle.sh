@@ -1,26 +1,26 @@
 #!/usr/bin/env bash
-# Repackage a EffectCraft Linux tarball as a single-file Flatpak bundle:
+# Repackage a EffectWaraq Linux tarball as a single-file Flatpak bundle:
 #
-#   $DIST/effectcraft-<version>-linux-<arch>.flatpak
+#   $DIST/effectwaraq-<version>-linux-<arch>.flatpak
 #
 # Usage: packaging/linux/flatpak-bundle.sh [--no-test] [TARBALL]
 #
-# TARBALL defaults to $DIST/effectcraft-<version>-linux-<arch>.tar.gz from package.sh. The bundle
+# TARBALL defaults to $DIST/effectwaraq-<version>-linux-<arch>.tar.gz from package.sh. The bundle
 # is built for the host architecture (x86_64 or aarch64), which must match the tarball's.
 # Needs flatpak, flatpak-builder and the SVG pixbuf loader (librsvg2-common) for the host's
 # `appstreamcli compose`; the freedesktop runtime and SDK named in the manifest are
 # installed per-user from Flathub. Unless --no-test, the bundle is then installed per-user and
-# `effectcraft-cli --version` is run inside the sandbox as a smoke test.
-# Manifest: packaging/linux/flatpak/ai.storyteller.effectcraft.bundle.yml.
+# `effectwaraq-cli --version` is run inside the sandbox as a smoke test.
+# Manifest: packaging/linux/flatpak/com.waraqapps.effectwaraq.bundle.yml.
 set -euo pipefail
 # shellcheck source=../env.sh
 . "$(dirname "${BASH_SOURCE[0]}")/../env.sh"
 HERE="$ROOT/packaging/linux"
-APP_ID=ai.storyteller.effectcraft
+APP_ID=com.waraqapps.effectwaraq
 FLATPAK_ID="$APP_ID"
 # The remote indexes both app IDs on the stable ref branch; IDs isolate installations.
 FLATPAK_BRANCH=stable
-if [[ "${EFFECTCRAFT_BUILD_CHANNEL:-}" == nightly-v1 || "$VERSION" == *-nightly* ]]; then
+if [[ "${EFFECTWARAQ_BUILD_CHANNEL:-}" == nightly-v1 || "$VERSION" == *-nightly* ]]; then
   FLATPAK_ID="$APP_ID.nightly"
 fi
 FLATHUB=https://dl.flathub.org/repo/flathub.flatpakrepo
@@ -44,55 +44,55 @@ case "$ARCH" in
   aarch64 | arm64) ARCH=aarch64 ;;
   *) echo "unsupported architecture $ARCH" >&2; exit 2 ;;
 esac
-BASENAME="effectcraft-$VERSION-linux-$ARCH"
+BASENAME="effectwaraq-$VERSION-linux-$ARCH"
 TARBALL="${TARBALL:-$DIST/$BASENAME.tar.gz}"
 [[ -f "$TARBALL" ]] || { echo "error: $TARBALL not found (run packaging/linux/package.sh --formats tar first)" >&2; exit 1; }
 for tool in flatpak flatpak-builder; do
   command -v "$tool" >/dev/null || { echo "error: $tool not found (apt install flatpak flatpak-builder librsvg2-common)" >&2; exit 1; }
 done
 
-echo "==> EffectCraft $VERSION Flatpak bundle for $ARCH from $(basename "$TARBALL")"
+echo "==> EffectWaraq $VERSION Flatpak bundle for $ARCH from $(basename "$TARBALL")"
 
 WORK="$CARGO_TARGET_DIR/flatpak-bundle"
 rm -rf "$WORK"
 mkdir -p "$WORK/stage"
 tar -xzf "$TARBALL" -C "$WORK/stage" --strip-components=1
-[[ -x "$WORK/stage/bin/effectcraft" ]] || { echo "error: $TARBALL has no bin/effectcraft" >&2; exit 1; }
+[[ -x "$WORK/stage/bin/effectwaraq" ]] || { echo "error: $TARBALL has no bin/effectwaraq" >&2; exit 1; }
 if [[ "$FLATPAK_ID" != "$APP_ID" ]]; then
-  mv "$WORK/stage/bin/effectcraft" "$WORK/stage/bin/effectcraft-bin"
-  # The Nightly build refuses EFFECTCRAFT_CONFIG_DIR, so the wrapper passes the profile protocol.
+  mv "$WORK/stage/bin/effectwaraq" "$WORK/stage/bin/effectwaraq-bin"
+  # The Nightly build refuses EFFECTWARAQ_CONFIG_DIR, so the wrapper passes the profile protocol.
   # Inside the sandbox $HOME is this app id's own folder, so the profile is the Nightly's alone.
-  cat >"$WORK/stage/bin/effectcraft" <<'WRAPPER'
+  cat >"$WORK/stage/bin/effectwaraq" <<'WRAPPER'
 #!/bin/sh
 set -eu
-real_bin=/app/libexec/effectcraft
+real_bin=/app/libexec/effectwaraq
 case "${1:-}" in
   --version|-V|--launch-profile) exec "$real_bin" "$@" ;;
 esac
 profile_base="${XDG_DATA_HOME:-${HOME:?HOME is required}/.local/share}"
-exec "$real_bin" --launch-profile nightly-v1 --profile-root "$profile_base/effectcraft-nightly" -- "$@"
+exec "$real_bin" --launch-profile nightly-v1 --profile-root "$profile_base/effectwaraq-nightly" -- "$@"
 WRAPPER
-  chmod 755 "$WORK/stage/bin/effectcraft"
+  chmod 755 "$WORK/stage/bin/effectwaraq"
   sed -e "s|^Icon=$APP_ID$|Icon=$FLATPAK_ID|" \
-      -e "s|^Name=EffectCraft$|Name=EffectCraft Nightly|" \
-      -e 's|^StartupWMClass=.*|StartupWMClass=ai.storyteller.effectcraft.nightly-v1|' \
+      -e "s|^Name=EffectWaraq$|Name=EffectWaraq Nightly|" \
+      -e 's|^StartupWMClass=.*|StartupWMClass=com.waraqapps.effectwaraq.nightly-v1|' \
       -e '/^MimeType=/d' \
       "$WORK/stage/share/applications/$APP_ID.desktop" >"$WORK/stage/share/applications/$FLATPAK_ID.desktop"
   rm -f "$WORK/stage/share/applications/$APP_ID.desktop"
   sed -e "s|<id>$APP_ID</id>|<id>$FLATPAK_ID</id>|g" \
-      -e "s|<name>EffectCraft</name>|<name>EffectCraft Nightly</name>|g" \
+      -e "s|<name>EffectWaraq</name>|<name>EffectWaraq Nightly</name>|g" \
       -e "s|<launchable type=\"desktop-id\">$APP_ID.desktop</launchable>|<launchable type=\"desktop-id\">$FLATPAK_ID.desktop</launchable>|g" \
       -e "s|<icon type=\"stock\">$APP_ID</icon>|<icon type=\"stock\">$FLATPAK_ID</icon>|g" \
       "$WORK/stage/share/metainfo/$APP_ID.metainfo.xml" >"$WORK/stage/share/metainfo/$FLATPAK_ID.metainfo.xml"
   rm -f "$WORK/stage/share/metainfo/$APP_ID.metainfo.xml"
   mv "$WORK/stage/share/mime/packages/$APP_ID.xml" "$WORK/stage/share/mime/packages/$FLATPAK_ID.xml"
-  NIGHTLY_ICON="$ROOT/assets/app-icon/effectcraft-nightly.png"
+  NIGHTLY_ICON="$ROOT/assets/app-icon/effectwaraq-nightly.png"
   [[ -f "$NIGHTLY_ICON" ]] || NIGHTLY_ICON="$ROOT/assets/app-icon/hicolor/256x256/apps/$APP_ID.png"
   rm -rf "$WORK/stage/share/icons/hicolor"
   install -Dm644 "$NIGHTLY_ICON" \
     "$WORK/stage/share/icons/hicolor/256x256/apps/$FLATPAK_ID.png"
-  sed -e "s|ai\.storyteller\.effectcraft|$FLATPAK_ID|g" \
-      -e 's|- install -Dm755 bin/effectcraft /app/bin/effectcraft|- install -Dm755 bin/effectcraft-bin /app/libexec/effectcraft\n      - install -Dm755 bin/effectcraft /app/bin/effectcraft|' \
+  sed -e "s|ai\.storyteller\.effectwaraq|$FLATPAK_ID|g" \
+      -e 's|- install -Dm755 bin/effectwaraq /app/bin/effectwaraq|- install -Dm755 bin/effectwaraq-bin /app/libexec/effectwaraq\n      - install -Dm755 bin/effectwaraq /app/bin/effectwaraq|' \
       "$HERE/flatpak/$APP_ID.bundle.yml" >"$WORK/$FLATPAK_ID.yml"
 else
   cp "$HERE/flatpak/$APP_ID.bundle.yml" "$WORK/$FLATPAK_ID.yml"
@@ -117,7 +117,7 @@ fi
 if [[ "$TEST" = 1 ]]; then
   flatpak install --user -y --noninteractive --reinstall "$OUT"
   flatpak info --user "$FLATPAK_ID"
-  flatpak run --command=effectcraft-cli "$FLATPAK_ID" --version
+  flatpak run --command=effectwaraq-cli "$FLATPAK_ID" --version
   flatpak run --command=sh "$FLATPAK_ID" -c 'ls /app/share/applications /app/share/metainfo /app/share/mime/packages /app/share/icons/hicolor/*/apps'
 fi
 echo "==> done"

@@ -3,14 +3,14 @@
 //! (the flow of nested comps, click to open) and the Composition Mini-Flowchart popup (Tab).
 
 use crate::i18n::{tr, tr_args};
-use effectcraft_engine::project::{ItemId, LayerSource, Project};
+use effectwaraq_engine::project::{ItemId, LayerSource, Project};
 use egui::{Align2, Color32, Rect, Sense, Stroke, pos2, vec2};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 use std::collections::HashMap;
 
 use crate::theme::Tokens;
-use crate::{Dialog, EffectcraftApp};
+use crate::{Dialog, EffectwaraqApp};
 
 // ---------------------------------------------------------------- flow graph
 
@@ -72,7 +72,7 @@ pub struct PrecomposeDraft {
 }
 
 /// Open the Pre-compose dialog for the selected (or given) layers.
-pub fn open(app: &mut EffectcraftApp, p: &serde_json::Value) -> Result<(), String> {
+pub fn open(app: &mut EffectwaraqApp, p: &serde_json::Value) -> Result<(), String> {
     let s = &app.session;
     let c = s.active_comp().ok_or("no composition is open")?;
     let layers: Vec<u64> = match p.get("layers").and_then(|v| v.as_array()) {
@@ -82,7 +82,7 @@ pub fn open(app: &mut EffectcraftApp, p: &serde_json::Value) -> Result<(), Strin
     if layers.is_empty() {
         return Err("select the layers to pre-compose".into());
     }
-    let first = c.layer(effectcraft_engine::project::LayerId(layers[0]));
+    let first = c.layer(effectwaraq_engine::project::LayerId(layers[0]));
     let can_leave = layers.len() == 1 && first.is_some_and(|l| l.source.item().is_some());
     let n = s.project.comps().count() + 1;
     let base = if layers.len() == 1 { first.map(|l| format!("{} Comp 1", l.name)) } else { None };
@@ -110,7 +110,7 @@ pub fn draft_params(d: &PrecomposeDraft) -> serde_json::Value {
     })
 }
 
-pub fn dialog(app: &mut EffectcraftApp, ctx: &egui::Context, t: &Tokens) {
+pub fn dialog(app: &mut EffectwaraqApp, ctx: &egui::Context, t: &Tokens) {
     let mut d = app.dialog_state.precompose.clone();
     let (mut ok, mut cancel) = (false, false);
     super::dialogs::modal(ctx, "Pre-compose", vec2(520.0, 360.0), t, |ui| {
@@ -177,12 +177,12 @@ pub fn dialog(app: &mut EffectcraftApp, ctx: &egui::Context, t: &Tokens) {
 pub const NAV_H: f32 = 22.0;
 
 /// Whether the active comp has a flow to show (it is nested somewhere or nests others).
-pub fn has_flow(app: &EffectcraftApp) -> bool {
+pub fn has_flow(app: &EffectwaraqApp) -> bool {
     app.session.active_comp_id().is_some_and(|c| !upstream(&app.session.project, c).is_empty() || !downstream(&app.session.project, c).is_empty())
 }
 
 /// The Composition Navigator bar: the upstream chain › active comp › (dim) its precomps.
-pub fn navigator(app: &mut EffectcraftApp, ui: &mut egui::Ui, rect: Rect) {
+pub fn navigator(app: &mut EffectwaraqApp, ui: &mut egui::Ui, rect: Rect) {
     let t = app.tokens;
     let Some(cid) = app.session.active_comp_id() else { return };
     let p = ui.painter().with_clip_rect(rect);
@@ -517,14 +517,14 @@ pub fn mini_toggle(state: &mut MiniFlowState, key: &MiniNode) {
 }
 
 /// Open the Mini-Flowchart for the active comp, centred on `at` (`below`: hanging below it).
-pub fn open_mini(app: &mut EffectcraftApp, at: [f32; 2], below: bool) {
+pub fn open_mini(app: &mut EffectwaraqApp, at: [f32; 2], below: bool) {
     app.ui.mini_flowchart = Some(at);
     app.ui.mini_flow = MiniFlowState { comp: app.session.active_comp_id().map(|c| c.0), below, ..Default::default() };
 }
 
 /// Close the Mini-Flowchart and give the keyboard focus back to the widget that had it when Tab
 /// opened it.
-pub fn close_mini(app: &mut EffectcraftApp, ctx: &egui::Context) {
+pub fn close_mini(app: &mut EffectwaraqApp, ctx: &egui::Context) {
     let pill = mini_focus_widget(ctx);
     ctx.data_mut(|d| d.remove::<egui::Id>(mini_focus_slot()));
     if let Some(id) = app.ui.mini_flow.restore.take() {
@@ -548,7 +548,7 @@ pub fn mini_focus_widget(ctx: &egui::Context) -> Option<egui::Id> {
 }
 
 /// The open Mini-Flowchart's comp; closes it when no comp is active.
-fn mini_comp(app: &mut EffectcraftApp, ctx: &egui::Context) -> Option<ItemId> {
+fn mini_comp(app: &mut EffectwaraqApp, ctx: &egui::Context) -> Option<ItemId> {
     app.ui.mini_flowchart?;
     let Some(cid) = app.session.active_comp_id() else {
         close_mini(app, ctx);
@@ -591,14 +591,14 @@ pub fn mini_expand_ring(state: &mut MiniFlowState, project: &Project, cid: ItemI
 /// Whether a modal dialog has the keyboard: an app dialog, a modal framework dialog (on
 /// `app.framework_dialogs`), or a modal ScriptUI window (which lives in `session.script_ui.windows`,
 /// not `app.dialog`). The Mini-Flowchart then takes no keys and requests no focus.
-pub fn modal_open(app: &EffectcraftApp) -> bool {
+pub fn modal_open(app: &EffectwaraqApp) -> bool {
     app.dialog.is_some() || app.framework_dialogs.shows_modal() || crate::panels::scriptui_view::modal_window_open(app)
 }
 
 /// The open Mini-Flowchart's keys, before the panels and the shortcuts see them: the arrows move
 /// the focus, Space shows one more level, Enter opens the focused comp, Escape or Tab closes it.
 /// Only unmodified presses are the popup's.
-pub fn mini_flowchart_keys(app: &mut EffectcraftApp, ctx: &egui::Context) {
+pub fn mini_flowchart_keys(app: &mut EffectwaraqApp, ctx: &egui::Context) {
     use egui::Key::{ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Enter, Escape, Space, Tab};
     let Some(cid) = mini_comp(app, ctx) else { return };
     if modal_open(app) {
@@ -762,7 +762,7 @@ fn mini_pill(ui: &mut egui::Ui, t: &Tokens, r: Rect, label: &str, focus: bool, a
 /// The comp a link from the focus is drawn in the accent for: the one the arrows came from, else
 /// (at first) the comp the Composition Navigator shows before the open one. The flag is the side
 /// it is on (`true`: the comps that nest the focus).
-fn mini_came_from(app: &EffectcraftApp, proj: &Project, cid: ItemId, focus: ItemId) -> Option<(u64, bool)> {
+fn mini_came_from(app: &EffectwaraqApp, proj: &Project, cid: ItemId, focus: ItemId) -> Option<(u64, bool)> {
     match app.ui.mini_flow.from {
         Some((prev, up)) => Some((prev, !up)),
         None if focus == cid => chain(proj, cid, &app.session.state.open_comps).iter().rev().nth(1).map(|p| (p.0, true)),
@@ -800,7 +800,7 @@ fn mini_place(l: &MiniLayout, rect: Rect) -> Vec<Placed> {
 
 /// Draw the links under the comps: every comp to the comp one level in, and the link back the way
 /// the focus came in the accent.
-fn mini_links(app: &EffectcraftApp, p: &egui::Painter, placed: &[Placed], came: Option<(u64, bool)>) {
+fn mini_links(app: &EffectwaraqApp, p: &egui::Painter, placed: &[Placed], came: Option<(u64, bool)>) {
     let t = &app.tokens;
     let mid = placed[0].rect;
     for e in placed.iter().filter(|e| e.role == 2) {
@@ -833,7 +833,7 @@ struct MiniClick {
 /// Draw the comps and their stubs; returns the click and the automation entries.
 fn mini_nodes(
     ui: &mut egui::Ui,
-    app: &EffectcraftApp,
+    app: &EffectwaraqApp,
     proj: &Project,
     cid: ItemId,
     l: &MiniLayout,
@@ -901,7 +901,7 @@ fn mini_nodes(
 /// comps that use it on the left and the comps it uses on the right, each expandable one more
 /// level from the stub at its outer side; the arrows move the focus (the camera stays on it), a
 /// click opens a comp.
-pub fn mini_flowchart(app: &mut EffectcraftApp, ctx: &egui::Context) {
+pub fn mini_flowchart(app: &mut EffectwaraqApp, ctx: &egui::Context) {
     let Some(at) = app.ui.mini_flowchart else { return };
     let Some(cid) = mini_comp(app, ctx) else { return };
     let t = app.tokens;
@@ -980,7 +980,7 @@ pub fn mini_flowchart(app: &mut EffectcraftApp, ctx: &egui::Context) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use effectcraft_engine::Session;
+    use effectwaraq_engine::Session;
 
     #[test]
     fn flow_chain_and_precompose_dialog_params() {
@@ -998,7 +998,7 @@ mod tests {
         assert_eq!(chain(&s.project, inner, &s.state.open_comps), vec![main, mid, inner]);
         assert_eq!(chain(&s.project, main, &[]), vec![main]);
 
-        let mut app = EffectcraftApp::new(s);
+        let mut app = EffectwaraqApp::new(s);
         app.session.open_comp(main);
         let top = app.session.active_comp().unwrap().layers[0].id.0;
         app.session.execute("layer.select", json!({"layers": [top]})).unwrap();

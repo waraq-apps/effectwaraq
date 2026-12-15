@@ -13,10 +13,10 @@
 
 use std::f64::consts::{FRAC_PI_2, PI};
 
-use effectcraft_color::{BlendMode, blend_pixel};
-use effectcraft_keyframe::Value;
-use effectcraft_project::ParamUi;
-use effectcraft_raster::{Image, Px};
+use effectwaraq_color::{BlendMode, blend_pixel};
+use effectwaraq_keyframe::Value;
+use effectwaraq_project::ParamUi;
+use effectwaraq_raster::{Image, Px};
 use rayon::prelude::*;
 
 use crate::distort::spec;

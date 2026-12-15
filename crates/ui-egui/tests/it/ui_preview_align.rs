@@ -2,34 +2,34 @@
 //! play from, resolution, overlays, full screen, move time), the preview shortcuts pick their
 //! options, and the Align panel runs `layer.align` / `layer.distribute`.
 
-use effectcraft_engine::Session;
-use effectcraft_engine::preview::PreviewShortcut;
-use effectcraft_engine::time::Tick;
-use effectcraft_ui_egui::EffectcraftApp;
-use effectcraft_ui_egui::dock::PanelKind;
+use effectwaraq_engine::Session;
+use effectwaraq_engine::preview::PreviewShortcut;
+use effectwaraq_engine::time::Tick;
+use effectwaraq_ui_egui::EffectwaraqApp;
+use effectwaraq_ui_egui::dock::PanelKind;
 use egui::{Event, Pos2, pos2};
 use egui_kittest::Harness;
 use serde_json::json;
 
-fn harness() -> Harness<'static, EffectcraftApp> {
+fn harness() -> Harness<'static, EffectwaraqApp> {
     let mut s = Session::default();
     s.execute("comp.new", json!({"name": "Preview", "width": 320, "height": 180, "frameRate": 24, "duration": 10})).unwrap();
     s.execute("layer.newSolid", json!({"name": "A", "color": "#406080", "width": 40, "height": 30})).unwrap();
     s.execute("layer.newSolid", json!({"name": "B", "color": "#806040", "width": 60, "height": 20})).unwrap();
     let mut h = Harness::builder()
         .with_size(egui::vec2(1600.0, 1000.0))
-        .with_context_setup(effectcraft_ui_egui::framework::install_headless)
-        .build_eframe(|_| EffectcraftApp::new(s));
+        .with_context_setup(effectwaraq_ui_egui::framework::install_headless)
+        .build_eframe(|_| EffectwaraqApp::new(s));
     h.run_steps(3);
     h
 }
 
-fn invoke(h: &mut Harness<'_, EffectcraftApp>, id: &str, p: serde_json::Value) -> serde_json::Value {
+fn invoke(h: &mut Harness<'_, EffectwaraqApp>, id: &str, p: serde_json::Value) -> serde_json::Value {
     let ctx = h.ctx.clone();
-    effectcraft_ui_egui::menus::invoke(h.state_mut(), &ctx, id, p).unwrap()
+    effectwaraq_ui_egui::menus::invoke(h.state_mut(), &ctx, id, p).unwrap()
 }
 
-fn click(h: &mut Harness<'_, EffectcraftApp>, id: &str) {
+fn click(h: &mut Harness<'_, EffectwaraqApp>, id: &str) {
     let e = h.state().auto.find(id).unwrap_or_else(|| panic!("no {id}")).clone();
     let p: Pos2 = pos2(e.rect[0] + e.rect[2] / 2.0, e.rect[1] + e.rect[3] / 2.0);
     h.input_mut().events.push(Event::PointerMoved(p));
@@ -39,7 +39,7 @@ fn click(h: &mut Harness<'_, EffectcraftApp>, id: &str) {
     h.run_steps(2);
 }
 
-fn set(h: &mut Harness<'_, EffectcraftApp>, p: serde_json::Value) {
+fn set(h: &mut Harness<'_, EffectwaraqApp>, p: serde_json::Value) {
     h.state_mut().session.execute("playback.settings.set", p).unwrap();
 }
 
@@ -121,7 +121,7 @@ fn align_panel_runs_align_and_distribute() {
     let ids: Vec<u64> = h.state().session.active_comp().unwrap().layers.iter().map(|l| l.id.0).collect();
     h.state_mut().session.execute("layer.select", json!({"layers": ids})).unwrap();
     h.run_steps(2);
-    let pos = |h: &Harness<'_, EffectcraftApp>| -> Vec<(f64, f64)> {
+    let pos = |h: &Harness<'_, EffectwaraqApp>| -> Vec<(f64, f64)> {
         let c = h.state().session.active_comp().unwrap();
         ["A", "B"]
             .iter()
@@ -182,14 +182,14 @@ fn auto_resolution_is_the_same_playing_and_paused() {
 
 #[test]
 fn achieved_frame_rate_and_real_time() {
-    let mut p = effectcraft_ui_egui::Playback { playing: true, fps: 24.0, ..Default::default() };
+    let mut p = effectwaraq_ui_egui::Playback { playing: true, fps: 24.0, ..Default::default() };
     assert_eq!(p.achieved_fps(), None);
     for i in 0..25 {
         p.frame_shown(i as f64 / 24.0);
     }
     assert!((p.achieved_fps().unwrap() - 24.0).abs() < 1e-9);
     assert_eq!(p.real_time(), Some(true));
-    let mut slow = effectcraft_ui_egui::Playback { playing: true, fps: 24.0, ..Default::default() };
+    let mut slow = effectwaraq_ui_egui::Playback { playing: true, fps: 24.0, ..Default::default() };
     for i in 0..13 {
         slow.frame_shown(i as f64 / 12.0);
     }
@@ -201,7 +201,7 @@ fn achieved_frame_rate_and_real_time() {
 fn cache_frames_when_idle_fills_the_work_area() {
     let mut h = harness();
     let cid = h.state().session.active_comp_id().unwrap();
-    let cached = |h: &Harness<'_, EffectcraftApp>| h.state().frames.cached_frames(&h.state().shown_series(cid)).len();
+    let cached = |h: &Harness<'_, EffectwaraqApp>| h.state().frames.cached_frames(&h.state().shown_series(cid)).len();
     // Off (it is on by default): only a few frames ahead of the current time are prefetched (the
     // work area is the whole 240 frames).
     invoke(&mut h, "playback.cacheWhenIdle", json!({"value": false}));
@@ -313,13 +313,13 @@ fn playback_that_stalls_after_keeping_up_steps_down() {
 
 #[test]
 fn playback_that_cannot_keep_up_steps_down_a_resolution() {
-    let stall = |h: &mut Harness<'_, EffectcraftApp>, secs: f64| {
+    let stall = |h: &mut Harness<'_, EffectwaraqApp>, secs: f64| {
         for _ in 0..(secs / 0.1).round() as usize {
             h.state_mut().clock_mut().advance(0.1);
             h.step();
         }
     };
-    let play = |h: &mut Harness<'_, EffectcraftApp>| {
+    let play = |h: &mut Harness<'_, EffectwaraqApp>| {
         h.state_mut().use_manual_clock();
         invoke(h, "playback.toggle", json!({}));
         h.step();
@@ -342,13 +342,13 @@ fn playback_that_cannot_keep_up_steps_down_a_resolution() {
     assert_eq!(h.state().viewer_scale(1.0, 1.0), 1.0, "stopped: the viewer's resolution again");
 
     let cid = h.state().session.active_comp_id().unwrap();
-    std::sync::Arc::make_mut(&mut h.state_mut().session.project).comp_mut(cid).unwrap().resolution = effectcraft_engine::project::Resolution::Full;
+    std::sync::Arc::make_mut(&mut h.state_mut().session.project).comp_mut(cid).unwrap().resolution = effectwaraq_engine::project::Resolution::Full;
     play(&mut h);
     stall(&mut h, 2.5);
     assert_eq!(h.state().viewer_scale(1.0, 1.0), 1.0);
     invoke(&mut h, "playback.toggle", json!({}));
 
-    std::sync::Arc::make_mut(&mut h.state_mut().session.project).comp_mut(cid).unwrap().resolution = effectcraft_engine::project::Resolution::Auto;
+    std::sync::Arc::make_mut(&mut h.state_mut().session.project).comp_mut(cid).unwrap().resolution = effectwaraq_engine::project::Resolution::Auto;
     h.state_mut().session.prefs.previews.adaptive_playback = false;
     play(&mut h);
     stall(&mut h, 2.5);
@@ -372,7 +372,7 @@ fn a_preview_that_keeps_up_plays_in_real_time_with_a_small_ram_preview() {
     invoke(&mut h, "playback.toggle", json!({}));
     let fr = h.state().session.active_comp().unwrap().frame_rate;
     // Rendering keeps up: the frames ahead are rendered before the clock moves on.
-    let settle = |h: &mut Harness<'_, EffectcraftApp>| {
+    let settle = |h: &mut Harness<'_, EffectwaraqApp>| {
         let deadline = std::time::Instant::now() + std::time::Duration::from_secs(20);
         while std::time::Instant::now() < deadline {
             h.step();

@@ -3,10 +3,10 @@
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use effectcraft_keyframe::{Keyframe, Value};
-use effectcraft_project::build::{self, Ids};
-use effectcraft_project::{Comp, Footage, FootageKind, ItemId, ItemKind, LayerSource, Project, Solid};
-use effectcraft_time::{FrameRate, Tick};
+use effectwaraq_keyframe::{Keyframe, Value};
+use effectwaraq_project::build::{self, Ids};
+use effectwaraq_project::{Comp, Footage, FootageKind, ItemId, ItemKind, LayerSource, Project, Solid};
+use effectwaraq_time::{FrameRate, Tick};
 
 use crate::audio::{MAX_READ, comp_has_audio, footage_peaks, mix_comp, peak_summary};
 use crate::{FootageSource, Image};
@@ -61,17 +61,17 @@ fn comp_with(id: Option<&str>, vals: &[(&str, Value)], solid: bool) -> (Project,
     let mut p = Project::default();
     let comp = Comp::new(64, 64, FrameRate::new(25, 1), Tick::from_seconds_f64(2.0));
     let src = if solid {
-        let sid = p.add_item("S", effectcraft_color::Label::Red, None, ItemKind::Solid(Solid { color: [1.0; 3], width: 64, height: 64, pixel_aspect: 1.0 }));
+        let sid = p.add_item("S", effectwaraq_color::Label::Red, None, ItemKind::Solid(Solid { color: [1.0; 3], width: 64, height: 64, pixel_aspect: 1.0 }));
         LayerSource::Solid { item: sid }
     } else {
-        LayerSource::Footage { item: p.add_item("x.wav", effectcraft_color::Label::SeaFoam, None, ItemKind::Footage(audio_footage())) }
+        LayerSource::Footage { item: p.add_item("x.wav", effectwaraq_color::Label::SeaFoam, None, ItemKind::Footage(audio_footage())) }
     };
     let mut l = build::layer(&mut p, &comp, "a", src, (64, 64), None);
     l.out_point = Tick::from_seconds_f64(1.0);
     if let Some(id) = id {
-        let spec = effectcraft_effects::find(id).unwrap();
+        let spec = effectwaraq_effects::find(id).unwrap();
         let mut next = p.next_id;
-        let mut g = effectcraft_effects::instantiate(spec, &mut Ids(&mut next), spec.name, [64.0, 64.0]);
+        let mut g = effectwaraq_effects::instantiate(spec, &mut Ids(&mut next), spec.name, [64.0, 64.0]);
         p.next_id = next;
         for (k, v) in vals {
             g.prop_mut(k).unwrap_or_else(|| panic!("{k}")).value = v.clone();
@@ -80,7 +80,7 @@ fn comp_with(id: Option<&str>, vals: &[(&str, Value)], solid: bool) -> (Project,
     }
     let mut comp = comp;
     comp.layers = vec![l].into();
-    let cid = p.add_item("C", effectcraft_color::Label::Sandstone, None, ItemKind::Comp(comp.into()));
+    let cid = p.add_item("C", effectwaraq_color::Label::Sandstone, None, ItemKind::Comp(comp.into()));
     (p, cid)
 }
 
@@ -288,21 +288,21 @@ fn extreme_stretches_read_bounded_source() {
     for sign in [1.0, -1.0] {
         let mut p = Project::default();
         let base = Comp::new(64, 64, FrameRate::new(25, 1), Tick::from_seconds_f64(2.0));
-        let fid = p.add_item("x.wav", effectcraft_color::Label::SeaFoam, None, ItemKind::Footage(audio_footage()));
+        let fid = p.add_item("x.wav", effectwaraq_color::Label::SeaFoam, None, ItemKind::Footage(audio_footage()));
         let mut inner_l = build::layer(&mut p, &base, "a", LayerSource::Footage { item: fid }, (64, 64), None);
         inner_l.stretch = sign;
         (inner_l.in_point, inner_l.out_point, inner_l.start_time) =
             (Tick::ZERO, Tick::from_seconds_f64(2.0), if sign < 0.0 { Tick::from_seconds_f64(2.0) } else { Tick::ZERO });
         let mut inner = base.clone();
         inner.layers = vec![inner_l].into();
-        let inner_id = p.add_item("Inner", effectcraft_color::Label::Sandstone, None, ItemKind::Comp(inner.into()));
+        let inner_id = p.add_item("Inner", effectwaraq_color::Label::Sandstone, None, ItemKind::Comp(inner.into()));
         let mut pre = build::layer(&mut p, &base, "pre", LayerSource::Comp { item: inner_id }, (64, 64), None);
         pre.stretch = sign;
         let pre_out = Tick::from_seconds_f64(0.02);
         (pre.in_point, pre.out_point, pre.start_time) = (Tick::ZERO, pre_out, if sign < 0.0 { pre_out } else { Tick::ZERO });
         let mut outer = base.clone();
         outer.layers = vec![pre].into();
-        let outer_id = p.add_item("Outer", effectcraft_color::Label::Sandstone, None, ItemKind::Comp(outer.into()));
+        let outer_id = p.add_item("Outer", effectwaraq_color::Label::Sandstone, None, ItemKind::Comp(outer.into()));
         let src = Longest(AtomicUsize::new(0));
         let m = mix(&p, &src, outer_id, 0.0, 800);
         let longest = src.0.load(Ordering::Relaxed);
@@ -434,19 +434,19 @@ fn audio_spectrum_follows_time_through_the_layer_cache() {
     }
     let mut p = Project::default();
     let comp = Comp::new(64, 64, FrameRate::new(25, 1), Tick::from_seconds_f64(2.0));
-    let audio = p.add_item("x.wav", effectcraft_color::Label::SeaFoam, None, ItemKind::Footage(audio_footage()));
+    let audio = p.add_item("x.wav", effectwaraq_color::Label::SeaFoam, None, ItemKind::Footage(audio_footage()));
     let a = build::layer(&mut p, &comp, "a", LayerSource::Footage { item: audio }, (64, 64), None);
-    let sid = p.add_item("S", effectcraft_color::Label::Red, None, ItemKind::Solid(Solid { color: [0.0; 3], width: 64, height: 64, pixel_aspect: 1.0 }));
+    let sid = p.add_item("S", effectwaraq_color::Label::Red, None, ItemKind::Solid(Solid { color: [0.0; 3], width: 64, height: 64, pixel_aspect: 1.0 }));
     let mut s = build::layer(&mut p, &comp, "s", LayerSource::Solid { item: sid }, (64, 64), None);
-    let spec = effectcraft_effects::find("ec.generate.audiospectrum").unwrap();
+    let spec = effectwaraq_effects::find("ec.generate.audiospectrum").unwrap();
     let mut next = p.next_id;
-    let mut g = effectcraft_effects::instantiate(spec, &mut Ids(&mut next), spec.name, [64.0, 64.0]);
+    let mut g = effectwaraq_effects::instantiate(spec, &mut Ids(&mut next), spec.name, [64.0, 64.0]);
     p.next_id = next;
     g.prop_mut("audioLayer").unwrap().value = Value::Layer(Some(a.id.0));
     s.props.sub_mut("effects").unwrap().children.push(g.into());
     let mut comp = comp;
     comp.layers = vec![s, a].into();
-    let cid = p.add_item("C", effectcraft_color::Label::Sandstone, None, ItemKind::Comp(comp.into()));
+    let cid = p.add_item("C", effectwaraq_color::Label::Sandstone, None, ItemKind::Comp(comp.into()));
 
     let src = Signal(late_tone);
     let render = |t: f64, cache: Option<&crate::LayerCache>| {

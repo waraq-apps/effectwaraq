@@ -2,7 +2,7 @@ use super::clipboard::copy_image;
 use super::window::fit_window;
 use super::*;
 
-impl EffectcraftApp {
+impl EffectwaraqApp {
     /// Completed, non-discarded UI passes since launch.
     pub fn ui_passes(&self) -> u64 {
         self.ui_pass_seq
@@ -20,14 +20,14 @@ impl EffectcraftApp {
     /// screenshots are answered as `{"ok": false, "error": ...}`; the receiver is kept for the next tick.
     ///
     /// A request its sender no longer waits for ([`ControlRequest::is_abandoned`]) is dropped
-    /// unrun. Once [`EffectcraftApp::control_budget`] is spent, the rest wait for the next tick
+    /// unrun. Once [`EffectwaraqApp::control_budget`] is spent, the rest wait for the next tick
     /// in their order, ahead of the retries and new requests (#3328: a backlog of slow requests
     /// kept the window from painting until all had run).
     fn drain_control(&mut self, ctx: &egui::Context, now: f64) {
         #[cfg(not(target_arch = "wasm32"))]
         let agents = match self.agents.as_mut() {
             Some(agents) => {
-                agents.sync(&craft_ui::runtime::windows::WindowHost::of(ctx));
+                agents.sync(&waraq_ui::runtime::windows::WindowHost::of(ctx));
                 true
             }
             None => false,
@@ -217,32 +217,32 @@ impl EffectcraftApp {
     pub(crate) fn handle_events(&mut self, ctx: &egui::Context) {
         for ev in self.session.drain_events() {
             match ev {
-                effectcraft_engine::Event::OpenComp(c) => {
+                effectwaraq_engine::Event::OpenComp(c) => {
                     panels::viewers::on_open_comp(self, c);
                     self.ui.timeline.pps = None;
                 }
-                effectcraft_engine::Event::Toast { message, error } => {
+                effectwaraq_engine::Event::Toast { message, error } => {
                     if error {
                         self.push_error_toast(crate::ErrorToast::new([message.as_str()], None));
                     } else {
                         self.toast = Some((message, self.now));
                     }
                 }
-                effectcraft_engine::Event::OpenUrl(url) => ctx.open_url(egui::OpenUrl::new_tab(url)),
+                effectwaraq_engine::Event::OpenUrl(url) => ctx.open_url(egui::OpenUrl::new_tab(url)),
                 // Frames are keyed by content: an edit keeps those of comps it doesn't touch.
-                effectcraft_engine::Event::ProjectChanged { .. } => {}
-                effectcraft_engine::Event::Frontend { command, params } => {
+                effectwaraq_engine::Event::ProjectChanged { .. } => {}
+                effectwaraq_engine::Event::Frontend { command, params } => {
                     if let Err(e) = crate::menus::frontend(self, ctx, &command, params) {
                         self.ui.status = e;
                     }
                 }
-                effectcraft_engine::Event::PurgeCaches => {
+                effectwaraq_engine::Event::PurgeCaches => {
                     self.frames.clear();
                     crate::panels::project::forget_thumbnails(ctx);
                     // (frames made after it get keys of their own: see `Self::purge_stamp`)
                     self.purges = self.purges.wrapping_add(1);
                 }
-                effectcraft_engine::Event::CopyImage { width, height, rgba } => {
+                effectwaraq_engine::Event::CopyImage { width, height, rgba } => {
                     if let Err(e) = copy_image(ctx, width, height, &rgba) {
                         self.ui.status = e;
                     }
@@ -754,7 +754,7 @@ impl EffectcraftApp {
     }
 }
 
-impl EffectcraftApp {
+impl EffectwaraqApp {
     /// Scripts' `app.scheduleTask` tasks that are due (repeating ones keep a ScriptUI panel
     /// fresh): errors as a toast, the last line printed in the status bar, and a repaint when
     /// the next one is due.
@@ -763,7 +763,7 @@ impl EffectcraftApp {
             return;
         }
         let previous_comp = self.session.active_comp_id();
-        let Some(r) = effectcraft_engine::scriptui::ScriptUi::run_tasks(&mut self.session) else { return };
+        let Some(r) = effectwaraq_engine::scriptui::ScriptUi::run_tasks(&mut self.session) else { return };
         if self.session.active_comp_id().is_some() && self.session.active_comp_id() != previous_comp {
             self.ui.start_screen = false;
         }
@@ -821,9 +821,9 @@ impl EffectcraftApp {
     fn tick_lut_files(&mut self, ctx: &egui::Context) {
         if self.lut_watcher.is_none() {
             let wake = ctx.clone();
-            self.lut_watcher = effectcraft_engine::lut_reload::Watcher::start(move || wake.request_repaint());
+            self.lut_watcher = effectwaraq_engine::lut_reload::Watcher::start(move || wake.request_repaint());
         }
-        let generation = effectcraft_engine::lut_reload::generation();
+        let generation = effectwaraq_engine::lut_reload::generation();
         if generation != self.lut_generation {
             self.lut_generation = generation;
             self.frames.clear();
@@ -833,7 +833,7 @@ impl EffectcraftApp {
     /// One background worker tracks source availability and optional content reloads. It wakes
     /// the UI only for changes; availability remains enabled when automatic reload is off.
     fn tick_footage_reload(&mut self, ctx: &egui::Context) {
-        use effectcraft_engine::footage_reload;
+        use effectwaraq_engine::footage_reload;
         if self.session.project.items.is_empty() && self.footage_watcher.is_none() {
             return;
         }
@@ -867,7 +867,7 @@ impl EffectcraftApp {
     /// when it is safe, so an agent's CLI/MCP edits show without a restart. The watcher only
     /// stamps the file; `file.revert` reuses the ordinary open path and `replace_project`.
     fn tick_project_reload(&mut self, ctx: &egui::Context) {
-        use effectcraft_engine::project_reload;
+        use effectwaraq_engine::project_reload;
         if self.project_watcher.is_none() {
             let wake = ctx.clone();
             self.project_watcher = project_reload::Watcher::start(self.session.services.clone(), move || wake.request_repaint());
@@ -934,8 +934,8 @@ mod tests {
 
     #[test]
     fn dismissing_a_status_acknowledges_its_queued_error_behind_another() {
-        let mut app = EffectcraftApp::new(effectcraft_engine::Session::default());
-        app.session.events.push(effectcraft_engine::Event::Toast { message: "Earlier background error".into(), error: true });
+        let mut app = EffectwaraqApp::new(effectwaraq_engine::Session::default());
+        app.session.events.push(effectwaraq_engine::Event::Toast { message: "Earlier background error".into(), error: true });
         let ctx = egui::Context::default();
         crate::framework::install_headless(&ctx);
         app.handle_events(&ctx);
@@ -964,7 +964,7 @@ mod tests {
     #[test]
     fn matching_import_summaries_only_acknowledge_the_latest_details() {
         for first in ["Shared error".to_owned(), "💥".repeat(20_000)] {
-            let mut app = EffectcraftApp::new(effectcraft_engine::Session::default());
+            let mut app = EffectwaraqApp::new(effectwaraq_engine::Session::default());
             app.report_import_errors("file.import", &json!({"errors":[first, "Earlier details"]}));
             app.report_import_errors("file.import", &json!({"errors":[first, "Later details"]}));
             let ctx = egui::Context::default();
@@ -989,8 +989,8 @@ mod tests {
 
     #[test]
     fn pending_error_notifications_are_bounded_and_report_omissions() {
-        let mut app = EffectcraftApp::new(effectcraft_engine::Session::default());
-        app.session.events.extend((0..40).map(|i| effectcraft_engine::Event::Toast { message: format!("Error {i}"), error: true }));
+        let mut app = EffectwaraqApp::new(effectwaraq_engine::Session::default());
+        app.session.events.extend((0..40).map(|i| effectwaraq_engine::Event::Toast { message: format!("Error {i}"), error: true }));
         let ctx = egui::Context::default();
         crate::framework::install_headless(&ctx);
         app.handle_events(&ctx);
@@ -1013,17 +1013,17 @@ mod tests {
     #[test]
     fn consecutive_background_errors_are_each_shown_before_expiring_or_dismissal() {
         for dismiss in [false, true] {
-            let mut app = EffectcraftApp::new(effectcraft_engine::Session::default());
+            let mut app = EffectwaraqApp::new(effectwaraq_engine::Session::default());
             app.session.events.extend([
-                effectcraft_engine::Event::Toast { message: "First.vectorcraft failed".into(), error: true },
-                effectcraft_engine::Event::Toast { message: "A routine notice".into(), error: false },
-                effectcraft_engine::Event::Toast { message: "Second.vectorcraft failed".into(), error: true },
+                effectwaraq_engine::Event::Toast { message: "First.vectorwaraq failed".into(), error: true },
+                effectwaraq_engine::Event::Toast { message: "A routine notice".into(), error: false },
+                effectwaraq_engine::Event::Toast { message: "Second.vectorwaraq failed".into(), error: true },
             ]);
             let ctx = egui::Context::default();
             crate::framework::install_headless(&ctx);
             app.handle_events(&ctx);
             ctx.run_ui(egui::RawInput::default(), |ui| app.draw_toast(ui, ui.max_rect(), 0.0)).textures_delta.clear();
-            assert!(app.auto.elements.iter().any(|e| e.id == "toast" && e.label.contains("First.vectorcraft")));
+            assert!(app.auto.elements.iter().any(|e| e.id == "toast" && e.label.contains("First.vectorwaraq")));
             if dismiss {
                 let r = app.auto.elements.iter().find(|e| e.id == "toast").unwrap().rect;
                 let pos = egui::pos2(r[0] + r[2] / 2.0, r[1] + r[3] / 2.0);
@@ -1041,8 +1041,8 @@ mod tests {
             }
             app.auto.elements.clear();
             ctx.run_ui(egui::RawInput::default(), |ui| app.draw_toast(ui, ui.max_rect(), 0.0)).textures_delta.clear();
-            assert!(app.auto.elements.iter().any(|e| e.id == "toast" && e.label.contains("Second.vectorcraft")));
-            assert!(!app.auto.elements.iter().any(|e| e.label.contains("First.vectorcraft")));
+            assert!(app.auto.elements.iter().any(|e| e.id == "toast" && e.label.contains("Second.vectorwaraq")));
+            assert!(!app.auto.elements.iter().any(|e| e.label.contains("First.vectorwaraq")));
             app.now += 4.1;
             app.auto.elements.clear();
             ctx.run_ui(egui::RawInput::default(), |ui| app.draw_toast(ui, ui.max_rect(), 0.0)).textures_delta.clear();
@@ -1052,9 +1052,9 @@ mod tests {
 
     #[test]
     fn an_unshown_error_survives_a_replacement_foreground_status() {
-        let mut app = EffectcraftApp::new(effectcraft_engine::Session::default());
+        let mut app = EffectwaraqApp::new(effectwaraq_engine::Session::default());
         app.ui.status = "First foreground status".into();
-        app.session.events.push(effectcraft_engine::Event::Toast { message: "An unseen import error".into(), error: true });
+        app.session.events.push(effectwaraq_engine::Event::Toast { message: "An unseen import error".into(), error: true });
         let ctx = egui::Context::default();
         crate::framework::install_headless(&ctx);
         app.handle_events(&ctx);
@@ -1070,14 +1070,14 @@ mod tests {
 
     #[test]
     fn dismissing_a_status_keeps_an_unshown_background_error() {
-        let mut app = EffectcraftApp::new(effectcraft_engine::Session::default());
+        let mut app = EffectwaraqApp::new(effectwaraq_engine::Session::default());
         app.ui.status = "A local drop failed".into();
-        app.session.events.push(effectcraft_engine::Event::Toast { message: "A later background import failed".into(), error: true });
+        app.session.events.push(effectwaraq_engine::Event::Toast { message: "A later background import failed".into(), error: true });
         let ctx = egui::Context::default();
         crate::framework::install_headless(&ctx);
         app.handle_events(&ctx);
         ctx.run_ui(egui::RawInput::default(), |ui| app.draw_toast(ui, ui.max_rect(), 0.0)).textures_delta.clear();
-        let click = |app: &mut EffectcraftApp| {
+        let click = |app: &mut EffectwaraqApp| {
             let r = app.auto.elements.iter().find(|e| e.id == "toast").unwrap().rect;
             let pos = egui::pos2(r[0] + r[2] / 2.0, r[1] + r[3] / 2.0);
             for pressed in [true, false] {
@@ -1106,8 +1106,8 @@ mod tests {
 
     #[test]
     fn a_later_status_does_not_extend_an_error_already_shown() {
-        let mut app = EffectcraftApp::new(effectcraft_engine::Session::default());
-        app.session.events.push(effectcraft_engine::Event::Toast { message: "An earlier error".into(), error: true });
+        let mut app = EffectwaraqApp::new(effectwaraq_engine::Session::default());
+        app.session.events.push(effectwaraq_engine::Event::Toast { message: "An earlier error".into(), error: true });
         let ctx = egui::Context::default();
         crate::framework::install_headless(&ctx);
         app.handle_events(&ctx);
@@ -1123,9 +1123,9 @@ mod tests {
 
     #[test]
     fn import_error_details_survive_a_warning_event() {
-        let mut app = EffectcraftApp::new(effectcraft_engine::Session::default());
+        let mut app = EffectwaraqApp::new(effectwaraq_engine::Session::default());
         app.report_import_errors("file.import", &json!({"errors": ["first failed file", "second failed file"]}));
-        app.session.events.push(effectcraft_engine::Event::Toast { message: "Sequence has missing frames".into(), error: false });
+        app.session.events.push(effectwaraq_engine::Event::Toast { message: "Sequence has missing frames".into(), error: false });
         let ctx = egui::Context::default();
         crate::framework::install_headless(&ctx);
         app.handle_events(&ctx);
@@ -1136,7 +1136,7 @@ mod tests {
 
     #[test]
     fn a_foreground_status_does_not_extend_a_confirmation_toast() {
-        let mut app = EffectcraftApp::new(effectcraft_engine::Session::default());
+        let mut app = EffectwaraqApp::new(effectwaraq_engine::Session::default());
         app.ui.status = "A foreground status".into();
         app.toast = Some(("Saved".into(), 0.0));
         let ctx = egui::Context::default();
@@ -1151,7 +1151,7 @@ mod tests {
 
     #[test]
     fn a_new_status_does_not_revive_an_expired_toast() {
-        let mut app = EffectcraftApp::new(effectcraft_engine::Session::default());
+        let mut app = EffectwaraqApp::new(effectwaraq_engine::Session::default());
         app.ui.status = "A new status".into();
         app.toast = Some(("An old toast".into(), 0.0));
         app.now = 8.0;
@@ -1168,9 +1168,9 @@ mod tests {
 
     #[test]
     fn a_status_message_does_not_expire_a_background_import_error() {
-        let mut app = EffectcraftApp::new(effectcraft_engine::Session::default());
+        let mut app = EffectwaraqApp::new(effectwaraq_engine::Session::default());
         app.ui.status = "A local drop failed".into();
-        app.session.events.push(effectcraft_engine::Event::Toast { message: "Imported 1 item. Failed first file\nFailed second file".into(), error: true });
+        app.session.events.push(effectwaraq_engine::Event::Toast { message: "Imported 1 item. Failed first file\nFailed second file".into(), error: true });
         let ctx = egui::Context::default();
         crate::framework::install_headless(&ctx);
         app.handle_events(&ctx);
@@ -1188,7 +1188,7 @@ mod tests {
     #[test]
     fn a_pending_change_equal_to_the_session_stamp_is_acknowledged() {
         let path = "C:/test/project.ecproj".to_string();
-        let mut app = EffectcraftApp::new(effectcraft_engine::Session::default());
+        let mut app = EffectwaraqApp::new(effectwaraq_engine::Session::default());
         app.session.path = Some(path.clone());
         app.session.project_stamp = Some((100, 1));
         // The stamp the watcher found is the one this session already holds (its own save).
@@ -1203,7 +1203,7 @@ mod tests {
     #[test]
     fn an_external_change_is_held_while_the_session_is_dirty() {
         let path = "C:/test/project.ecproj".to_string();
-        let mut app = EffectcraftApp::new(effectcraft_engine::Session::default());
+        let mut app = EffectwaraqApp::new(effectwaraq_engine::Session::default());
         app.session.path = Some(path.clone());
         app.session.project_stamp = Some((100, 1));
         app.session.execute("comp.new", json!({"name":"Gui"})).unwrap();
@@ -1217,9 +1217,9 @@ mod tests {
     }
 
     /// A clean session with a pending external change at a stamp the session does not hold.
-    fn clean_app_with_a_pending_change() -> (EffectcraftApp, u64) {
+    fn clean_app_with_a_pending_change() -> (EffectwaraqApp, u64) {
         let path = "C:/test/project.ecproj".to_string();
-        let mut app = EffectcraftApp::new(effectcraft_engine::Session::default());
+        let mut app = EffectwaraqApp::new(effectwaraq_engine::Session::default());
         app.session.path = Some(path.clone());
         app.session.project_stamp = Some((100, 1));
         app.project_reload_pending = Some((path, (120, 2), None));
@@ -1228,7 +1228,7 @@ mod tests {
         (app, revision)
     }
 
-    fn assert_change_held(app: &EffectcraftApp, revision: u64) {
+    fn assert_change_held(app: &EffectwaraqApp, revision: u64) {
         assert_eq!(app.session.revision, revision, "the project was not replaced");
         assert!(app.project_reload_pending.is_some(), "the change must be held, not discarded");
         assert!(app.ui.status.contains("Save a Copy"), "{}", app.ui.status);
@@ -1244,7 +1244,7 @@ mod tests {
 
     #[test]
     fn an_external_change_is_held_while_a_script_file_dialog_is_open() {
-        use effectcraft_engine::scriptui::{FileDialogKind, ScriptFileDialog};
+        use effectwaraq_engine::scriptui::{FileDialogKind, ScriptFileDialog};
         let (mut app, revision) = clean_app_with_a_pending_change();
         app.session.script_ui.file_dialogs.push(ScriptFileDialog {
             id: 1,
@@ -1265,7 +1265,7 @@ mod tests {
     #[test]
     fn an_external_change_is_held_while_a_render_job_is_active() {
         let (mut app, revision) = clean_app_with_a_pending_change();
-        app.session.render_job = Some(effectcraft_engine::render_queue::RenderJob::detached(std::sync::Arc::default()));
+        app.session.render_job = Some(effectwaraq_engine::render_queue::RenderJob::detached(std::sync::Arc::default()));
         app.tick_project_reload(&egui::Context::default());
         assert_change_held(&app, revision);
     }
@@ -1275,12 +1275,12 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let project = dir.path().join("Live.ecproj");
         let path = project.to_string_lossy().into_owned();
-        let mut app = EffectcraftApp::new(effectcraft_engine::Session::default());
+        let mut app = EffectwaraqApp::new(effectwaraq_engine::Session::default());
         app.session.execute("comp.new", serde_json::json!({"name": "Main"})).unwrap();
         app.session.execute("file.saveAs", serde_json::json!({"path": path})).unwrap();
 
         // Another process saves the project with its own edit.
-        let mut other = effectcraft_engine::Session::default();
+        let mut other = effectwaraq_engine::Session::default();
         other.execute("file.open", serde_json::json!({"path": path})).unwrap();
         other.execute("layer.newNull", serde_json::json!({"name": "external edit"})).unwrap();
         other.execute("file.save", serde_json::json!({})).unwrap();
@@ -1300,7 +1300,7 @@ mod tests {
 
         assert!(app.project_reload_pending.is_some(), "the external change is still held");
         assert_eq!(std::fs::read(&project).unwrap(), external, "the external project must survive untouched");
-        let recovery = dir.path().join(effectcraft_engine::autosave::AUTOSAVE_FOLDER).join("Live auto-save 1.ecproj");
+        let recovery = dir.path().join(effectwaraq_engine::autosave::AUTOSAVE_FOLDER).join("Live auto-save 1.ecproj");
         let saved = std::fs::read_to_string(&recovery).expect("the local work has a recovery copy");
         assert!(saved.contains("local edit"), "the recovery copy holds the unsaved local work");
         assert!(!saved.contains("external edit"), "the recovery copy is the local session, not the disk file");

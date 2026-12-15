@@ -7,7 +7,7 @@ use crate::counters::{self, INSIDE, SCRATCH};
 use crate::placed::{Warp, render_placed};
 use crate::write::*;
 use crate::*;
-use craft_psd::smart::square_to_quad;
+use waraq_psd::smart::square_to_quad;
 
 // ------------------------------------------------------------------ the replaced code
 
@@ -70,7 +70,7 @@ fn ref_decode_channel(p: &Psd, offset: usize, len: usize, w: usize, h: usize) ->
         }
         2 | 3 => {
             let rest = r.bytes(r.remaining())?;
-            let mut v = craft_psd::compression::zip_decompress_up_to(rest, rowb * h).map_err(|e| Error::Invalid(e.to_string()))?;
+            let mut v = waraq_psd::compression::zip_decompress_up_to(rest, rowb * h).map_err(|e| Error::Invalid(e.to_string()))?;
             v.resize(rowb * h, 0);
             if comp == 3 {
                 ref_unpredict(p.depth, &mut v, w, h);
@@ -113,7 +113,7 @@ fn ref_composite(p: &Psd) -> Result<Pixels> {
         }
         2 | 3 => {
             let rest = r.bytes(r.remaining())?;
-            let v = craft_psd::compression::zip_decompress_up_to(rest, want * rowb * h).map_err(|e| Error::Invalid(e.to_string()))?;
+            let v = waraq_psd::compression::zip_decompress_up_to(rest, want * rowb * h).map_err(|e| Error::Invalid(e.to_string()))?;
             for (c, pl) in planes.iter_mut().enumerate().take(want) {
                 let mut plane = v.get(c * rowb * h..(c + 1) * rowb * h).ok_or(Error::Truncated)?.to_vec();
                 if comp == 3 {
@@ -385,7 +385,7 @@ fn stream(planes: &[Vec<u8>], w: usize, h: usize, depth: u16, comp: u16) -> Vec<
     match comp {
         0 => planes.iter().for_each(|p| out.extend(p)),
         1 => {
-            let rows: Vec<Vec<u8>> = planes.iter().flat_map(|p| p.chunks(rowb.max(1)).map(craft_psd::compression::packbits::encode_vec)).collect();
+            let rows: Vec<Vec<u8>> = planes.iter().flat_map(|p| p.chunks(rowb.max(1)).map(waraq_psd::compression::packbits::encode_vec)).collect();
             rows.iter().for_each(|r| out.extend((r.len() as u16).to_be_bytes()));
             rows.iter().for_each(|r| out.extend(r));
         }
@@ -652,7 +652,7 @@ fn shared_unpredict_keeps_tail_bytes_and_refuses_unbudgeted_scratch() {
 
 #[test]
 fn shared_descriptor_parser_preserves_application_count_limits() {
-    use craft_psd::descriptor::{Descriptor as Shared, Value};
+    use waraq_psd::descriptor::{Descriptor as Shared, Value};
     let mut bytes = Shared::new("test").to_bytes();
     let end = bytes.len();
     bytes[end - 4..].copy_from_slice(&100_001u32.to_be_bytes());
@@ -667,7 +667,7 @@ fn shared_descriptor_parser_preserves_application_count_limits() {
 
 #[test]
 fn identifier_and_index_references_preserve_non_null_classes_exactly() {
-    use craft_psd::descriptor::{Class, Descriptor as Shared, Id, ReferenceItem, UnicodeString, Value};
+    use waraq_psd::descriptor::{Class, Descriptor as Shared, Id, ReferenceItem, UnicodeString, Value};
     for class in [
         Class { name: UnicodeString(vec![0xD800, 0]), class_id: Id::Code(*b"Lyr ") },
         Class { name: UnicodeString::default(), class_id: Id::Code(*b"null") },
@@ -687,7 +687,7 @@ fn identifier_and_index_references_preserve_non_null_classes_exactly() {
 }
 #[test]
 fn shared_descriptor_nesting_preserves_the_application_boundary() {
-    use craft_psd::descriptor::{Descriptor as Shared, Value};
+    use waraq_psd::descriptor::{Descriptor as Shared, Value};
     for count in [33, 64, 65] {
         let mut value = Value::Integer(1);
         for _ in 0..count {
@@ -701,7 +701,7 @@ fn shared_descriptor_nesting_preserves_the_application_boundary() {
 
 #[test]
 fn shared_placed_layer_adapter_normalizes_before_warp_classification() {
-    use craft_psd::descriptor::{Descriptor as Shared, Id, Value};
+    use waraq_psd::descriptor::{Descriptor as Shared, Id, Value};
     let warp = Shared::new("warp")
         .with("warpStyle", Value::Enumerated { type_id: Id::new("warpStyle"), value: Id::new("warpArc") })
         .with("warpValue", Value::Double(f64::NAN))

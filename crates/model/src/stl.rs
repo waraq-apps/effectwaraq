@@ -1,5 +1,5 @@
-//! STL (stereolithography) meshes, binary and ASCII, read with `craft-mesh`
-//! (`craft_mesh::stl`): every facet keeps its own three vertices and its face normal, and binary
+//! STL (stereolithography) meshes, binary and ASCII, read with `waraq-mesh`
+//! (`waraq_mesh::stl`): every facet keeps its own three vertices and its face normal, and binary
 //! colour extensions become one plain material per colour.
 //!
 //! STL files are Z-up (3D printing and CAD); they are turned to the +Y-up convention of
@@ -15,7 +15,7 @@ fn y_up(v: [f64; 3]) -> [f64; 3] {
 
 /// Parse an STL file (binary or ASCII, detected from the contents).
 pub fn parse(bytes: &[u8]) -> Result<Model> {
-    let mut scene = craft_mesh::stl::read(bytes, &limits()).map_err(error)?;
+    let mut scene = waraq_mesh::stl::read(bytes, &limits()).map_err(error)?;
     for m in &mut scene.meshes {
         m.positions.iter_mut().chain(m.normals.iter_mut()).for_each(|v| *v = y_up(*v));
     }

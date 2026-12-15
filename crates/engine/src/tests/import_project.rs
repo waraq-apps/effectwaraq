@@ -1,9 +1,9 @@
-//! File ▸ Import ▸ EffectCraft Project: another project merges into the open one with fresh ids,
+//! File ▸ Import ▸ EffectWaraq Project: another project merges into the open one with fresh ids,
 //! its references intact, in one undo step.
 
 use std::collections::HashSet;
 
-use effectcraft_project::{Footage, FootageKind, ItemId, ItemKind, LayerSource, Project};
+use effectwaraq_project::{Footage, FootageKind, ItemId, ItemKind, LayerSource, Project};
 use serde_json::json;
 
 use super::out_dir;
@@ -17,12 +17,12 @@ fn all_ids(p: &Project) -> Vec<u64> {
         if let ItemKind::Comp(c) = &it.kind {
             for l in &c.layers {
                 v.push(l.id.0);
-                fn uids(g: &effectcraft_project::PropGroup, v: &mut Vec<u64>) {
+                fn uids(g: &effectwaraq_project::PropGroup, v: &mut Vec<u64>) {
                     v.push(g.uid);
                     for c in &g.children {
                         match c {
-                            effectcraft_project::Node::Prop(p) => v.push(p.uid),
-                            effectcraft_project::Node::Group(g) => uids(g, v),
+                            effectwaraq_project::Node::Prop(p) => v.push(p.uid),
+                            effectwaraq_project::Node::Group(g) => uids(g, v),
                         }
                     }
                 }
@@ -76,12 +76,12 @@ fn import_project_discards_a_footage_matte_when_media_identity_cannot_be_verifie
 }
 
 fn check_imported_object_matte(case: &str, with_roto_brush: bool, replaced_media: bool, legacy: bool) {
-    use effectcraft_effects::{
+    use effectwaraq_effects::{
         object_matte as om,
         roto::{self, FROZEN, FrozenCache, INPUT_KEY},
     };
-    use effectcraft_keyframe::Value;
-    use effectcraft_project::LayerId;
+    use effectwaraq_keyframe::Value;
+    use effectwaraq_project::LayerId;
     use sha2::{Digest, Sha256};
 
     let dir = out_dir(&format!("import-project-frozen-object-matte-{case}"));
@@ -179,12 +179,12 @@ fn check_imported_object_matte(case: &str, with_roto_brush: bool, replaced_media
 
 #[test]
 fn import_discards_a_frozen_object_matte_if_its_nested_input_changes() {
-    use effectcraft_effects::{
+    use effectwaraq_effects::{
         object_matte as om,
         roto::{self, FROZEN, FrozenCache},
     };
-    use effectcraft_keyframe::Value;
-    use effectcraft_project::LayerId;
+    use effectwaraq_keyframe::Value;
+    use effectwaraq_project::LayerId;
 
     let (width, height) = (18, 12);
     let alpha: Vec<_> = (0..width * height).map(|i| if i % width < width / 2 { 1.0 } else { 0.0 }).collect();
@@ -235,7 +235,7 @@ fn import_discards_a_frozen_object_matte_if_its_nested_input_changes() {
                 (reader, "transform/opacity", "thisComp.layer('Solid').sampleImage([7, 6])[3] * 100")
             };
             let reads = std::sync::Arc::make_mut(&mut s.project).comp_mut(inner).unwrap().layer_mut(reads).unwrap();
-            reads.props.prop_mut(prop).unwrap().expr = Some(effectcraft_project::Expression { text: text.into(), enabled: true });
+            reads.props.prop_mut(prop).unwrap().expr = Some(effectwaraq_project::Expression { text: text.into(), enabled: true });
         }
         s.open_comp(middle);
         s.execute("layer.addItem", json!({"item": inner.0, "time": 0.0})).unwrap();

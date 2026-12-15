@@ -1,19 +1,19 @@
-//! # effectcraft-automation (L5)
+//! # effectwaraq-automation (L5)
 //!
-//! Makes EffectCraft drivable by AI agents. See `docs/agents.md`.
+//! Makes EffectWaraq drivable by AI agents. See `docs/agents.md`.
 //!
 //! * [`McpServer`]: a Model Context Protocol server (JSON-RPC 2.0, newline-delimited over stdio),
 //!   hand-rolled on `serde_json`; no async runtime, starts instantly.
 //! * [`Backend`]: where tools run. **Headless** owns an in-process [`Session`] (no window);
 //!   **bridge** forwards to a running desktop app over its JSON-lines control channel
 //!   (`EffectWaraq --control 9877`, `docs/control-protocol.md`), adding screenshots and UI input;
-//!   **live** ([`agents`]) looks up the open window before every call, through the ArtCraft
+//!   **live** ([`agents`]) looks up the open window before every call, through the Waraq
 //!   Launcher's switch, and runs headless without one.
 //! * [`tools`]: the tool catalogue (names, descriptions, JSON schemas) and their implementations,
 //!   shared by the MCP server and `effectwaraq-cli`'s one-shot subcommands.
 //!
-//! Layering: depends on `effectcraft-engine` only (never egui); the CLI injects a fully wired
-//! session (`effectcraft_host::session()`).
+//! Layering: depends on `effectwaraq-engine` only (never egui); the CLI injects a fully wired
+//! session (`effectwaraq_host::session()`).
 
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 
@@ -32,7 +32,7 @@ pub mod tools;
 pub use autosave::base_folder as autosave_folder;
 pub use backend::{Backend, Frame};
 pub use bridge::{BridgeClient, SignIn};
-pub use effectcraft_engine::Session;
+pub use effectwaraq_engine::Session;
 pub use server::McpServer;
 
 #[derive(Debug, thiserror::Error)]
@@ -41,7 +41,7 @@ pub enum Error {
     #[error("{0}")]
     BadArgs(String),
     #[error(transparent)]
-    Engine(#[from] effectcraft_engine::EngineError),
+    Engine(#[from] effectwaraq_engine::EngineError),
     /// Transport problem talking to the desktop app.
     #[error("bridge: {0}")]
     Bridge(String),

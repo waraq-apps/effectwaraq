@@ -14,10 +14,10 @@ without automation roots.
 
 ## Confining file access
 
-`--automation-read-root DIR` and `--automation-write-root DIR` (as in PhotoCraft; read roots are
+`--automation-read-root DIR` and `--automation-write-root DIR` (as in PhotoWaraq; read roots are
 repeatable, and several write roots need `--headless`, since plain `mcp` takes one) confine what the agent can reach: files are read only under a read or write root and
 written only under a write root; with no write root nothing is written. A session without a window
-is always confined, as in every Craft app: a direction without a root (or, on plain `mcp`, without
+is always confined, as in every Waraq app: a direction without a root (or, on plain `mcp`, without
 an agent folder) grants nothing, so `mcp --headless` without roots opens and saves no file. Every engine command
 (`execute_command`, `command_run`, each `batch` step) is checked before it runs: its file
 parameters must be absolute paths inside the roots (symbolic links resolved, no `..`), and so must
@@ -32,7 +32,7 @@ in a batch, and the bridge's UI-driving tools (`ui_click`, `ui_key`, `ui_type`, 
 `ui_set`, `script_ui`, `control`) are refused while confined. Only the deprecated `--bridge`
 without roots leaves file access to the app it drives.
 
-The server provides the same core conventions as FilmCraft #28:
+The server provides the same core conventions as FilmWaraq #28:
 
 | Tool | Arguments | Result |
 | --- | --- | --- |
@@ -58,13 +58,13 @@ read `results` / `items` for the details. Malformed JSON
 returns `-32700` with a null id and the session keeps serving. The MCP backend owns its session
 without a mutex; the engine's render-job mutexes already recover poisoned locks.
 
-Resources `effectcraft://document` and `effectcraft://commands` return JSON matching
+Resources `effectwaraq://document` and `effectwaraq://commands` return JSON matching
 `doc_inspect` and `command_list`. Clients declaring MCP 2026-07-28 in per-request `_meta`
 receive `resultType: complete` and list/read cache hints; document reads are never cached.
 
 ```json
 {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"command_run","arguments":{"id":"comp.new","params":{"width":640,"height":360}}}}
-{"jsonrpc":"2.0","id":2,"method":"resources/read","params":{"uri":"effectcraft://document"}}
+{"jsonrpc":"2.0","id":2,"method":"resources/read","params":{"uri":"effectwaraq://document"}}
 ```
 
 ## Two outputs on one file

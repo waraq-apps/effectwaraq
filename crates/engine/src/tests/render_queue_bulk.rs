@@ -1,7 +1,7 @@
 //! #3726: several compositions go into the Render Queue at once, and one change reaches every
 //! selected item (`items`) as one undo step, keeping each item's output name.
 
-use effectcraft_project::render_queue::{OutputFormat, RenderLog, RenderQuality, RenderStatus};
+use effectwaraq_project::render_queue::{OutputFormat, RenderLog, RenderQuality, RenderStatus};
 use serde_json::{Value, json};
 
 use crate::Session;

@@ -262,7 +262,7 @@ fn add_effect(b: &mut Backend, a: &Value) -> Result<Reply> {
         }
     }
     // The undo step is named like effect.apply's own ("Apply Gaussian Blur").
-    let name = effect.as_str().map(|e| effectcraft_engine::effects::lookup(e).map_or(e, |s| s.name));
+    let name = effect.as_str().map(|e| effectwaraq_engine::effects::lookup(e).map_or(e, |s| s.name));
     let label = name.map(|n| json!(format!("Apply {n}")));
     b.exec("engine.batch", obj(&[("steps", Some(&json!(steps))), ("label", label.as_ref())]))?;
     let tree = b.exec("layer.tree", obj(&[("layer", Some(layer)), ("comp", comp)]))?;
@@ -1114,7 +1114,7 @@ static TOOLS: &[ToolDef] = &[
         run: doc_inspect,
     },
     ToolDef {
-        name: craft_control::agents::FOLDERS_TOOL,
+        name: waraq_control::agents::FOLDERS_TOOL,
         description: "Where this app opens and saves files for agents. Put files the app should open in read_folder (or a folder below it) and find what it saves in write_folder. Both are usually Documents/Waraq/Agents/EffectWaraq; the person may have set others. null means the app has no such folder now.",
         bridge_only: false,
         schema: || schema(json!({}), &[]),

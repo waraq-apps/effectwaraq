@@ -3,9 +3,9 @@
 //! the field and leave the project alone, and the items stay enabled. The keys a floating panel's
 //! window hands to the main window.
 
-use effectcraft_engine::Session;
-use effectcraft_ui_egui::EffectcraftApp;
-use effectcraft_ui_egui::{menus, native_menu};
+use effectwaraq_engine::Session;
+use effectwaraq_ui_egui::EffectwaraqApp;
+use effectwaraq_ui_egui::{menus, native_menu};
 use egui::{Event, Modifiers, PointerButton, Pos2, ViewportCommand, ViewportId, ViewportInfo, pos2, vec2};
 use egui_kittest::Harness;
 use serde_json::json;
@@ -13,25 +13,25 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
 
-fn app() -> EffectcraftApp {
+fn app() -> EffectwaraqApp {
     let mut s = Session::default();
     s.execute("comp.new", json!({"name": "Main", "width": 320, "height": 180, "duration": 4})).unwrap();
     s.execute("layer.newSolid", json!({"name": "Solid", "color": "#406080"})).unwrap();
-    let mut app = EffectcraftApp::new(s);
+    let mut app = EffectwaraqApp::new(s);
     app.ui.start_screen = false;
     app.hooks.clipboard_text = Some(Box::new(|| Some("pasted".into())));
     app
 }
 
 /// What the Edit commands would change in the project.
-fn project(app: &EffectcraftApp) -> (u64, usize, usize, usize) {
+fn project(app: &EffectwaraqApp) -> (u64, usize, usize, usize) {
     let s = &app.session;
     (s.revision, s.state.clipboard.len(), s.history.undo.len(), s.history.redo.len())
 }
 
 /// Choose the native menu item that runs `command`, then deliver what it queued for the main
 /// window (kittest does not call `raw_input_hook`).
-fn menu(h: &mut Harness<'_, EffectcraftApp>, command: &str) {
+fn menu(h: &mut Harness<'_, EffectwaraqApp>, command: &str) {
     let spec = native_menu::build(h.state());
     let id = spec.items().into_iter().find(|i| i.command == command).unwrap().id.clone();
     let ctx = h.ctx.clone();
@@ -47,18 +47,18 @@ fn menu(h: &mut Harness<'_, EffectcraftApp>, command: &str) {
 }
 
 /// Whether the menu bar shows `command`'s item enabled now, and whether the project alone would.
-fn enabled(h: &Harness<'_, EffectcraftApp>, command: &str) -> (bool, bool) {
+fn enabled(h: &Harness<'_, EffectwaraqApp>, command: &str) -> (bool, bool) {
     let find = |menu: native_menu::NativeMenu| menu.items().into_iter().find(|i| i.command == command).unwrap().enabled;
     (find(native_menu::build_now(h.state(), &h.ctx)), find(native_menu::build(h.state())))
 }
 
-fn center(h: &Harness<'_, EffectcraftApp>, id: &str) -> Pos2 {
+fn center(h: &Harness<'_, EffectwaraqApp>, id: &str) -> Pos2 {
     let e = h.state().auto.find(id).unwrap_or_else(|| panic!("no {id}")).clone();
     pos2(e.rect[0] + e.rect[2] / 2.0, e.rect[1] + e.rect[3] / 2.0)
 }
 
-fn click(h: &mut Harness<'_, EffectcraftApp>, at: Pos2, window: Option<&Host>) {
-    let send = |h: &mut Harness<'_, EffectcraftApp>, event: Event| match window {
+fn click(h: &mut Harness<'_, EffectwaraqApp>, at: Pos2, window: Option<&Host>) {
+    let send = |h: &mut Harness<'_, EffectwaraqApp>, event: Event| match window {
         Some(host) => to_window(host, event),
         None => h.input_mut().events.push(event),
     };
@@ -86,7 +86,7 @@ fn to_window(host: &Host, event: Event) {
     host.events.entry(window).or_default().push(event);
 }
 
-fn native_windows(h: &mut Harness<'_, EffectcraftApp>) -> Host {
+fn native_windows(h: &mut Harness<'_, EffectwaraqApp>) -> Host {
     let host = Host::default();
     let shared = host.clone();
     egui::Context::set_immediate_viewport_renderer(move |ctx, mut viewport| {
@@ -137,7 +137,7 @@ fn native_windows(h: &mut Harness<'_, EffectcraftApp>) -> Host {
 fn edit_menu_keys_edit_a_text_field_in_a_panel_window() {
     let mut app = app();
     menus::invoke(&mut app, &egui::Context::default(), "window.panelWindow", json!({"panel": "Project", "window": true})).unwrap();
-    let mut h = Harness::builder().with_size(vec2(1600.0, 1000.0)).with_context_setup(effectcraft_ui_egui::framework::install_headless).build_eframe(|_| app);
+    let mut h = Harness::builder().with_size(vec2(1600.0, 1000.0)).with_context_setup(effectwaraq_ui_egui::framework::install_headless).build_eframe(|_| app);
     h.ctx.set_os(egui::os::OperatingSystem::Mac);
     let host = native_windows(&mut h);
     let at = center(&h, "project.search");
@@ -164,7 +164,7 @@ fn edit_menu_keys_edit_a_text_field_in_a_panel_window() {
 
 #[test]
 fn edit_menu_keys_edit_a_docked_text_field() {
-    let mut h = Harness::builder().with_size(vec2(1600.0, 1000.0)).with_context_setup(effectcraft_ui_egui::framework::install_headless).build_eframe(|_| app());
+    let mut h = Harness::builder().with_size(vec2(1600.0, 1000.0)).with_context_setup(effectwaraq_ui_egui::framework::install_headless).build_eframe(|_| app());
     h.ctx.set_os(egui::os::OperatingSystem::Mac);
     h.run_steps(3);
     let at = center(&h, "project.search");
@@ -198,10 +198,10 @@ fn a_panel_window_hands_over_only_the_keys_no_widget_has() {
     use egui::Key;
     let mut app = app();
     menus::invoke(&mut app, &egui::Context::default(), "window.panelWindow", json!({"panel": "Project", "window": true})).unwrap();
-    let mut h = Harness::builder().with_size(vec2(1600.0, 1000.0)).with_context_setup(effectcraft_ui_egui::framework::install_headless).build_eframe(|_| app);
+    let mut h = Harness::builder().with_size(vec2(1600.0, 1000.0)).with_context_setup(effectwaraq_ui_egui::framework::install_headless).build_eframe(|_| app);
     let host = native_windows(&mut h);
-    let handed = |h: &mut Harness<'_, EffectcraftApp>, events: &[Event]| {
-        let hook = |h: &mut Harness<'_, EffectcraftApp>| {
+    let handed = |h: &mut Harness<'_, EffectwaraqApp>, events: &[Event]| {
+        let hook = |h: &mut Harness<'_, EffectwaraqApp>| {
             let ctx = h.ctx.clone();
             let mut raw = egui::RawInput::default();
             eframe::App::raw_input_hook(h.state_mut(), &ctx, &mut raw);

@@ -1,6 +1,6 @@
 //! Auto-save and crash recovery (PRJ-7).
 //!
-//! - **Auto-save**: every *n* minutes a dirty project is written to an "EffectCraft Auto-Save"
+//! - **Auto-save**: every *n* minutes a dirty project is written to an "EffectWaraq Auto-Save"
 //!   folder next to it (or a custom folder) as `<name> auto-save N.ecproj`, the After Effects
 //!   naming. Slots rotate through 1…max versions, overwriting the oldest. Writes are atomic
 //!   (temporary file + rename), so a crash mid-write never damages the previous auto-save.

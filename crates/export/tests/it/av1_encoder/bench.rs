@@ -1,5 +1,5 @@
 //! Speed / efficiency measurements on ffmpeg-generated test sources (ignored by default):
-//! `cargo test -p effectcraft-export --test it av1_encoder::bench:: -- --ignored --nocapture`.
+//! `cargo test -p effectwaraq-export --test it av1_encoder::bench:: -- --ignored --nocapture`.
 
 use super::common;
 
@@ -7,11 +7,11 @@ use std::process::Command;
 use std::time::Instant;
 
 use common::*;
-use craft_video::av1::{Encoder, EncoderConfig, RateControl};
+use waraq_video::av1::{Encoder, EncoderConfig, RateControl};
 
 /// Raw 8-bit 4:2:0 frames of an ffmpeg lavfi source, or None without ffmpeg.
 fn lavfi(src: &str, w: usize, h: usize, frames: usize) -> Option<Vec<Pic>> {
-    let out = std::env::temp_dir().join(format!("effectcraft-av1enc-bench-{}-{src}-{w}x{h}.yuv", std::process::id()));
+    let out = std::env::temp_dir().join(format!("effectwaraq-av1enc-bench-{}-{src}-{w}x{h}.yuv", std::process::id()));
     let st = Command::new("ffmpeg")
         .args(["-v", "error", "-y", "-f", "lavfi", "-i"])
         .arg(format!("{src}=size={w}x{h}:rate=30"))

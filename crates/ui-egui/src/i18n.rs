@@ -3,7 +3,7 @@
 //! blend modes). Empty command keys identify submenus. Dynamic filenames, user names and effect
 //! plug-in names remain verbatim; these catalogs only translate the fixed menu tree.
 
-use crate::EffectcraftApp;
+use crate::EffectwaraqApp;
 
 /// The embedded Arabic catalog.
 pub(crate) mod arabic;
@@ -11,7 +11,7 @@ pub(crate) mod arabic;
 pub(crate) mod effects;
 /// Translations for the panels, tooltips and dialogs below the menu bar (see the module docs).
 pub(crate) mod ui;
-use effectcraft_engine::menus::{MenuEntry, MenuNode};
+use effectwaraq_engine::menus::{MenuEntry, MenuNode};
 #[cfg(not(target_arch = "wasm32"))]
 pub(crate) use ui::catalog_characters;
 pub(crate) use ui::{set_current, tr, tr_args};
@@ -44,7 +44,7 @@ const CATALOG_CODES: [&str; 14] = ["cs", "de", "es", "fr", "pl", "pt-br", "sv", 
 
 /// The active interface language: the stored preference when it names a catalog, otherwise `en`
 /// (English is the source of every label and needs no lookup).
-pub(crate) fn language(app: &EffectcraftApp) -> &'static str {
+pub(crate) fn language(app: &EffectwaraqApp) -> &'static str {
     match app.session.prefs.general.language.as_str() {
         "system" => system_language(),
         stored => code(stored),
@@ -68,57 +68,57 @@ fn code(stored: &str) -> &'static str {
 }
 
 /// The UI is in Japanese: the fast path for the menu builders.
-pub(crate) fn japanese(app: &EffectcraftApp) -> bool {
+pub(crate) fn japanese(app: &EffectwaraqApp) -> bool {
     language(app) == "ja"
 }
 
 /// The UI is in Simplified Chinese.
-pub(crate) fn simplified(app: &EffectcraftApp) -> bool {
+pub(crate) fn simplified(app: &EffectwaraqApp) -> bool {
     language(app) == "zh-hans"
 }
 
 /// The UI is in Traditional Chinese.
-pub(crate) fn traditional(app: &EffectcraftApp) -> bool {
+pub(crate) fn traditional(app: &EffectwaraqApp) -> bool {
     language(app) == "zh-hant"
 }
 
 /// The UI is in Ukrainian.
-pub(crate) fn ukrainian(app: &EffectcraftApp) -> bool {
+pub(crate) fn ukrainian(app: &EffectwaraqApp) -> bool {
     language(app) == "uk"
 }
 
 /// The UI is in Spanish.
-pub(crate) fn spanish(app: &EffectcraftApp) -> bool {
+pub(crate) fn spanish(app: &EffectwaraqApp) -> bool {
     language(app) == "es"
 }
 
 /// The UI is in Brazilian Portuguese.
-pub(crate) fn brazilian_portuguese(app: &EffectcraftApp) -> bool {
+pub(crate) fn brazilian_portuguese(app: &EffectwaraqApp) -> bool {
     language(app) == "pt-br"
 }
 
 /// The UI is in Czech.
-pub(crate) fn czech(app: &EffectcraftApp) -> bool {
+pub(crate) fn czech(app: &EffectwaraqApp) -> bool {
     language(app) == "cs"
 }
 
 /// The UI is in Polish.
-pub(crate) fn polish(app: &EffectcraftApp) -> bool {
+pub(crate) fn polish(app: &EffectwaraqApp) -> bool {
     language(app) == "pl"
 }
 
 /// The UI is in Georgian.
-pub(crate) fn georgian(app: &EffectcraftApp) -> bool {
+pub(crate) fn georgian(app: &EffectwaraqApp) -> bool {
     language(app) == "ka"
 }
 
 /// The UI is in Swedish.
-pub(crate) fn swedish(app: &EffectcraftApp) -> bool {
+pub(crate) fn swedish(app: &EffectwaraqApp) -> bool {
     language(app) == "sv"
 }
 
 /// The UI is in Arabic.
-pub(crate) fn arabic(app: &EffectcraftApp) -> bool {
+pub(crate) fn arabic(app: &EffectwaraqApp) -> bool {
     language(app) == "ar"
 }
 
@@ -237,7 +237,7 @@ const REVEAL_FINDER: &[(&str, &str, &str)] = &[
     ("ru", "Показать в Проводнике", "Показать в файловом менеджере"),
 ];
 
-pub(crate) fn label<'a>(app: &EffectcraftApp, command: &str, source: &'a str) -> &'a str {
+pub(crate) fn label<'a>(app: &EffectwaraqApp, command: &str, source: &'a str) -> &'a str {
     let language = language(app);
     // The engine names the platform's file manager before the catalog sees the label, so on
     // Windows and Linux the source is no longer "Finder" and the catalog's row misses. Every
@@ -339,7 +339,7 @@ pub(crate) fn context_item(command: &str, params: &serde_json::Value, source: &s
         .map_or_else(|| tr(source).to_string(), |(_, _, translated)| (*translated).to_string())
 }
 
-pub(crate) fn entry(app: &EffectcraftApp, e: &MenuEntry, shown: String) -> String {
+pub(crate) fn entry(app: &EffectwaraqApp, e: &MenuEntry, shown: String) -> String {
     // The generated Effect menu's entries label themselves with the effect's registry name; the
     // catalog replaces it with the interface language's (#821). The entry keeps its command and
     // its `{"effect": <id>}` params, so a script, an expression or the control channel is
@@ -429,7 +429,7 @@ fn assign_shortcut(lang: &str, source: &str, shown: &str) -> Option<String> {
     Some(template.replace("{name}", name))
 }
 
-pub(crate) fn submenu(app: &EffectcraftApp, source: &str, shown: String) -> String {
+pub(crate) fn submenu(app: &EffectwaraqApp, source: &str, shown: String) -> String {
     if let Some(label) = assign_shortcut(language(app), source, &shown) {
         return label;
     }
@@ -438,7 +438,7 @@ pub(crate) fn submenu(app: &EffectcraftApp, source: &str, shown: String) -> Stri
 
 /// Simplified Chinese (zh-hans): the same (command, English label) keys as `JAPANESE`, one
 /// entry per fixed menu row of the engine's menu tree. The wording follows Adobe's Simplified
-/// Chinese After Effects documentation and the catalogs the sibling Craft apps ship; see the
+/// Chinese After Effects documentation and the catalogs the sibling Waraq apps ship; see the
 /// pull request for the rows taken from #321.
 const SIMPLIFIED_CHINESE: &[(&str, &str, &str)] = &[
     ("", "EffectWaraq", "EffectWaraq"),
@@ -1707,7 +1707,7 @@ const SWEDISH: &[(&str, &str, &str)] = &[
 
 /// Traditional Chinese (zh-hant): the same (command, English label) keys as `JAPANESE`, one
 /// entry per fixed menu row of the engine's menu tree, mirroring `SIMPLIFIED_CHINESE` in the
-/// vocabulary the sibling Craft apps' zh-hant catalogs use.
+/// vocabulary the sibling Waraq apps' zh-hant catalogs use.
 const TRADITIONAL_CHINESE: &[(&str, &str, &str)] = &[
     ("", "EffectWaraq", "EffectWaraq"),
     ("app.about", "About EffectWaraq...", "關於 EffectWaraq..."),
@@ -8049,7 +8049,7 @@ const CZECH: &[(&str, &str, &str)] = &[
 
 /// Georgian (ka): the same (command, English label) keys as `JAPANESE`, one entry per fixed menu row.
 /// Original translations written from the meaning of the English labels, sharing the terminology of
-/// the other Craft apps' Georgian catalogs (შრე, საკვანძო კადრი, კომპოზიცია, ნიღაბი); commands are
+/// the other Waraq apps' Georgian catalogs (შრე, საკვანძო კადრი, კომპოზიცია, ნიღაბი); commands are
 /// verbal nouns (შენახვა, გახსნა) and Georgian has no capital letters.
 const GEORGIAN: &[(&str, &str, &str)] = &[
     ("", "EffectWaraq", "EffectWaraq"),
@@ -8685,7 +8685,7 @@ const GEORGIAN: &[(&str, &str, &str)] = &[
 #[cfg(test)]
 mod tests {
     use super::*;
-    use effectcraft_engine::menus::{MenuNode, TREE, parse};
+    use effectwaraq_engine::menus::{MenuNode, TREE, parse};
     use serde_json::json;
     use std::collections::BTreeSet;
 
@@ -8755,7 +8755,7 @@ mod tests {
 
     #[test]
     fn swedish_translates_menus_without_changing_bindings_or_user_names() {
-        let mut app = EffectcraftApp::new(effectcraft_engine::Session::default());
+        let mut app = EffectwaraqApp::new(effectwaraq_engine::Session::default());
         app.session.execute("prefs.set", json!({"key": "general.language", "value": "en"})).unwrap();
         app.session.prefs.push_recent("File.ecproj");
         let en = crate::native_menu::build(&app);
@@ -8887,7 +8887,7 @@ mod tests {
 
     #[test]
     fn ukrainian_reveal_labels_follow_the_platform_file_manager() {
-        let mut app = EffectcraftApp::new(effectcraft_engine::Session::default());
+        let mut app = EffectwaraqApp::new(effectwaraq_engine::Session::default());
         app.session.execute("prefs.set", json!({"key": "general.language", "value": "uk"})).unwrap();
         for command in ["file.revealInFinder", "layer.revealInFinder"] {
             for (source, translated) in [
@@ -8905,7 +8905,7 @@ mod tests {
 
     #[test]
     fn language_changes_native_labels_without_changing_commands_or_parameters() {
-        let mut app = EffectcraftApp::new(effectcraft_engine::Session::default());
+        let mut app = EffectwaraqApp::new(effectwaraq_engine::Session::default());
         app.session.execute("prefs.set", json!({"key":"general.language", "value":"en"})).unwrap();
         let state = crate::native_menu::state_key(&app);
         app.session.execute("prefs.set", json!({"key":"general.language", "value":"ja"})).unwrap();
@@ -8920,7 +8920,7 @@ mod tests {
     /// English (#1450).
     #[test]
     fn the_reveal_command_names_the_file_manager_in_every_catalog() {
-        let mut app = EffectcraftApp::new(effectcraft_engine::Session::default());
+        let mut app = EffectwaraqApp::new(effectwaraq_engine::Session::default());
         for (code, explorer, manager) in REVEAL_FINDER {
             app.session.execute("prefs.set", json!({"key":"general.language", "value": code})).unwrap();
             assert_eq!(label(&app, "file.revealInFinder", "Reveal in Explorer"), *explorer, "{code}");
@@ -8939,10 +8939,10 @@ mod tests {
             ("fr", "Annuler", "Impossible d'annuler", "Rétablir", "Impossible de rétablir"),
             ("de", "Rückgängig", "Rückgängig nicht möglich", "Wiederholen", "Wiederholen nicht möglich"),
         ] {
-            let mut app = EffectcraftApp::new(effectcraft_engine::Session::default());
+            let mut app = EffectwaraqApp::new(effectwaraq_engine::Session::default());
             app.session.execute("prefs.set", json!({"key": "general.language", "value": language})).unwrap();
-            let entry_of = |app: &EffectcraftApp, command: &str| {
-                let (_, e) = effectcraft_engine::menus::entries().into_iter().find(|(_, e)| e.command == command).unwrap();
+            let entry_of = |app: &EffectwaraqApp, command: &str| {
+                let (_, e) = effectwaraq_engine::menus::entries().into_iter().find(|(_, e)| e.command == command).unwrap();
                 entry(app, e, e.label.clone())
             };
             assert_eq!(entry_of(&app, "edit.undo"), no_undo, "{language}");
@@ -9012,7 +9012,7 @@ mod tests {
         ] {
             assert_eq!(supported(locale), language, "{locale:?}");
         }
-        let mut app = EffectcraftApp::new(effectcraft_engine::Session::default());
+        let mut app = EffectwaraqApp::new(effectwaraq_engine::Session::default());
         assert_eq!(app.session.prefs.general.language, "ar", "the default");
         assert_eq!(system_language(), "en", "test builds pin Match System to English (#3244)");
         assert_eq!(language(&app), "en");
@@ -9067,7 +9067,7 @@ mod tests {
             ("sv", SWEDISH),
         ] {
             for id in ["file.importAep", "file.exportAep"] {
-                let drawn = effectcraft_engine::menus::entries().into_iter().find(|(_, e)| e.command == id).map(|(_, e)| e.label.clone()).unwrap_or_default();
+                let drawn = effectwaraq_engine::menus::entries().into_iter().find(|(_, e)| e.command == id).map(|(_, e)| e.label.clone()).unwrap_or_default();
                 assert!(catalog.iter().any(|(command, english, _)| *command == id && *english == drawn), "{code} has no {id} row for {drawn:?}");
             }
         }
@@ -9122,7 +9122,7 @@ mod tests {
 
     #[test]
     fn every_settings_language_has_a_catalog() {
-        let codes: Vec<_> = effectcraft_engine::prefs::LANGUAGES.iter().map(|(_, code)| *code).filter(|code| !matches!(*code, "system" | "en")).collect();
+        let codes: Vec<_> = effectwaraq_engine::prefs::LANGUAGES.iter().map(|(_, code)| *code).filter(|code| !matches!(*code, "system" | "en")).collect();
         assert_eq!(codes, CATALOG_CODES);
         assert_eq!(code("unknown"), "en");
     }
@@ -9132,7 +9132,7 @@ mod tests {
     /// English (#1449).
     #[test]
     fn every_catalog_language_translates_menu_entries() {
-        let mut app = EffectcraftApp::new(effectcraft_engine::Session::default());
+        let mut app = EffectwaraqApp::new(effectwaraq_engine::Session::default());
         let menu_entry = |command: &str, label: &str| MenuEntry {
             label: label.into(),
             command: command.into(),
@@ -9161,7 +9161,7 @@ mod tests {
 
     #[test]
     fn general_settings_exposes_the_language_automation_id() {
-        let mut app = EffectcraftApp::new(effectcraft_engine::Session::default());
+        let mut app = EffectwaraqApp::new(effectwaraq_engine::Session::default());
         let ctx = egui::Context::default();
         crate::framework::install_headless(&ctx);
         let tokens = crate::theme::Tokens::for_kind(crate::theme::ThemeKind::Dark);
@@ -9178,7 +9178,7 @@ mod tests {
     #[test]
     fn web_arabic_preference_falls_back_to_english() {
         assert_eq!(resolve_language("ar", true), "en");
-        let mut app = EffectcraftApp::new(effectcraft_engine::Session::default());
+        let mut app = EffectwaraqApp::new(effectwaraq_engine::Session::default());
         app.session.execute("prefs.set", json!({"key": "general.language", "value": "ar"})).unwrap();
         // On web, stored "ar" preference must fall back to "en".
         assert_eq!(resolve_language(&app.session.prefs.general.language, true), "en");
@@ -9186,7 +9186,7 @@ mod tests {
 
     #[test]
     fn native_arabic_availability_is_gated_on_catalog_and_verifies_real_translations() {
-        let mut app = EffectcraftApp::new(effectcraft_engine::Session::default());
+        let mut app = EffectwaraqApp::new(effectwaraq_engine::Session::default());
         assert!(!arabic(&app));
         assert!(is_rtl_language("ar"));
         assert!(is_rtl_language("he"));

@@ -74,9 +74,9 @@ fn a_tiny_file_claiming_a_huge_image_is_refused_within_the_budget() {
 
 #[test]
 fn unsupported_modern_placement_does_not_fall_back_to_legacy_in_either_order() {
-    use craft_psd::descriptor::{Descriptor, Id, ObjectArray, UnicodeString, Value, VersionedDescriptor};
+    use waraq_psd::descriptor::{Descriptor, Id, ObjectArray, UnicodeString, Value, VersionedDescriptor};
     let quad = [[0.0, 0.0], [20.0, 0.0], [20.0, 10.0], [0.0, 10.0]];
-    let legacy = craft_psd::smart::SmartObject { uuid: "legacy".into(), quad, size: Some([20.0, 10.0]), warp: None }.to_placed_layer();
+    let legacy = waraq_psd::smart::SmartObject { uuid: "legacy".into(), quad, size: Some([20.0, 10.0]), warp: None }.to_placed_layer();
     let modern = |middle| {
         let floats = |values| Value::UnitFloats { unit: *b"#Pxl", values };
         let points = Descriptor::new("rationalPoint")

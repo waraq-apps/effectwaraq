@@ -1,9 +1,9 @@
-use effectcraft_color::Label;
-use effectcraft_geom::{Vec3, vec3};
-use effectcraft_keyframe::Value;
-use effectcraft_project::build;
-use effectcraft_project::{Comp, ItemId, ItemKind, Layer, LayerSource, LightKind, Project, Solid};
-use effectcraft_time::{FrameRate, Tick};
+use effectwaraq_color::Label;
+use effectwaraq_geom::{Vec3, vec3};
+use effectwaraq_keyframe::Value;
+use effectwaraq_project::build;
+use effectwaraq_project::{Comp, ItemId, ItemKind, Layer, LayerSource, LightKind, Project, Solid};
+use effectwaraq_time::{FrameRate, Tick};
 
 use super::camera::{Rig, View3D, default_view_cam, orientation_for};
 use super::*;
@@ -20,7 +20,7 @@ fn setup() -> (Project, ItemId, Comp) {
 fn setup_sized(w: u32, h: u32) -> (Project, ItemId, Comp) {
     let mut p = Project::default();
     // Exact float maths; 8/16 bpc quantisation has its own tests (tests_color).
-    p.settings.bit_depth = effectcraft_project::BitDepth::Bpc32;
+    p.settings.bit_depth = effectwaraq_project::BitDepth::Bpc32;
     let comp = Comp::new(w, h, FrameRate::FPS_30, Tick::from_seconds_f64(2.0));
     let cid = p.add_item("Comp", Label::Sandstone, None, ItemKind::Comp(comp.clone().into()));
     (p, cid, comp)
@@ -44,7 +44,7 @@ fn push(p: &mut Project, cid: ItemId, l: Layer) {
     p.comp_mut(cid).unwrap().layers.push(l);
 }
 
-fn render(p: &Project, cid: ItemId) -> effectcraft_raster::Image {
+fn render(p: &Project, cid: ItemId) -> effectwaraq_raster::Image {
     render_frame(p, cid, Tick::ZERO, 1.0)
 }
 
@@ -414,7 +414,7 @@ fn two_node_camera_looks_at_poi() {
 fn one_node_camera_uses_orientation() {
     let (mut p, cid, comp) = setup();
     let mut cam = camera(&mut p, &comp);
-    cam.auto_orient = effectcraft_project::AutoOrient::Off;
+    cam.auto_orient = effectwaraq_project::AutoOrient::Off;
     set(&mut cam, "transform/position", Value::Vec3([100.0, 50.0, 0.0]));
     // Turn to look along +x.
     set(&mut cam, "transform/orientation", Value::Vec3(orientation_for(vec3(1.0, 0.0, 0.0))));
@@ -430,7 +430,7 @@ fn one_node_camera_uses_orientation() {
 fn orientation_for_round_trips() {
     for d in [vec3(1.0, 0.0, 0.0), vec3(0.0, 0.0, 1.0), vec3(-0.3, 0.4, 0.8), vec3(0.2, -0.9, -0.1)] {
         let o = orientation_for(d);
-        let f = effectcraft_geom::Mat4::orientation(Vec3::from(o)).apply_vec(vec3(0.0, 0.0, 1.0));
+        let f = effectwaraq_geom::Mat4::orientation(Vec3::from(o)).apply_vec(vec3(0.0, 0.0, 1.0));
         assert!((f - d.normalize()).length() < 1e-9, "{d:?} → {o:?} → {f:?}");
     }
 }
@@ -502,7 +502,7 @@ fn dof_blur_radius_is_bounded_for_degenerate_inputs() {
         let (p, cid) = dof_scene(focus, (60, 60), scale);
         render(&p, cid)
     };
-    let finite = |img: &effectcraft_raster::Image| img.data.iter().all(|px| px.iter().all(|c| c.is_finite()));
+    let finite = |img: &effectwaraq_raster::Image| img.data.iter().all(|px| px.iter().all(|c| c.is_finite()));
     // A 0%-scaled layer 10 px off the focal plane: an ordinary defocus times 1/sx (sx = 1e-9).
     assert!(finite(&scene(zoom() + 10.0, 0.0)), "zero-scaled: non-finite pixels");
     // Huge but finite Focus Distances (typed in, or a large expression result): the blur is as
@@ -538,7 +538,7 @@ fn dof_radii_skip_degenerate_planes_and_respect_the_cap() {
 /// through.
 #[test]
 fn dof_radii_are_zero_where_the_radius_is_nan() {
-    let radii = |edit: &dyn Fn(&mut effectcraft_project::Layers)| {
+    let radii = |edit: &dyn Fn(&mut effectwaraq_project::Layers)| {
         let (mut p, cid) = dof_scene(zoom() + 10.0, (60, 60), 100.0);
         edit(&mut p.comp_mut(cid).unwrap().layers);
         plane_dof_radii(&p, cid, (60, 60))
@@ -556,7 +556,7 @@ fn dof_radii_are_zero_where_the_radius_is_nan() {
     }
 }
 
-/// A plane as long as a layer may be ([`effectcraft_project::limits::MAX_SIZE`]) can't be
+/// A plane as long as a layer may be ([`effectwaraq_project::limits::MAX_SIZE`]) can't be
 /// padded for its blur: the padded copy is well within the area budget, but longer on a side
 /// than a layer may be. It is drawn sharp instead, whichever side is the long one. Half as long,
 /// the same defocused plane blurs.
@@ -571,7 +571,7 @@ fn dof_blur_refuses_a_padded_buffer_longer_than_a_layer() {
         let line: Vec<(i64, i64)> = if across { (0..H as i64).map(|y| (100, y)).collect() } else { (0..W as i64).map(|x| (x, 50)).collect() };
         (soft_count(&img, line.iter().copied()), line.iter().filter(|&&(x, y)| img.get(x, y)[3] > 0.99).count())
     };
-    let max = effectcraft_project::limits::MAX_SIZE;
+    let max = effectwaraq_project::limits::MAX_SIZE;
     for across in [true, false] {
         let (soft, _) = strip(max / 2, across);
         assert!(soft > 10, "a {}-px-long plane out of focus blurs (across {across}): {soft} soft px", max / 2);
@@ -642,12 +642,12 @@ fn dof_coc_is_zero_for_non_finite_inputs() {
 }
 
 /// Pixels among `pts` whose alpha is strictly between 0.05 and 0.95.
-fn soft_count(img: &effectcraft_raster::Image, pts: impl Iterator<Item = (i64, i64)>) -> usize {
+fn soft_count(img: &effectwaraq_raster::Image, pts: impl Iterator<Item = (i64, i64)>) -> usize {
     pts.filter(|&(x, y)| (0.05..0.95).contains(&img.get(x, y)[3])).count()
 }
 
 /// Pixels in column `x` whose alpha is strictly between 0.05 and 0.95.
-fn soft_px(img: &effectcraft_raster::Image, x: i64) -> usize {
+fn soft_px(img: &effectwaraq_raster::Image, x: i64) -> usize {
     soft_count(img, (0..img.height as i64).map(|y| (x, y)))
 }
 
@@ -697,7 +697,7 @@ fn fast_rectangle_bokeh_is_a_square_box_and_highlight_gain_brightens_it() {
     assert!(((x1 - x0 + 1) - y_extent).abs() <= 2, "square box {} vs {}", x1 - x0 + 1, y_extent);
     // Highlight Gain brightens the blurred highlight.
     let lit = spot(8, 100.0);
-    let sum = |img: &effectcraft_raster::Image| img.data.iter().map(|q| q[0]).sum::<f32>();
+    let sum = |img: &effectwaraq_raster::Image| img.data.iter().map(|q| q[0]).sum::<f32>();
     assert!(sum(&lit) > sum(&dec) * 1.5, "{} vs {}", sum(&lit), sum(&dec));
 }
 
@@ -773,7 +773,7 @@ fn custom_rig() -> Rig {
 }
 
 /// Projects the world point `p` through the rig's camera to comp pixels; panics when the point is behind the camera.
-fn screen(r: &Rig, p: Vec3) -> effectcraft_geom::Vec2 {
+fn screen(r: &Rig, p: Vec3) -> effectwaraq_geom::Vec2 {
     r.state().project(CW, CH, p).expect("in front of the camera")
 }
 

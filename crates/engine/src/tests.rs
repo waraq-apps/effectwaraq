@@ -1,5 +1,5 @@
 use crate::Session;
-use effectcraft_project::{ItemId, LayerId, Project};
+use effectwaraq_project::{ItemId, LayerId, Project};
 use serde_json::json;
 
 mod add_item_options;
@@ -28,7 +28,7 @@ mod fidelity;
 mod frame_export;
 mod fuzz_open;
 mod history;
-mod import_photocraft;
+mod import_photowaraq;
 mod import_project;
 mod instance3d;
 mod key_metadata_order;

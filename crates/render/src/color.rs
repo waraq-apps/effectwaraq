@@ -19,9 +19,9 @@
 //!   and for float footage (OpenEXR, float TIFF), whose linear values are encoded once
 //!   ([`Pipe::float_curve`]).
 
-use effectcraft_color::{ColorSpace, Conversion};
-use effectcraft_project::{Footage, HdrMode, ProjectSettings};
-use effectcraft_raster::{Image, quantize_px};
+use effectwaraq_color::{ColorSpace, Conversion};
+use effectwaraq_project::{Footage, HdrMode, ProjectSettings};
+use effectwaraq_raster::{Image, quantize_px};
 use rayon::prelude::*;
 
 /// The colour pipeline of a project (see the module docs).
@@ -308,7 +308,7 @@ pub fn compand(v: f32) -> f32 {
 /// Extended Reinhard tone mapping of luminance with white at `W` (linear light).
 pub fn tone_map(c: [f32; 3]) -> [f32; 3] {
     const W: f32 = 4.0;
-    let l = effectcraft_color::luminance(c[0], c[1], c[2]);
+    let l = effectwaraq_color::luminance(c[0], c[1], c[2]);
     if l <= 0.0 {
         return c;
     }
@@ -387,7 +387,7 @@ mod tests {
                 _ => [i as f32 / 90.0, 0.5, 0.25, 1.0],
             };
         }
-        for depth in [effectcraft_project::BitDepth::Bpc8, effectcraft_project::BitDepth::Bpc16, effectcraft_project::BitDepth::Bpc32] {
+        for depth in [effectwaraq_project::BitDepth::Bpc8, effectwaraq_project::BitDepth::Bpc16, effectwaraq_project::BitDepth::Bpc32] {
             let pipe = Pipe::of(&ProjectSettings { bit_depth: depth, ..Default::default() });
             for c in [None, Some(Conversion::linearize(ColorSpace::Srgb))] {
                 let mut want = img.clone();

@@ -18,21 +18,21 @@ pub enum FileXform {
 /// Parse a Sony Imageworks `.spimtx` matrix: three rows of four numbers, three matrix columns
 /// and an offset in 16-bit code values (÷ 65535).
 pub fn parse_spimtx(text: &str) -> Option<FileXform> {
-    let value = craft_cms::sony_lut::parse_spimtx(text)?;
+    let value = waraq_cms::sony_lut::parse_spimtx(text)?;
     Some(FileXform::Matrix { m: value.matrix, offset: value.offset })
 }
 
 /// Parse a Sony Imageworks `.spi1d` 1D LUT: `From <min> <max>`, `Length <n>`, `Components
 /// <1 | 3>`, then `{` the values `}`.
 pub fn parse_spi1d(text: &str) -> Option<Lut> {
-    let table = craft_cms::spi1d::parse(text)?;
+    let table = waraq_cms::spi1d::parse(text)?;
     Some(Lut { n1: table.values.len(), d1: table.values, n3: 0, d3: vec![], dmin: [table.domain[0]; 3], dmax: [table.domain[1]; 3] })
 }
 
 /// Parse a Sony Imageworks `.spi3d` lattice: `SPILUT 1.0`, `3 3`, the sizes, then one
 /// `r g b  R G B` line per lattice point (indices, then the colour).
 pub fn parse_spi3d(text: &str) -> Option<Lut> {
-    let value = craft_cms::sony_lut::parse_spi3d(text)?;
+    let value = waraq_cms::sony_lut::parse_spi3d(text)?;
     Some(Lut { n1: 0, d1: vec![], n3: value.size, d3: value.values, dmin: [0.0; 3], dmax: [1.0; 3] })
 }
 

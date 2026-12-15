@@ -1,7 +1,7 @@
 //! File menu.
 
-use effectcraft_color::Label;
-use effectcraft_project::{FootageKind, ItemId, ItemKind, LayerSource, Project};
+use effectwaraq_color::Label;
+use effectwaraq_project::{FootageKind, ItemId, ItemKind, LayerSource, Project};
 use serde_json::{Value, json};
 
 use super::{CommandSpec, always, b_p, bad, str_p};
@@ -35,7 +35,7 @@ fn demo(s: &mut Session, _: &Value) -> Result<Value> {
     s.replace_project(p, None);
     if let Some(id) = s.project.items.values().find(|i| i.name == crate::demo::MAIN_COMP).map(|i| i.id) {
         s.open_comp(id);
-        s.set_time(effectcraft_time::Tick::from_seconds_f64(2.5));
+        s.set_time(effectwaraq_time::Tick::from_seconds_f64(2.5));
     }
     Ok(json!({"comp": s.state.active_comp.map(|c| c.0)}))
 }
@@ -73,7 +73,7 @@ pub(crate) fn open(s: &mut Session, p: &Value) -> Result<Value> {
     // The stamp belongs to the bytes just read, not to whatever the file holds now.
     s.project_stamp = stamp;
     s.stored_paths.add(&s.project, Some(path));
-    s.restore_view(&effectcraft_project::saved_view(&text));
+    s.restore_view(&effectwaraq_project::saved_view(&text));
     s.note_project_path(path);
     // Values past the limits (a corrupt or hostile file) were brought within them (#788).
     if !repaired.is_empty() {
@@ -86,12 +86,12 @@ pub(crate) fn open(s: &mut Session, p: &Value) -> Result<Value> {
         let n = refused.len();
         s.toast(format!("{n} footage item{} marked missing: {}.", if n == 1 { "" } else { "s" }, crate::doc_path::refusal(first, *why)));
     }
-    // Written by a newer EffectCraft: what this version doesn't know would be lost on saving.
-    let saved_by = effectcraft_project::saved_by(&text);
-    if let Some(v) = saved_by.as_deref().filter(|v| effectcraft_project::is_newer_version(v, effectcraft_project::APP_VERSION)) {
+    // Written by a newer EffectWaraq: what this version doesn't know would be lost on saving.
+    let saved_by = effectwaraq_project::saved_by(&text);
+    if let Some(v) = saved_by.as_deref().filter(|v| effectwaraq_project::is_newer_version(v, effectwaraq_project::APP_VERSION)) {
         s.toast(format!(
             "This project was saved by EffectWaraq {v}, newer than this version ({}). Settings this version doesn't know are lost if you save it.",
-            effectcraft_project::APP_VERSION
+            effectwaraq_project::APP_VERSION
         ));
     }
     // Lazy open: footage is checked in the background (Progress panel), not before the
@@ -334,9 +334,9 @@ struct PendingImport {
     comps: Vec<u64>,
     items: Vec<u64>,
     errors: Vec<String>,
-    /// Notes about compositions that imported, such as what a PhotoCraft composition leaves out.
+    /// Notes about compositions that imported, such as what a PhotoWaraq composition leaves out.
     warnings: Vec<String>,
-    /// EffectCraft projects merged in (`file.importProject` results); never added to a comp.
+    /// EffectWaraq projects merged in (`file.importProject` results); never added to a comp.
     projects: Vec<Value>,
 }
 
@@ -347,11 +347,11 @@ struct Prober {
     /// Settings ▸ Import ▸ Report Missing Frames.
     report_missing_frames: bool,
     /// Settings ▸ Import ▸ Interpret Unlabeled Alpha As, for stills and for movies.
-    still_alpha: Option<effectcraft_project::AlphaMode>,
-    movie_alpha: Option<effectcraft_project::AlphaMode>,
+    still_alpha: Option<effectwaraq_project::AlphaMode>,
+    movie_alpha: Option<effectwaraq_project::AlphaMode>,
     /// Image sequences' frames per second: the import's `frameRate`, or Settings ▸ Import ▸
     /// Sequence Footage.
-    sequence_rate: effectcraft_time::FrameRate,
+    sequence_rate: effectwaraq_time::FrameRate,
     /// PDF / Illustrator page (0-based).
     page: u32,
     /// Choose Layer: one layer of a Photoshop document.
@@ -362,7 +362,7 @@ struct Prober {
 struct Probed {
     /// The Project panel name.
     name: String,
-    footage: effectcraft_project::Footage,
+    footage: effectwaraq_project::Footage,
     /// Its alpha is unlabeled and Settings say Ask User: open Interpret Footage.
     ask_alpha: bool,
     warning: Option<String>,
@@ -389,8 +389,8 @@ impl Prober {
         // The composite has already probed successfully. Optional canvas metadata must
         // not prevent Footage import when its read or outline exceeds another limit.
         if f.codec == "PhotoWaraq"
-            && let Ok(bytes) = self.services.read_pcraft(path)
-            && let Ok(outline) = craft_doc::outline(&bytes, &craft_doc::Limits::default())
+            && let Ok(bytes) = self.services.read_pwaraq(path)
+            && let Ok(outline) = waraq_doc::outline(&bytes, &waraq_doc::Limits::default())
             && let Some(canvas) = outline.canvas
             && (canvas.width, canvas.height) != (f.width, f.height)
         {
@@ -410,7 +410,7 @@ impl Prober {
         // own alpha, and audio and data have none).
         let mut ask_alpha = false;
         if matches!(f.kind, FootageKind::Still | FootageKind::Sequence | FootageKind::Video)
-            && f.alpha != effectcraft_project::AlphaMode::Ignore
+            && f.alpha != effectwaraq_project::AlphaMode::Ignore
             && !alpha_is_labeled(path, &f.codec)
         {
             let setting = if f.kind == FootageKind::Video { self.movie_alpha } else { self.still_alpha };
@@ -419,14 +419,14 @@ impl Prober {
                 None => ask_alpha = true,
             }
         }
-        // Page: another page of a PDF / Illustrator file, or another artboard of a VectorCraft
+        // Page: another page of a PDF / Illustrator file, or another artboard of a VectorWaraq
         // document's PDF.
         if self.page > 0 && matches!(f.codec.as_str(), "PDF" | "AI" | "Vector") {
             let doc = self
                 .services
                 .read_file(path)
                 .map_err(|e| e.to_string())
-                .and_then(|b| effectcraft_pdf::parse_page(&b, self.page as usize).map_err(|e| e.to_string()))
+                .and_then(|b| effectwaraq_pdf::parse_page(&b, self.page as usize).map_err(|e| e.to_string()))
                 .map_err(fail)?;
             (f.width, f.height) = doc.pixel_size();
             f.page = self.page;
@@ -439,10 +439,10 @@ impl Prober {
                 .services
                 .read_file(path)
                 .ok()
-                .and_then(|b| effectcraft_psd::Psd::parse(b).ok())
+                .and_then(|b| effectwaraq_psd::Psd::parse(b).ok())
                 .and_then(|d| find_psd_layer(&d, sel))
                 .ok_or_else(|| fail(format!("no layer {sel}")))?;
-            f.layer = Some(effectcraft_project::SourceLayer { index: index as u32, name, layer_size: false, embedded: None, placed: false });
+            f.layer = Some(effectwaraq_project::SourceLayer { index: index as u32, name, layer_size: false, embedded: None, placed: false });
         }
         Ok(Probed { name, footage: f, ask_alpha, warning })
     }
@@ -483,7 +483,7 @@ fn prepare_import(s: &mut Session, p: &Value) -> Result<PendingImport> {
     let mut items = vec![];
     let mut errors = vec![];
     let mut warnings = vec![];
-    // EffectCraft projects import as projects, as After Effects imports an .aep; so do After
+    // EffectWaraq projects import as projects, as After Effects imports an .aep; so do After
     // Effects projects, refused when parts of them cannot come over. The app asks about those
     // before it gets here (`panels::aep_losses`); a script or agent gets the refusal.
     let (project_paths, paths): (Vec<String>, Vec<String>) = paths.into_iter().partition(|x| super::import_project::is_project_path(x));
@@ -509,13 +509,13 @@ fn prepare_import(s: &mut Session, p: &Value) -> Result<PendingImport> {
     if let Some(retain) = retain {
         let mut rest = vec![];
         for path in paths {
-            // Only PhotoCraft reads have the input limit; a renamed bundle is checked after its
+            // Only PhotoWaraq reads have the input limit; a renamed bundle is checked after its
             // read, before it is parsed.
-            let pcraft = path.to_ascii_lowercase().ends_with(".pcraft");
-            let read = if pcraft { s.services.read_pcraft(&path) } else { s.services.read_file(&path) };
+            let pwaraq = path.to_ascii_lowercase().ends_with(".pwaraq");
+            let read = if pwaraq { s.services.read_pwaraq(&path) } else { s.services.read_file(&path) };
             let bytes = match read {
-                Ok(b) if pcraft || craft_doc::sniff(&b) == Some(craft_doc::Kind::PhotoCraft) => {
-                    match import_pcraft_comp(s, &path, &b, retain) {
+                Ok(b) if pwaraq || waraq_doc::sniff(&b) == Some(waraq_doc::Kind::PhotoWaraq) => {
+                    match import_pwaraq_comp(s, &path, &b, retain) {
                         Ok((comp, made, notes)) => {
                             comps.push(comp);
                             items.extend(made);
@@ -525,8 +525,8 @@ fn prepare_import(s: &mut Session, p: &Value) -> Result<PendingImport> {
                     }
                     continue;
                 }
-                Ok(b) if effectcraft_psd::is_psd(&b) => b,
-                Ok(b) if effectcraft_pdf::sniff(&b).is_some() && !path.to_ascii_lowercase().ends_with(".svg") => {
+                Ok(b) if effectwaraq_psd::is_psd(&b) => b,
+                Ok(b) if effectwaraq_pdf::sniff(&b).is_some() && !path.to_ascii_lowercase().ends_with(".svg") => {
                     // PDF / Illustrator / EPS: one layer per file layer.
                     match import_vector_comp(s, &path, &b, page, retain) {
                         Ok((comp, made)) => {
@@ -537,7 +537,7 @@ fn prepare_import(s: &mut Session, p: &Value) -> Result<PendingImport> {
                     }
                     continue;
                 }
-                Err(e) if pcraft => {
+                Err(e) if pwaraq => {
                     errors.push(format!("{path}: {e}"));
                     continue;
                 }
@@ -578,7 +578,7 @@ fn prepare_import(s: &mut Session, p: &Value) -> Result<PendingImport> {
         report_missing_frames: s.prefs.import.report_missing_frames,
         still_alpha: s.prefs.unlabeled_alpha(false),
         movie_alpha: s.prefs.unlabeled_alpha(true),
-        sequence_rate: effectcraft_time::FrameRate::from_f64(fps),
+        sequence_rate: effectwaraq_time::FrameRate::from_f64(fps),
         page,
         psd_layer: p.get("layer").cloned(),
     };
@@ -658,20 +658,20 @@ fn alpha_is_labeled(path: &str, codec: &str) -> bool {
     let ext = std::path::Path::new(path).extension().map(|e| e.to_string_lossy().to_ascii_lowercase()).unwrap_or_default();
     matches!(
         ext.as_str(),
-        "png" | "gif" | "webp" | "psd" | "psb" | "pcraft" | "exr" | "svg" | "jpg" | "jpeg" | "ai" | "pdf" | "eps" | "epsf" | "epsi" | "vectorcraft"
+        "png" | "gif" | "webp" | "psd" | "psb" | "pwaraq" | "exr" | "svg" | "jpg" | "jpeg" | "ai" | "pdf" | "eps" | "epsf" | "epsi" | "vectorwaraq"
     ) || codec.eq_ignore_ascii_case("PSD")
         || codec == "PhotoWaraq"
 }
 
-fn import_pcraft_comp(s: &mut Session, path: &str, bytes: &[u8], retain: bool) -> Result<(u64, Vec<u64>, Vec<String>)> {
-    use crate::interchange::pcraft_import;
-    let doc = pcraft_import::read(bytes).map_err(EngineError::Other)?;
+fn import_pwaraq_comp(s: &mut Session, path: &str, bytes: &[u8], retain: bool) -> Result<(u64, Vec<u64>, Vec<String>)> {
+    use crate::interchange::pwaraq_import;
+    let doc = pwaraq_import::read(bytes).map_err(EngineError::Other)?;
     let name = std::path::Path::new(path).file_stem().map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| "PhotoWaraq".into());
-    let rate = effectcraft_time::FrameRate::FPS_29_97;
+    let rate = effectwaraq_time::FrameRate::FPS_29_97;
     let secs = if s.prefs.import.still_footage == "seconds" { s.prefs.import.still_seconds } else { 10.0 };
-    let duration = rate.snap_nearest(effectcraft_time::Tick::from_seconds_f64(secs));
+    let duration = rate.snap_nearest(effectwaraq_time::Tick::from_seconds_f64(secs));
     let r = s.edit("Import", None, |project, state| {
-        let r = pcraft_import::import(project, &doc, path, &name, retain, rate, duration);
+        let r = pwaraq_import::import(project, &doc, path, &name, retain, rate, duration);
         state.project_selection = vec![r.comp];
         Ok(r)
     })?;
@@ -681,7 +681,7 @@ fn import_pcraft_comp(s: &mut Session, path: &str, bytes: &[u8], retain: bool) -
 }
 
 /// A Photoshop layer by index or name (pixel layers only).
-fn find_psd_layer(d: &effectcraft_psd::Psd, sel: &Value) -> Option<(usize, String)> {
+fn find_psd_layer(d: &effectwaraq_psd::Psd, sel: &Value) -> Option<(usize, String)> {
     let l = match sel {
         Value::Number(n) => d.layers.get(n.as_u64()? as usize)?,
         Value::String(name) => d.layers.iter().find(|l| &l.name == name)?,
@@ -692,11 +692,11 @@ fn find_psd_layer(d: &effectcraft_psd::Psd, sel: &Value) -> Option<(usize, Strin
 
 /// Import a Photoshop document as a composition (one undo step). Returns (comp, items, warnings).
 pub(crate) fn import_psd_comp(s: &mut Session, path: &str, bytes: Vec<u8>, retain: bool) -> Result<(u64, Vec<u64>, Vec<String>)> {
-    let psd = effectcraft_psd::Psd::parse(bytes).map_err(|e| EngineError::Other(e.to_string()))?;
+    let psd = effectwaraq_psd::Psd::parse(bytes).map_err(|e| EngineError::Other(e.to_string()))?;
     let name = std::path::Path::new(path).file_stem().map(|n| n.to_string_lossy().to_string()).unwrap_or_else(|| "Photoshop".into());
-    let rate = effectcraft_time::FrameRate::FPS_29_97;
+    let rate = effectwaraq_time::FrameRate::FPS_29_97;
     let secs = if s.prefs.import.still_footage == "seconds" { s.prefs.import.still_seconds } else { 10.0 };
-    let duration = rate.snap_nearest(effectcraft_time::Tick::from_seconds_f64(secs));
+    let duration = rate.snap_nearest(effectwaraq_time::Tick::from_seconds_f64(secs));
     let r = s.edit("Import", None, |proj, st| {
         let r = crate::psd_import::import(proj, &psd, path, &name, retain, rate, duration);
         st.project_selection = vec![r.comp];
@@ -714,9 +714,9 @@ fn import_vector_comp(s: &mut Session, path: &str, bytes: &[u8], page: u32, reta
     if page > 0 {
         name = format!("{name} (Page {})", page + 1);
     }
-    let rate = effectcraft_time::FrameRate::FPS_29_97;
+    let rate = effectwaraq_time::FrameRate::FPS_29_97;
     let secs = if s.prefs.import.still_footage == "seconds" { s.prefs.import.still_seconds } else { 10.0 };
-    let duration = rate.snap_nearest(effectcraft_time::Tick::from_seconds_f64(secs));
+    let duration = rate.snap_nearest(effectwaraq_time::Tick::from_seconds_f64(secs));
     let (comp, folder, items) = s.edit("Import", None, |proj, st| {
         let r = crate::vector::import_vector_comp(proj, path, bytes, &name, page, retain, (rate, duration)).map_err(EngineError::Other)?;
         st.project_selection = vec![r.0];
@@ -731,7 +731,7 @@ fn import_vector_comp(s: &mut Session, path: &str, bytes: &[u8], page: u32, reta
 pub const DATA_EXTENSIONS: &[&str] = &["json", "csv", "tsv"];
 
 /// A data footage item for `path` (JSON / CSV / TSV), `None` for other files.
-pub(crate) fn data_footage(services: &dyn crate::Services, path: &str) -> Option<std::result::Result<effectcraft_project::Footage, String>> {
+pub(crate) fn data_footage(services: &dyn crate::Services, path: &str) -> Option<std::result::Result<effectwaraq_project::Footage, String>> {
     let ext = std::path::Path::new(path).extension().and_then(std::ffi::OsStr::to_str).unwrap_or("").to_ascii_lowercase();
     if !DATA_EXTENSIONS.contains(&ext.as_str()) {
         return None;
@@ -742,7 +742,7 @@ pub(crate) fn data_footage(services: &dyn crate::Services, path: &str) -> Option
         if ext == "json" {
             serde_json::from_str::<Value>(text.trim_start_matches('\u{feff}')).map_err(|e| format!("invalid JSON: {e}"))?;
         }
-        Ok(effectcraft_project::Footage { path: path.to_string(), kind: FootageKind::Data, codec: ext.to_uppercase(), data: Some(text), ..Default::default() })
+        Ok(effectwaraq_project::Footage { path: path.to_string(), kind: FootageKind::Data, codec: ext.to_uppercase(), data: Some(text), ..Default::default() })
     })())
 }
 
@@ -750,16 +750,16 @@ fn project_settings(s: &mut Session, p: &Value) -> Result<Value> {
     s.edit("Project Settings", None, |proj, _| {
         if let Some(b) = str_p(p, "bitDepth") {
             proj.settings.bit_depth = match b {
-                "8" | "8bpc" | "8 bpc" => effectcraft_project::BitDepth::Bpc8,
-                "16" | "16bpc" | "16 bpc" => effectcraft_project::BitDepth::Bpc16,
-                "32" | "32bpc" | "32 bpc" => effectcraft_project::BitDepth::Bpc32,
+                "8" | "8bpc" | "8 bpc" => effectwaraq_project::BitDepth::Bpc8,
+                "16" | "16bpc" | "16 bpc" => effectwaraq_project::BitDepth::Bpc16,
+                "32" | "32bpc" | "32 bpc" => effectwaraq_project::BitDepth::Bpc32,
                 _ => return Err(bad("file.projectSettings", "bitDepth must be 8, 16 or 32")),
             };
         } else if let Some(n) = p.get("bitDepth").and_then(Value::as_u64) {
             proj.settings.bit_depth = match n {
-                16 => effectcraft_project::BitDepth::Bpc16,
-                32 => effectcraft_project::BitDepth::Bpc32,
-                _ => effectcraft_project::BitDepth::Bpc8,
+                16 => effectwaraq_project::BitDepth::Bpc16,
+                32 => effectwaraq_project::BitDepth::Bpc32,
+                _ => effectwaraq_project::BitDepth::Bpc8,
             };
         }
         if let Some(l) = p.get("linearize").and_then(Value::as_bool) {
@@ -768,7 +768,7 @@ fn project_settings(s: &mut Session, p: &Value) -> Result<Value> {
         if let Some(l) = p.get("blendLinear").or_else(|| p.get("blendColorsUsing1Gamma")).and_then(Value::as_bool) {
             proj.settings.blend_linear = l;
         }
-        use effectcraft_project::{ColorEngine, ColorSpace, HdrMode};
+        use effectwaraq_project::{ColorEngine, ColorSpace, HdrMode};
         let cmd = "file.projectSettings";
         if let Some(e) = str_p(p, "colorEngine") {
             let engine = match e.to_ascii_lowercase().replace([' ', '-', '_'], "").as_str() {
@@ -825,8 +825,8 @@ fn project_settings(s: &mut Session, p: &Value) -> Result<Value> {
         if let Some(r) = p.get("renderer").or_else(|| p.get("gpuAcceleration")) {
             proj.settings.gpu_acceleration = match r {
                 Value::Bool(b) => *b,
-                Value::String(s) => match effectcraft_render::Backend::parse(s) {
-                    Some(effectcraft_render::Backend::Cpu) => false,
+                Value::String(s) => match effectwaraq_render::Backend::parse(s) {
+                    Some(effectwaraq_render::Backend::Cpu) => false,
                     Some(_) => true,
                     None => return Err(bad("file.projectSettings", format!("renderer: gpu|software, not `{s}`"))),
                 },
@@ -834,7 +834,7 @@ fn project_settings(s: &mut Session, p: &Value) -> Result<Value> {
             };
         }
         if let Some(t) = str_p(p, "timeDisplay") {
-            proj.settings.time_display = effectcraft_project::TimeDisplayStyle::parse(t)
+            proj.settings.time_display = effectwaraq_project::TimeDisplayStyle::parse(t)
                 .ok_or_else(|| bad("file.projectSettings", format!("timeDisplay: timecode|frames|feet35|feet16, not `{t}`")))?;
         }
         if let Some(f) = p.get("frameStart") {
@@ -857,8 +857,8 @@ fn render_backend(s: &mut Session, p: &Value) -> Result<Value> {
     if let Some(b) = p.get("backend").or_else(|| p.get("renderer")) {
         let gpu = match b {
             Value::Bool(b) => *b,
-            Value::String(v) => match effectcraft_render::Backend::parse(v) {
-                Some(effectcraft_render::Backend::Cpu) => false,
+            Value::String(v) => match effectwaraq_render::Backend::parse(v) {
+                Some(effectwaraq_render::Backend::Cpu) => false,
                 Some(_) => true,
                 None => return Err(bad("render.backend", format!("backend: gpu|cpu, not `{v}`"))),
             },

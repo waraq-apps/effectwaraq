@@ -1,6 +1,6 @@
 [package]
-name = "effectcraft-script"
-description = "EffectCraft scripting: JavaScript (boa) with an After Effects-style object model (app, project, CompItem, Layer, Property…) over the engine's undoable commands"
+name = "effectwaraq-script"
+description = "EffectWaraq scripting: JavaScript (boa) with an After Effects-style object model (app, project, CompItem, Layer, Property…) over the engine's undoable commands"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -10,12 +10,12 @@ rust-version.workspace = true
 workspace = true
 
 [dependencies]
-effectcraft-engine = { workspace = true }
-effectcraft-project = { workspace = true }
-effectcraft-keyframe = { workspace = true }
-effectcraft-time = { workspace = true }
-effectcraft-render = { workspace = true }
-effectcraft-path = { workspace = true }
+effectwaraq-engine = { workspace = true }
+effectwaraq-project = { workspace = true }
+effectwaraq-keyframe = { workspace = true }
+effectwaraq-time = { workspace = true }
+effectwaraq-render = { workspace = true }
+effectwaraq-path = { workspace = true }
 serde_json = { workspace = true }
 boa_engine = { workspace = true }
 web-time = { workspace = true }
@@ -25,9 +25,9 @@ web-time = { workspace = true }
 boa_engine = { workspace = true, features = ["js"] }
 
 [dev-dependencies]
-effectcraft-aep = { workspace = true }
-effectcraft-expr = { workspace = true }
-effectcraft-psd = { workspace = true }
+effectwaraq-aep = { workspace = true }
+effectwaraq-expr = { workspace = true }
+effectwaraq-psd = { workspace = true }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
 socket2 = "0.6"

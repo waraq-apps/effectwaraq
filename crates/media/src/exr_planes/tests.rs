@@ -2,11 +2,11 @@
 
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use effectcraft_project::{Footage, ItemId};
-use effectcraft_raster::channels3d::{AuxLookup, AuxNeed};
-use effectcraft_render::reads::FileStamp;
-use effectcraft_render::{FloatCurve, FootageSource};
-use effectcraft_time::Tick;
+use effectwaraq_project::{Footage, ItemId};
+use effectwaraq_raster::channels3d::{AuxLookup, AuxNeed};
+use effectwaraq_render::reads::FileStamp;
+use effectwaraq_render::{FloatCurve, FootageSource};
+use effectwaraq_time::Tick;
 use exr::prelude::{
     AnyChannel, AnyChannels, Blocks, Compression, Encoding, FlatSamples, ImageAttributes, IntegerBounds, Layer, LayerAttributes, LineOrder, WritableImage, f16,
 };
@@ -60,7 +60,7 @@ fn write(parts: Vec<Layer<AnyChannels<FlatSamples>>>, size: (usize, usize)) -> V
 
 /// Each part's chunks of the OpenEXR `bytes`, in offset-table order: where each starts and how
 /// many bytes it takes (up to the next chunk, or the end of the file). Read with the `exr` crate:
-/// `craft-exr`'s index keeps them to itself.
+/// `waraq-exr`'s index keeps them to itself.
 fn chunk_table(bytes: &[u8]) -> Vec<Vec<(u64, u64)>> {
     let mut src = bytes;
     let meta = exr::meta::MetaData::read_from_buffered(&mut src, false).unwrap();
@@ -187,7 +187,7 @@ fn multipart_channels_are_found_by_their_stored_names() {
     let aux = pool.aux(ItemId(1), &f, Tick::ZERO).unwrap();
     assert!(aux.names().contains(&"Crypto_Material.Crypto_Material00.R"), "{:?}", aux.names());
     assert!(aux.get("Crypto_Material00.R").is_some());
-    let layer = effectcraft_raster::channels3d::crypto_layer_named(&aux, "Crypto_Material", 0).unwrap();
+    let layer = effectwaraq_raster::channels3d::crypto_layer_named(&aux, "Crypto_Material", 0).unwrap();
     assert_eq!(layer, "Crypto_Material.Crypto_Material");
     assert_eq!(aux.crypto_rank_planes(&layer).len(), 2);
     assert_eq!(aux.manifest(&layer).map(<[_]>::len), Some(1));
@@ -611,7 +611,7 @@ fn given_aux_footage_decodes_once_from_the_first_frame() {
 /// in every alpha interpretation and float curve.
 #[test]
 fn picture_from_planes_is_the_image_crates() {
-    use effectcraft_project::AlphaMode;
+    use effectwaraq_project::AlphaMode;
     let display = (5usize, 4usize);
     let files = [
         write(vec![part(None, &[("R", true), ("G", true), ("B", true), ("A", false), ("Z", false)], display, Compression::ZIP16)], display),
@@ -763,7 +763,7 @@ fn a_new_aux_footage_set_returns_to_picture_only() {
         pool.add_bytes(p, bytes.clone());
     }
     let mut f = crate::probe_bytes(&paths[0], bytes.clone()).unwrap();
-    f.kind = effectcraft_project::FootageKind::Sequence;
+    f.kind = effectwaraq_project::FootageKind::Sequence;
     f.sequence = paths.clone();
     let at = |i: i64| f.frame_rate.tick_of(i);
     let all = crate::exr_index::get(&paths[0], &ExrSource::Bytes(bytes.clone())).unwrap().channels.len();
@@ -984,7 +984,7 @@ fn a_hostile_data_window_is_refused_not_allocated() {
         assert!(crate::probe_bytes(&path, b.clone()).is_err(), "import refuses it");
         let pool = crate::MediaPool::new();
         pool.add_bytes(&path, b);
-        let f = Footage { path: path.clone(), kind: effectcraft_project::FootageKind::Still, has_video: true, width: 1, height: 1, ..Default::default() };
+        let f = Footage { path: path.clone(), kind: effectwaraq_project::FootageKind::Still, has_video: true, width: 1, height: 1, ..Default::default() };
         assert!(pool.frame_at(&f, Tick::ZERO).is_err());
         assert!(pool.aux(ItemId(1), &f, Tick::ZERO).is_none());
         assert!(pool.aux_names(ItemId(1), &f, Tick::ZERO).is_none());
@@ -1157,7 +1157,7 @@ static DISK_TESTS: Mutex<()> = Mutex::new(());
 #[test]
 fn decoded_planes_are_kept_on_disk_and_read_back_exactly() {
     let _disk = DISK_TESTS.lock().unwrap_or_else(PoisonError::into_inner);
-    use effectcraft_render::disk_cache::{DiskCache, Kind};
+    use effectwaraq_render::disk_cache::{DiskCache, Kind};
     let dir = std::env::temp_dir().join(format!("ec-3271-disk-planes-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let file = dir.join("crypto_0001.exr");
@@ -1245,7 +1245,7 @@ fn a_decode_thread_takes_over_a_queued_decode() {
 /// never the planes a picture holds for its effects or planes still in use.
 #[test]
 fn the_plane_store_is_trimmed_by_the_accountant() {
-    use effectcraft_render::memory::{Accountant, MemoryHolder};
+    use effectwaraq_render::memory::{Accountant, MemoryHolder};
     struct Local(Arc<PlaneStore>);
     impl MemoryHolder for Local {
         fn name(&self) -> &'static str {
@@ -1254,7 +1254,7 @@ fn the_plane_store_is_trimmed_by_the_accountant() {
         fn bytes(&self) -> usize {
             self.0.lock().entries.iter().map(|e| e.bytes).sum()
         }
-        fn oldest(&self) -> Option<effectcraft_render::memory::Candidate> {
+        fn oldest(&self) -> Option<effectwaraq_render::memory::Candidate> {
             self.0.oldest_candidate()
         }
         fn drop_oldest(&self) -> usize {
@@ -1294,7 +1294,7 @@ fn a_localized_network_file_is_read_from_its_copy() {
     std::fs::write(&file, multipart()).unwrap();
     let f = crate::probe(&file).unwrap();
     let pool = crate::MediaPool::new();
-    pool.set_localizer(Some(effectcraft_render::LocalizeConfig { folder: local.clone(), max_bytes: 1 << 30, network: vec![], disk_space: None }));
+    pool.set_localizer(Some(effectwaraq_render::LocalizeConfig { folder: local.clone(), max_bytes: 1 << 30, network: vec![], disk_space: None }));
     let from_share = pool.frame_at(&f, Tick::ZERO).unwrap();
     let until = std::time::Instant::now() + std::time::Duration::from_secs(10);
     while crate::localize::status().is_some_and(|s| s.files == 0) && std::time::Instant::now() < until {
@@ -1319,9 +1319,9 @@ fn a_localized_network_file_is_read_from_its_copy() {
 /// through the precomp layer too).
 #[test]
 fn a_region_of_interest_reads_only_its_rows() {
-    use effectcraft_project::{Comp, ItemKind, LayerSource, Project, Value, build};
-    use effectcraft_render::{RenderOpts, Renderer};
-    use effectcraft_time::FrameRate;
+    use effectwaraq_project::{Comp, ItemKind, LayerSource, Project, Value, build};
+    use effectwaraq_render::{RenderOpts, Renderer};
+    use effectwaraq_time::FrameRate;
     /// A pool reading whole frames (the region's rows ignored).
     struct Whole<'a>(&'a crate::MediaPool);
     impl FootageSource for Whole<'_> {
@@ -1342,16 +1342,16 @@ fn a_region_of_interest_reads_only_its_rows() {
     let f = crate::probe_bytes(path, bytes.clone()).unwrap();
     let mut p = Project::default();
     let comp = Comp::new(96, 96, FrameRate::FPS_30, Tick::from_seconds_f64(1.0));
-    let cid = p.add_item("Comp", effectcraft_color::Label::Sandstone, None, ItemKind::Comp(comp.clone().into()));
-    let fid = p.add_item("plate", effectcraft_color::Label::Aqua, None, ItemKind::Footage(f));
+    let cid = p.add_item("Comp", effectwaraq_color::Label::Sandstone, None, ItemKind::Comp(comp.clone().into()));
+    let fid = p.add_item("plate", effectwaraq_color::Label::Aqua, None, ItemKind::Footage(f));
     let mut l = build::layer(&mut p, &comp, "plate", LayerSource::Footage { item: fid }, (64, 64), None);
     l.props.prop_mut("transform/position").unwrap().value = Value::Vec3([50.0, 46.0, 0.0]);
     l.props.prop_mut("transform/rotation").unwrap().value = Value::Scalar(12.0);
     p.comp_mut(cid).unwrap().layers = vec![l.clone()].into();
     // The same layer inside a collapsed precomp, moved by the precomp layer.
-    let inner = p.add_item("Inner", effectcraft_color::Label::Sandstone, None, ItemKind::Comp(comp.clone().into()));
+    let inner = p.add_item("Inner", effectwaraq_color::Label::Sandstone, None, ItemKind::Comp(comp.clone().into()));
     p.comp_mut(inner).unwrap().layers = vec![l].into();
-    let outer = p.add_item("Outer", effectcraft_color::Label::Sandstone, None, ItemKind::Comp(comp.clone().into()));
+    let outer = p.add_item("Outer", effectwaraq_color::Label::Sandstone, None, ItemKind::Comp(comp.clone().into()));
     let mut pre = build::layer(&mut p, &comp, "Inner", LayerSource::Comp { item: inner }, (96, 96), None);
     pre.switches.collapse = true;
     pre.props.prop_mut("transform/position").unwrap().value = Value::Vec3([40.0, 60.0, 0.0]);
@@ -1445,7 +1445,7 @@ fn a_read_in_several_batches_is_whole_and_stops_between_them() {
     // Called off while the first batch is read: it stops before the next.
     let flag = Arc::new(std::sync::atomic::AtomicBool::new(false));
     let mut flaky = Flaky { inner: std::io::Cursor::new(bytes.clone()), reads: 0, cancel_after: Some((1, flag.clone())), fail_from: None };
-    let (got, _) = filmcraft_media::cancel::with_cancel(&flag, || crate::exr_read::read_planes(&mut flaky, &ix, &all));
+    let (got, _) = filmwaraq_media::cancel::with_cancel(&flag, || crate::exr_read::read_planes(&mut flaky, &ix, &all));
     assert_eq!(got.err(), Some(ReadError::Cancelled));
     // Chunks that follow each other in the file are read in one go, not one read per chunk.
     let mut counted = Flaky { inner: std::io::Cursor::new(bytes.clone()), reads: 0, cancel_after: None, fail_from: None };
@@ -1492,7 +1492,7 @@ fn trimming_for_bytes_keeps_remembered_failures() {
 /// lets the plane store hold far more than 1 GB, and a change resizes it at once.
 #[test]
 fn the_footage_budget_sizes_the_plane_store() {
-    use effectcraft_render::FootageSource;
+    use effectwaraq_render::FootageSource;
     let pool = crate::MediaPool::new();
     pool.set_cache_budget(10_000 << 20);
     assert_eq!(super::budget(), 10_000 << 20);
@@ -1510,7 +1510,7 @@ fn the_footage_budget_sizes_the_plane_store() {
 /// least recently used first.)
 #[test]
 fn frames_and_planes_make_room_for_each_other() {
-    use effectcraft_render::memory::{Accountant, Candidate, MemoryHolder};
+    use effectwaraq_render::memory::{Accountant, Candidate, MemoryHolder};
     struct Planes(Arc<PlaneStore>);
     impl MemoryHolder for Planes {
         fn name(&self) -> &'static str {
@@ -1637,9 +1637,9 @@ fn a_shared_set_stays_whole_when_its_copy_finds_no_memory() {
 /// whole frame shows; the region's rows are of the footage's size, not of that frame.
 #[test]
 fn a_frame_of_another_size_is_read_whole_under_a_region() {
-    use effectcraft_project::{Comp, ItemKind, LayerSource, Project, build};
-    use effectcraft_render::{RenderOpts, Renderer};
-    use effectcraft_time::FrameRate;
+    use effectwaraq_project::{Comp, ItemKind, LayerSource, Project, build};
+    use effectwaraq_render::{RenderOpts, Renderer};
+    use effectwaraq_time::FrameRate;
     struct Whole<'a>(&'a crate::MediaPool);
     impl FootageSource for Whole<'_> {
         fn frame(&self, item: ItemId, f: &Footage, t: Tick) -> Option<Arc<Image>> {
@@ -1662,8 +1662,8 @@ fn a_frame_of_another_size_is_read_whole_under_a_region() {
     f.height = SIZE.1 as u32 / 2;
     let mut p = Project::default();
     let comp = Comp::new(96, 96, FrameRate::FPS_30, Tick::from_seconds_f64(1.0));
-    let cid = p.add_item("Comp", effectcraft_color::Label::Sandstone, None, ItemKind::Comp(comp.clone().into()));
-    let fid = p.add_item("plate", effectcraft_color::Label::Aqua, None, ItemKind::Footage(f));
+    let cid = p.add_item("Comp", effectwaraq_color::Label::Sandstone, None, ItemKind::Comp(comp.clone().into()));
+    let fid = p.add_item("plate", effectwaraq_color::Label::Aqua, None, ItemKind::Footage(f));
     let l = build::layer(&mut p, &comp, "plate", LayerSource::Footage { item: fid }, (SIZE.0 as u32 / 2, SIZE.1 as u32 / 2), None);
     p.comp_mut(cid).unwrap().layers = vec![l].into();
     let opts = RenderOpts { roi: Some([30.0, 40.0, 30.0, 8.0]), ..Default::default() };
@@ -1706,8 +1706,8 @@ fn a_failure_is_forgotten_once_the_file_changes() {
 #[test]
 fn an_allocation_failure_is_not_remembered() {
     use crate::exr_read::{ReadError, read_error};
-    assert!(matches!(read_error(craft_exr::seek::Error::OutOfMemory("planes".into())), ReadError::OutOfMemory(why) if why.contains("planes")));
-    assert!(matches!(read_error(craft_exr::seek::Error::LimitExceeded("planes".into())), ReadError::TooLarge(_)));
+    assert!(matches!(read_error(waraq_exr::seek::Error::OutOfMemory("planes".into())), ReadError::OutOfMemory(why) if why.contains("planes")));
+    assert!(matches!(read_error(waraq_exr::seek::Error::LimitExceeded("planes".into())), ReadError::TooLarge(_)));
     // A read that failed just now (here: the file can't be opened) is a stop, and the next
     // request for the same channels reads them.
     let bytes: Arc<[u8]> = single_part_zips().into();
@@ -1749,14 +1749,14 @@ fn a_read_over_the_floor_is_allowed_up_to_the_systems_memory() {
     // Four channels of 8×8 f32 are 1024 bytes; the floor is 512.
     let request = ReadRequest { floor: 512, ..ReadRequest::full(vec![0, 1, 2, 3]) };
     let read = |src: &mut std::io::Cursor<&[u8]>| crate::exr_read::read_planes(src, &index, &request).0;
-    effectcraft_render::memory::set_decode_limit(None);
-    effectcraft_render::memory::set_decode_limit_source(None);
+    effectwaraq_render::memory::set_decode_limit(None);
+    effectwaraq_render::memory::set_decode_limit_source(None);
     assert!(matches!(read(&mut src), Err(crate::exr_read::ReadError::TooLarge(_))), "over the floor, memory unknown");
-    effectcraft_render::memory::set_decode_limit(Some(2048));
+    effectwaraq_render::memory::set_decode_limit(Some(2048));
     assert_eq!(read(&mut src).map(|p| p.len()).ok(), Some(4), "the system's memory allows it");
-    effectcraft_render::memory::set_decode_limit(Some(800));
+    effectwaraq_render::memory::set_decode_limit(Some(800));
     assert!(matches!(read(&mut src), Err(crate::exr_read::ReadError::TooLarge(_))), "still more than the system's memory");
-    effectcraft_render::memory::set_decode_limit(None);
+    effectwaraq_render::memory::set_decode_limit(None);
 }
 
 /// #3749: a refusal for the request's size is remembered only while the decode limit stays as it
@@ -1788,12 +1788,12 @@ fn a_refusal_for_size_is_decided_anew_when_the_decode_limit_changes() {
     assert!(refused());
     assert_eq!(begun.load(Ordering::SeqCst), 1, "the second refusal came from memory");
     // (figures under the fixed floor: only the change counts, no other test's limit moves)
-    effectcraft_render::memory::set_decode_limit(Some(1000));
-    effectcraft_render::memory::set_decode_limit(Some(2000));
+    effectwaraq_render::memory::set_decode_limit(Some(1000));
+    effectwaraq_render::memory::set_decode_limit(Some(2000));
     assert!(refused(), "still over the caller's own limit");
     assert_eq!(begun.load(Ordering::SeqCst), 2, "decided anew after the limit changed");
     set_before_read(path, None);
-    effectcraft_render::memory::set_decode_limit(None);
+    effectwaraq_render::memory::set_decode_limit(None);
 }
 
 /// A file of an 8×8 picture and a depth plane: five planes of 256 bytes.
@@ -1970,7 +1970,7 @@ fn a_cancelled_picture_does_not_wait_for_planes_held_elsewhere() {
             }),
         ));
     }
-    let got = filmcraft_media::cancel::with_cancel(&flag, || picture(path, &source, op, None));
+    let got = filmwaraq_media::cancel::with_cancel(&flag, || picture(path, &source, op, None));
     HELD.lock().unwrap().retain(|(p, _)| p != path);
     assert!(matches!(got, Picture::Cancelled), "cancelled, not an error frame");
     assert_eq!(waits.load(Ordering::SeqCst), 1, "called off at the first wait, not asked again");
@@ -2043,7 +2043,7 @@ fn a_claimed_decode_is_not_read_beside_the_planes_it_let_go() {
 #[test]
 fn planes_from_the_disk_cache_count_toward_the_limit() {
     let _disk = DISK_TESTS.lock().unwrap_or_else(PoisonError::into_inner);
-    use effectcraft_render::disk_cache::DiskCache;
+    use effectwaraq_render::disk_cache::DiskCache;
     let dir = std::env::temp_dir().join(format!("ec-3749-disk-union-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let file = dir.join("union_0001.exr");
@@ -2101,15 +2101,15 @@ fn a_block_over_the_fixed_limit_is_refused_whatever_the_decode_limit() {
     let small = write(vec![part(None, &f32s, (1, 1), Compression::ZIP1)], (1, 1));
     // One line of 2^30 - 2 pixels of four f32 channels: a block of 16 GiB...
     let mut bytes = with_data_window_x_max(small, (1 << 30) - 3);
-    // ...over a chunk long enough to hold it at craft-exr's ratio (2^16 bytes a byte).
+    // ...over a chunk long enough to hold it at waraq-exr's ratio (2^16 bytes a byte).
     bytes.extend(std::iter::repeat_n(0u8, 300 << 10));
     let index = crate::exr_index::build(&mut std::io::Cursor::new(bytes.as_slice()), FileStamp::Virtual).expect("indexed: the chunk can hold the block");
     // The read may use 64 GiB (the floor is tiny, the system's figure high).
-    effectcraft_render::memory::set_decode_limit(Some(64 << 30));
+    effectwaraq_render::memory::set_decode_limit(Some(64 << 30));
     let request = ReadRequest { floor: 8, ..ReadRequest::full(vec![0, 1, 2, 3]) };
     let mut src = Counted { inner: std::io::Cursor::new(bytes.as_slice()), read: 0 };
     let (read, _) = crate::exr_read::read_planes(&mut src, &index, &request);
-    effectcraft_render::memory::set_decode_limit(None);
+    effectwaraq_render::memory::set_decode_limit(None);
     assert!(matches!(&read, Err(crate::exr_read::ReadError::TooLarge(why)) if why.contains("one block of this read may use")), "{read:?}");
     assert_eq!(src.read, 0, "refused before anything was read");
 }
@@ -2239,15 +2239,15 @@ fn an_unreadable_request_stays_refused_when_the_decode_limit_changes() {
     let unreadable = |want: &Want| matches!(store.get(path, &source, &index, want, Use::Other), Err(Refused::Unreadable));
     assert!(unreadable(&red));
     // (figures under the fixed floor: only the change counts, no other test's limit moves)
-    effectcraft_render::memory::set_decode_limit(Some(1000));
-    effectcraft_render::memory::set_decode_limit(Some(2000));
+    effectwaraq_render::memory::set_decode_limit(Some(1000));
+    effectwaraq_render::memory::set_decode_limit(Some(2000));
     assert!(unreadable(&red));
     assert_eq!(asked.load(Ordering::SeqCst), 1, "remembered across the change");
     // Another request fails under the new limit: the first refusal is still remembered.
     assert!(unreadable(&Want { all: false, ids: [4].into_iter().collect() }));
     assert!(unreadable(&red));
     assert_eq!(asked.load(Ordering::SeqCst), 2, "only the other request was read");
-    effectcraft_render::memory::set_decode_limit(None);
+    effectwaraq_render::memory::set_decode_limit(None);
     set_read_error(path, None);
 }
 
@@ -2255,7 +2255,7 @@ fn an_unreadable_request_stays_refused_when_the_decode_limit_changes() {
 /// diagonal whose pixels hold both IDs (rank 00 the nearer, 55-75 %, rank 01 the other one with
 /// the rest), IDs and coverage stored as 32-bit floats.
 fn crypto_edges(size: (usize, usize)) -> Vec<u8> {
-    use effectcraft_raster::channels3d::{crypto_float, crypto_hash};
+    use effectwaraq_raster::channels3d::{crypto_float, crypto_hash};
     let (w, h) = size;
     let (cube, sphere) = (crypto_float(crypto_hash("cube")), crypto_float(crypto_hash("sphere")));
     let mut ch: Vec<Vec<f32>> = vec![vec![0.0; w * h]; 4];
@@ -2287,8 +2287,8 @@ fn crypto_edges(size: (usize, usize)) -> Vec<u8> {
 /// The effects' view of a footage layer's channels (tests).
 struct ChannelsHost(Arc<AuxChannels>);
 
-impl effectcraft_effects::EffectHost for ChannelsHost {
-    fn layer(&self, _: u64, _: bool) -> Option<effectcraft_effects::LayerPixels> {
+impl effectwaraq_effects::EffectHost for ChannelsHost {
+    fn layer(&self, _: u64, _: bool) -> Option<effectwaraq_effects::LayerPixels> {
         None
     }
     fn audio(&self, _: u64, _: f64, _: usize, _: u32) -> Option<Vec<f32>> {
@@ -2314,23 +2314,23 @@ fn cryptomatte_at_half_resolution_is_the_full_resolution_matte_box_filtered() {
     assert!(Arc::ptr_eq(&aux, &pool.aux_for(ItemId(1), &f, Tick::ZERO, &need).unwrap()), "the same channels for the frame");
     assert_eq!(aux.crypto_rank_planes("CryptoObject").len(), 2);
     let host = ChannelsHost(aux);
-    let spec = effectcraft_effects::find("ec.3d.cryptomatte").unwrap();
+    let spec = effectwaraq_effects::find("ec.3d.cryptomatte").unwrap();
     let layer = [size.0 as f64, size.1 as f64];
     let mut params =
-        effectcraft_effects::Params { values: spec.params.iter().map(|ps| (ps.id.to_string(), effectcraft_effects::default_value(ps, layer))).collect() };
-    params.values.insert("selection".into(), effectcraft_project::Value::Str("cube".into()));
-    params.values.insert("matteOnly".into(), effectcraft_project::Value::Bool(true));
+        effectwaraq_effects::Params { values: spec.params.iter().map(|ps| (ps.id.to_string(), effectwaraq_effects::default_value(ps, layer))).collect() };
+    params.values.insert("selection".into(), effectwaraq_project::Value::Str("cube".into()));
+    params.values.insert("matteOnly".into(), effectwaraq_project::Value::Bool(true));
     let run = |k: u32| {
-        let ctx = effectcraft_effects::EffectCtx {
+        let ctx = effectwaraq_effects::EffectCtx {
             params: &params,
             time: 0.0,
             layer_size: layer,
             seed: 0,
             adjustment: false,
-            env: effectcraft_effects::EffectEnv { host: Some(&host), ..Default::default() },
+            env: effectwaraq_effects::EffectEnv { host: Some(&host), ..Default::default() },
         };
         let (w, h) = ((size.0 as u32).div_ceil(k), (size.1 as u32).div_ceil(k));
-        (spec.render)(&ctx, effectcraft_effects::Buf { img: Image::filled(w, h, [1.0; 4]), offset: [0.0; 2], scale: 1.0 / k as f64 }).img
+        (spec.render)(&ctx, effectwaraq_effects::Buf { img: Image::filled(w, h, [1.0; 4]), offset: [0.0; 2], scale: 1.0 / k as f64 }).img
     };
     let (full, half) = (run(1), run(2));
     let mut partial = 0;

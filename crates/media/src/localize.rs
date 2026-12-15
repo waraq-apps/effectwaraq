@@ -14,7 +14,7 @@
 //! - **Readers keep naming the source.** Entries made of a localized file list the share's path
 //!   and identity (see `ExrSource::Localized`), so caches are keyed the same either way.
 //! - **Bounded, across sessions.** The copies take at most the size limit and leave the disk
-//!   cache's reserve free on their disk ([`effectcraft_render::disk_cache::disk_reserve`]); the
+//!   cache's reserve free on their disk ([`effectwaraq_render::disk_cache::disk_reserve`]); the
 //!   least recently used go first. The folder's copies are adopted when the localizer starts
 //!   (and stale temporaries deleted), so they count towards the limit after a restart.
 //! - **Visible.** [`status`] says how many files are local, their size, what is queued, what is
@@ -24,8 +24,8 @@ use std::collections::{HashMap, HashSet, VecDeque};
 use std::path::{Path, PathBuf};
 use std::sync::{Condvar, Mutex, PoisonError};
 
-use effectcraft_render::reads::FileStamp;
-use effectcraft_render::{LocalizeConfig, LocalizeReport};
+use effectwaraq_render::reads::FileStamp;
+use effectwaraq_render::{LocalizeConfig, LocalizeReport};
 
 /// A complete local copy.
 struct Copy {
@@ -430,7 +430,7 @@ fn limit(st: &mut State) -> u64 {
     // copies may take; a copy written meanwhile is not free room, a copy evicted is)
     let cap = match st.space {
         Some(((total, available), _, at_bytes)) if total > 0 => {
-            at_bytes.saturating_add(available).saturating_sub(effectcraft_render::disk_cache::disk_reserve(total))
+            at_bytes.saturating_add(available).saturating_sub(effectwaraq_render::disk_cache::disk_reserve(total))
         }
         _ => u64::MAX,
     };
@@ -888,7 +888,7 @@ mod tests {
         std::fs::write(&b, vec![2u8; 2000]).unwrap();
         // The disk has 3000 bytes above its reserve and keeps saying so (a cached reading).
         let total = 1u64 << 40;
-        let free = effectcraft_render::disk_cache::disk_reserve(total) + 3000;
+        let free = effectwaraq_render::disk_cache::disk_reserve(total) + 3000;
         let reads = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
         let counter = reads.clone();
         let disk_space: std::sync::Arc<dyn Fn() -> Option<(u64, u64)> + Send + Sync> = std::sync::Arc::new(move || {
@@ -931,7 +931,7 @@ mod tests {
         std::fs::write(&a, vec![1u8; 2000]).unwrap();
         std::fs::write(&b, vec![2u8; 2000]).unwrap();
         let total = 1u64 << 40;
-        let free = effectcraft_render::disk_cache::disk_reserve(total) + 3000;
+        let free = effectwaraq_render::disk_cache::disk_reserve(total) + 3000;
         let disk_space: std::sync::Arc<dyn Fn() -> Option<(u64, u64)> + Send + Sync> = std::sync::Arc::new(move || Some((total, free)));
         configure(Some(LocalizeConfig { folder: local.clone(), max_bytes: 1 << 30, network: vec![], disk_space: Some(disk_space) }));
         let stamp = |p: &Path| FileStamp::of_metadata(&std::fs::metadata(p).unwrap());

@@ -3,30 +3,30 @@
 //! File ▸ Scripts menus listing scripts (egui_kittest, UI logic only).
 
 use crate::gpu_test::RenderSerial;
-use effectcraft_ui_egui::EffectcraftApp;
-use effectcraft_ui_egui::dock::PanelKind;
-use effectcraft_ui_egui::dock::WorkspaceExt as _;
+use effectwaraq_ui_egui::EffectwaraqApp;
+use effectwaraq_ui_egui::dock::PanelKind;
+use effectwaraq_ui_egui::dock::WorkspaceExt as _;
 use egui::{Event, Rect, pos2, vec2};
 use egui_kittest::Harness;
 use serde_json::json;
 
-fn harness() -> Harness<'static, EffectcraftApp> {
-    let mut s = effectcraft_host::session();
+fn harness() -> Harness<'static, EffectwaraqApp> {
+    let mut s = effectwaraq_host::session();
     s.execute("comp.new", json!({"name": "Main", "width": 320, "height": 180, "duration": 4})).unwrap();
     let mut h = Harness::builder()
         .with_size(egui::vec2(1400.0, 900.0))
-        .with_context_setup(effectcraft_ui_egui::framework::install_headless)
-        .build_eframe(|_| EffectcraftApp::new(s));
+        .with_context_setup(effectwaraq_ui_egui::framework::install_headless)
+        .build_eframe(|_| EffectwaraqApp::new(s));
     h.run_steps(3);
     h
 }
 
-fn rect(h: &Harness<'_, EffectcraftApp>, id: &str) -> Rect {
+fn rect(h: &Harness<'_, EffectwaraqApp>, id: &str) -> Rect {
     let e = h.state().auto.find(id).unwrap_or_else(|| panic!("no {id}"));
     Rect::from_min_size(pos2(e.rect[0], e.rect[1]), vec2(e.rect[2], e.rect[3]))
 }
 
-fn click(h: &mut Harness<'_, EffectcraftApp>, id: &str) {
+fn click(h: &mut Harness<'_, EffectwaraqApp>, id: &str) {
     let c = rect(h, id).center();
     h.input_mut().events.push(Event::PointerMoved(c));
     for pressed in [true, false] {
@@ -35,7 +35,7 @@ fn click(h: &mut Harness<'_, EffectcraftApp>, id: &str) {
     h.run_steps(3);
 }
 
-fn layer_names(h: &Harness<'_, EffectcraftApp>) -> Vec<String> {
+fn layer_names(h: &Harness<'_, EffectwaraqApp>) -> Vec<String> {
     h.state().session.active_comp().map(|c| c.layers.iter().map(|l| l.name.clone()).collect()).unwrap_or_default()
 }
 
@@ -89,17 +89,17 @@ fn script_windows_are_drawn_and_clickable() {
 /// frontends call `window.restoreScriptPanels` before building the app).
 #[test]
 fn panels_open_at_quit_dock_again_at_launch() {
-    use effectcraft_engine::config::{ConfigStore, MemoryConfig};
+    use effectwaraq_engine::config::{ConfigStore, MemoryConfig};
     let store = std::sync::Arc::new(MemoryConfig::default());
     store.write("Scripts/ScriptUI Panels/Hello Panel.jsx", "this.add('button', undefined, 'Hi', { name: 'hi' });").unwrap();
-    store.write(effectcraft_engine::commands::scripts::OPEN_PANELS_FILE, r#"{"open": ["Hello Panel.jsx"]}"#).unwrap();
-    let mut s = effectcraft_host::session();
+    store.write(effectwaraq_engine::commands::scripts::OPEN_PANELS_FILE, r#"{"open": ["Hello Panel.jsx"]}"#).unwrap();
+    let mut s = effectwaraq_host::session();
     s.config = Some(store.clone());
     s.execute("window.restoreScriptPanels", json!({})).unwrap();
     let mut h = Harness::builder()
         .with_size(egui::vec2(1400.0, 900.0))
-        .with_context_setup(effectcraft_ui_egui::framework::install_headless)
-        .build_eframe(|_| EffectcraftApp::new(s));
+        .with_context_setup(effectwaraq_ui_egui::framework::install_headless)
+        .build_eframe(|_| EffectwaraqApp::new(s));
     h.run_steps(3);
     let panel = h.state().session.script_ui.windows.iter().find(|w| w.script == "Hello Panel.jsx").expect("the panel's window").id;
     assert!(h.state().ui.dock.is_docked(PanelKind::ScriptPanel(panel)), "the panel docks");
@@ -107,7 +107,7 @@ fn panels_open_at_quit_dock_again_at_launch() {
     // Closing its tab forgets it for the next launch.
     h.state_mut().close_panel(PanelKind::ScriptPanel(panel));
     h.run_steps(2);
-    assert_eq!(store.read(effectcraft_engine::commands::scripts::OPEN_PANELS_FILE).as_deref(), Some(r#"{"open":[]}"#));
+    assert_eq!(store.read(effectwaraq_engine::commands::scripts::OPEN_PANELS_FILE).as_deref(), Some(r#"{"open":[]}"#));
 }
 
 /// A script copied into the Scripts folder while the app runs is listed in Edit ▸ Keyboard
@@ -115,32 +115,32 @@ fn panels_open_at_quit_dock_again_at_launch() {
 /// pressing it runs the script as its menu entry does.
 #[test]
 fn a_key_given_to_a_script_runs_it() {
-    use effectcraft_engine::config::{ConfigStore, MemoryConfig};
+    use effectwaraq_engine::config::{ConfigStore, MemoryConfig};
     let store = std::sync::Arc::new(MemoryConfig::default());
-    let mut s = effectcraft_host::session();
+    let mut s = effectwaraq_host::session();
     s.config = Some(store.clone());
     let mut h = Harness::builder()
         .with_size(egui::vec2(1400.0, 900.0))
-        .with_context_setup(effectcraft_ui_egui::framework::install_headless)
-        .build_eframe(|_| EffectcraftApp::new(s));
+        .with_context_setup(effectwaraq_ui_egui::framework::install_headless)
+        .build_eframe(|_| EffectwaraqApp::new(s));
     h.run_steps(3);
     assert!(h.state().session.shortcuts().find(r#"file.runScript {"name":"Rename Layers.jsx"}"#).is_some(), "the shortcut table is built");
     store.write("Scripts/Add Comp.jsx", "app.project.items.addComp('From Key', 64, 64, 1, 1, 25);").unwrap();
-    effectcraft_ui_egui::panels::shortcut_editor::open(h.state_mut());
+    effectwaraq_ui_egui::panels::shortcut_editor::open(h.state_mut());
     let script = json!({"name": "Add Comp.jsx"});
     let r = h.state_mut().session.execute("shortcuts.set", json!({"command": "file.runScript", "params": script, "keys": "Cmd+Alt+Shift+F7"})).unwrap();
     assert_eq!(r["command"], r#"file.runScript {"name":"Add Comp.jsx"}"#, "{r}");
     assert_eq!(r["keys"], json!(["Cmd+Alt+Shift+F7"]), "{r}");
     assert_eq!(r["conflicts"], json!([]), "{r}");
     h.state_mut().dialog = None;
-    let spec = effectcraft_ui_egui::native_menu::build(h.state());
+    let spec = effectwaraq_ui_egui::native_menu::build(h.state());
     let entry = spec.items().into_iter().find(|i| i.command == "file.runScript" && i.params == script).expect("the File ▸ Scripts entry");
     assert_eq!(entry.shortcut.as_deref(), Some("Cmd+Alt+Shift+F7"));
-    let (m, k, ..) = effectcraft_ui_egui::menus::bindings(&h.state().session)
+    let (m, k, ..) = effectwaraq_ui_egui::menus::bindings(&h.state().session)
         .into_iter()
         .find(|b| b.2 == "file.runScript" && b.3 == script)
         .expect("the key is bound to the script");
-    let made = |h: &Harness<'_, EffectcraftApp>| h.state().session.project.items.values().filter(|i| i.name == "From Key").count();
+    let made = |h: &Harness<'_, EffectwaraqApp>| h.state().session.project.items.values().filter(|i| i.name == "From Key").count();
     assert_eq!(made(&h), 0);
     for pressed in [true, false] {
         h.event(Event::Key { key: k, physical_key: Some(k), pressed, repeat: false, modifiers: m });
@@ -170,19 +170,19 @@ fn history_panel_jumps_between_branches() {
 #[test]
 fn on_draw_concave_fills_and_images_render() {
     let _device = crate::gpu_test::lock();
-    let dir = std::env::temp_dir().join(format!("effectcraft-scriptui-img-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("effectwaraq-scriptui-img-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let png = dir.join("green.png");
     image::RgbaImage::from_pixel(8, 8, image::Rgba([0, 255, 0, 255])).save(&png).unwrap();
     let png = png.to_string_lossy().replace('\\', "/");
-    let mut s = effectcraft_host::session();
+    let mut s = effectwaraq_host::session();
     s.execute("comp.new", json!({"name": "Main", "width": 320, "height": 180, "duration": 4})).unwrap();
     let mut h = Harness::builder()
         .with_size(egui::vec2(1400.0, 900.0))
         .with_pixels_per_point(1.0)
         .wgpu()
-        .with_context_setup(effectcraft_ui_egui::framework::install_headless)
-        .build_eframe(|_| EffectcraftApp::new(s));
+        .with_context_setup(effectwaraq_ui_egui::framework::install_headless)
+        .build_eframe(|_| EffectwaraqApp::new(s));
     h.run_steps(3);
     let code = format!(
         r#"
@@ -207,7 +207,7 @@ fn on_draw_concave_fills_and_images_render() {
     h.run_steps(4);
     let win = h.state().session.script_ui.windows[0].clone();
     let g = &win.root.children[0];
-    assert!(matches!(&g.draw[1], effectcraft_engine::scriptui::DrawOp::Image { image: Some(i), .. } if i.src.as_deref() == Some(png.as_str())));
+    assert!(matches!(&g.draw[1], effectwaraq_engine::scriptui::DrawOp::Image { image: Some(i), .. } if i.src.as_deref() == Some(png.as_str())));
     assert_eq!(win.root.children[1].image.as_ref().and_then(|i| i.src.clone()).as_deref(), Some(png.as_str()));
     let img = h.render_serialized().expect("render");
     if let Ok(d) = std::env::var("EC_SNAPSHOT_DIR") {
@@ -253,7 +253,7 @@ fn script_windows_send_mouse_events_to_listeners() {
     assert_eq!(r["ok"], true, "{r}");
     h.run_steps(3);
     let win = h.state().session.script_ui.windows[0].id;
-    let text = |h: &Harness<'_, EffectcraftApp>, name: &str| h.state().session.script_ui.windows[0].root.lookup(&json!(name)).cloned().unwrap();
+    let text = |h: &Harness<'_, EffectwaraqApp>, name: &str| h.state().session.script_ui.windows[0].root.lookup(&json!(name)).cloned().unwrap();
     let pad = rect(&h, &format!("scriptui.{win}.pad"));
     let at = pad.min + vec2(10.0, 20.0);
     click_at(&mut h, at);
@@ -338,7 +338,7 @@ fn script_windows_learn_the_size_they_are_given() {
     h.run_steps(2);
 }
 
-fn click_at(h: &mut Harness<'_, EffectcraftApp>, c: egui::Pos2) {
+fn click_at(h: &mut Harness<'_, EffectwaraqApp>, c: egui::Pos2) {
     h.input_mut().events.push(Event::PointerMoved(c));
     h.run_steps(1);
     for pressed in [true, false] {
@@ -348,13 +348,13 @@ fn click_at(h: &mut Harness<'_, EffectcraftApp>, c: egui::Pos2) {
 }
 #[test]
 fn scheduled_import_reveals_its_composition_without_manual_clicks() {
-    let mut s = effectcraft_host::session();
+    let mut s = effectwaraq_host::session();
     let result = s.execute("script.run", json!({"code": "var w=new Window('palette','Automatic import');var b=w.add('button',undefined,'Open');b.onClick=function(){app.scheduleTask(\"var c=app.project.items.addComp('Imported',64,64,1,1,25);c.openInViewer();\",0,false);};w.show();"})).unwrap();
     assert_eq!(result["ok"], true, "{result}");
     let mut h = Harness::builder()
         .with_size(egui::vec2(1400.0, 900.0))
-        .with_context_setup(effectcraft_ui_egui::framework::install_headless)
-        .build_eframe(|_| EffectcraftApp::new(s));
+        .with_context_setup(effectwaraq_ui_egui::framework::install_headless)
+        .build_eframe(|_| EffectwaraqApp::new(s));
     h.state_mut().ui.start_screen = true;
     h.run_steps(2);
     h.state_mut().session.execute("scriptui.click", json!({"window":"Automatic import","widget":"Open"})).unwrap();
@@ -405,7 +405,7 @@ fn script_browse_buttons_open_the_file_dialog() {
     assert_eq!(r["waiting"], true, "{r}");
     h.run_steps(3);
     let d = h.state().session.script_ui.windows.iter().find(|w| w.modal).unwrap().id;
-    let text = |h: &Harness<'_, EffectcraftApp>, name: &str| {
+    let text = |h: &Harness<'_, EffectwaraqApp>, name: &str| {
         h.state().session.script_ui.window(d).and_then(|w| w.root.lookup(&json!(name))).map(|w| w.text.clone()).unwrap_or_default()
     };
     click(&mut h, &format!("scriptui.{d}.browse"));
@@ -415,19 +415,19 @@ fn script_browse_buttons_open_the_file_dialog() {
     assert_eq!(text(&h, "out"), "(cancelled)", "a cancelled dialog gives the script null");
 
     // A dialog that doesn't block the frame answers when it closes.
-    let done: Arc<Mutex<Vec<(effectcraft_ui_egui::FileDialog, effectcraft_ui_egui::DialogDone)>>> = Arc::default();
+    let done: Arc<Mutex<Vec<(effectwaraq_ui_egui::FileDialog, effectwaraq_ui_egui::DialogDone)>>> = Arc::default();
     let queue = done.clone();
     h.state_mut().hooks.file_dialog_async = Some(Box::new(move |dialog, answer| queue.lock().unwrap().push((dialog, answer))));
     click(&mut h, &format!("scriptui.{d}.where"));
     let (dialog, answer) = done.lock().unwrap().pop().expect("the folder dialog is asked for");
-    assert_eq!(dialog, effectcraft_ui_egui::FileDialog::ScriptFolder { prompt: "Output folder".into(), start: String::new() });
+    assert_eq!(dialog, effectwaraq_ui_egui::FileDialog::ScriptFolder { prompt: "Output folder".into(), start: String::new() });
     let folder = std::env::temp_dir().to_string_lossy().to_string();
     answer(Ok(vec![folder.clone()]));
     h.run_steps(3);
     assert_eq!(text(&h, "out"), folder);
     // A dialog that ends without answering (its completion handler never runs) counts as
     // cancelled: the script doesn't wait for good.
-    h.state_mut().hooks.file_dialog_async = Some(Box::new(|_: effectcraft_ui_egui::FileDialog, answer: effectcraft_ui_egui::DialogDone| drop(answer)));
+    h.state_mut().hooks.file_dialog_async = Some(Box::new(|_: effectwaraq_ui_egui::FileDialog, answer: effectwaraq_ui_egui::DialogDone| drop(answer)));
     click(&mut h, &format!("scriptui.{d}.where"));
     h.run_steps(3);
     assert_eq!(text(&h, "out"), "(cancelled)");
@@ -441,7 +441,7 @@ fn script_browse_buttons_open_the_file_dialog() {
 /// `openDlg` / `saveDlg` / `selectDlg` reach the host's dialog, not just the filter's extensions.
 #[test]
 fn script_file_dialog_options_reach_the_host_dialog() {
-    use effectcraft_ui_egui::FileDialog;
+    use effectwaraq_ui_egui::FileDialog;
     use std::sync::{Arc, Mutex};
     let mut h = harness();
     let asked: Arc<Mutex<Vec<FileDialog>>> = Arc::default();
@@ -491,7 +491,7 @@ fn script_file_dialog_options_reach_the_host_dialog() {
 /// `File.openDialog` opens the file dialog and the panel's handler goes on with the file.
 #[test]
 fn a_docked_panel_button_opens_the_file_dialog() {
-    use effectcraft_engine::config::{ConfigStore, MemoryConfig};
+    use effectwaraq_engine::config::{ConfigStore, MemoryConfig};
     use std::sync::{Arc, Mutex};
     let store = Arc::new(MemoryConfig::default());
     let panel = r#"
@@ -506,12 +506,12 @@ fn a_docked_panel_button_opens_the_file_dialog() {
       p.layout.layout(true);
     "#;
     store.write("Scripts/ScriptUI Panels/Subtitles Panel.jsx", panel).unwrap();
-    let mut s = effectcraft_host::session();
+    let mut s = effectwaraq_host::session();
     s.config = Some(store.clone());
     let mut h = Harness::builder()
         .with_size(egui::vec2(1400.0, 900.0))
-        .with_context_setup(effectcraft_ui_egui::framework::install_headless)
-        .build_eframe(|_| EffectcraftApp::new(s));
+        .with_context_setup(effectwaraq_ui_egui::framework::install_headless)
+        .build_eframe(|_| EffectwaraqApp::new(s));
     h.run_steps(3);
     let asked: Arc<Mutex<Vec<Vec<String>>>> = Arc::default();
     let log = asked.clone();

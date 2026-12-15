@@ -11,9 +11,9 @@
 //! means) run on the CPU over the read-back layer (`effects::color_link_sample`) unless a Source
 //! Layer is chosen; the colouring runs here.
 
-use effectcraft_color::BlendMode;
-use effectcraft_effects::{Buf, EffectCtx};
-use effectcraft_raster::Image;
+use effectwaraq_color::BlendMode;
+use effectwaraq_effects::{Buf, EffectCtx};
+use effectwaraq_raster::Image;
 
 use rayon::prelude::*;
 
@@ -104,7 +104,7 @@ pub(crate) fn plane(e: &mut Enc, img: &GpuImage, kind: u32, prop: u32, soft: f64
 
 /// Most texture reads [`gauss_plane`] dispatches; above it the effect renders on the CPU (#3816).
 /// A box pass reads, per pixel, the part of its window inside the line, so a sigma near
-/// [`effectcraft_raster::blur::box_radii`]'s cap reads every line in full for every pixel:
+/// [`effectwaraq_raster::blur::box_radii`]'s cap reads every line in full for every pixel:
 /// about 1.5e11 reads at 3840 × 2160. The widest blur the controls allow, Advanced Lightning's
 /// Glow Radius 1000 (sigma 333), reads about 3.3e10 there and stays on the GPU.
 pub(crate) const PLANE_BLUR_MAX_READS: f64 = (1u64 << 36) as f64;
@@ -118,7 +118,7 @@ pub(crate) fn plane_blur_reads(width: u32, height: u32, sx: f64, sy: f64) -> f64
         .into_iter()
         .filter(|&(sigma, _)| sigma > 0.05)
         .flat_map(|(sigma, line)| {
-            effectcraft_raster::blur::box_radii(sigma, 3).into_iter().filter(|&r| r > 0).map(move |r| (2.0 * r as f64 + 1.0).min(f64::from(line) + 2.0))
+            effectwaraq_raster::blur::box_radii(sigma, 3).into_iter().filter(|&r| r > 0).map(move |r| (2.0 * r as f64 + 1.0).min(f64::from(line) + 2.0))
         })
         .map(|window| pixels * window)
         .sum()
@@ -142,7 +142,7 @@ pub(crate) fn gauss_plane(e: &mut Enc, img: &GpuImage, sx: f64, sy: f64) -> Opti
         if sigma <= 0.05 {
             continue;
         }
-        for r in effectcraft_raster::blur::box_radii(sigma, 3) {
+        for r in effectwaraq_raster::blur::box_radii(sigma, 3) {
             if r == 0 {
                 continue;
             }
@@ -199,7 +199,7 @@ fn vector_blur(e: &mut Enc, ctx: &EffectCtx, b: GBuf) -> Option<GBuf> {
     // Not on the GPU path: Ridge Smoothness, another Property or a Vector Map; the CPU effect renders it.
     if ctx.params.f("ridgeSmoothness") > 0.0
         || ctx.params.e("property") != 4
-        || matches!(ctx.params.get("vectorMap"), Some(effectcraft_keyframe::Value::Layer(Some(_))))
+        || matches!(ctx.params.get("vectorMap"), Some(effectwaraq_keyframe::Value::Layer(Some(_))))
     {
         return None;
     }
@@ -250,7 +250,7 @@ fn point(e: &mut Enc, id: &str, ctx: &EffectCtx, b: GBuf) -> Option<GBuf> {
             let knee = 1.0 - (rolloff / 100.0).clamp(0.0, 0.99);
             let version_2 = pr.f("version") >= 2.0;
             // Version 1 keeps the saved Gamma, where 1.7 gives linear output.
-            let gamma = if version_2 { effectcraft_effects::cineon_gamma(pr) } else { pr.f("gamma") };
+            let gamma = if version_2 { effectwaraq_effects::cineon_gamma(pr) } else { pr.f("gamma") };
             p.u[0] = [0, pr.e("conversionType"), version_2 as u32, 0];
             p.f[0] = [offset(black, white), knee, white, gamma as f32];
             p.f[1] = [pr.f("internalBlackPoint") as f32, pr.f("internalWhitePoint") as f32, 0.0, 0.0];
@@ -274,31 +274,31 @@ fn point(e: &mut Enc, id: &str, ctx: &EffectCtx, b: GBuf) -> Option<GBuf> {
             p.f[0] = pr.color("highlightColor");
         }
         "ec.channel.cccomposite" => {
-            if matches!(pr.get("topLayer"), Some(effectcraft_keyframe::Value::Layer(Some(_)))) {
+            if matches!(pr.get("topLayer"), Some(effectwaraq_keyframe::Value::Layer(Some(_)))) {
                 // A Top Layer is composited on the CPU.
                 return None;
             }
             if let Some(source) = ctx.env.host.and_then(|h| h.original()) {
-                let fitted = effectcraft_effects::util::fit_buffer(source, b.img.width, b.img.height, b.offset, b.scale);
+                let fitted = effectwaraq_effects::util::fit_buffer(source, b.img.width, b.img.height, b.offset, b.scale);
                 original = Some(e.g.upload_image(&fitted)?);
             }
             p.u[1][0] = original.is_some() as u32;
             let m = pr.e("compositeOriginal");
-            let mode = if m == 1 { BlendMode::Normal } else { effectcraft_effects::cc_composite_mode(m) };
+            let mode = if m == 1 { BlendMode::Normal } else { effectwaraq_effects::cc_composite_mode(m) };
             p.u[0] = [6, (m == 1) as u32, mode_id(mode), pr.b("rgbOnly") as u32];
             p.f[0][0] = (pr.f("opacity") as f32 / 100.0).clamp(0.0, 1.0);
         }
         "ec.color.colorlink" => {
             // The sample statistics run on the CPU (the layer's own pixels are read back).
             let own = if ctx.layer_param("sourceLayer", false).is_none() { Some(e.download(&b.img)?) } else { None };
-            let (c, sa) = effectcraft_effects::color_link_sample(ctx, own.as_ref())?;
+            let (c, sa) = effectwaraq_effects::color_link_sample(ctx, own.as_ref())?;
             let op = (pr.f("opacity") / 100.0).clamp(0.0, 1.0) as f32;
             let stencil = pr.b("stencilOriginalAlpha") as u32;
             if pr.e("sampleSource") >= 6 {
                 p.u[0] = [4, stencil, 0, 0];
                 p.f[0] = [sa, op, 0.0, 0.0];
             } else {
-                p.u[0] = [5, stencil, mode_id(effectcraft_effects::color_link_mode(ctx)), 0];
+                p.u[0] = [5, stencil, mode_id(effectwaraq_effects::color_link_mode(ctx)), 0];
                 p.f[0] = [c[0] * op, c[1] * op, c[2] * op, op];
             }
         }
@@ -316,11 +316,11 @@ fn block_load(e: &mut Enc, ctx: &EffectCtx, mut b: GBuf) -> Option<GBuf> {
     }
     let (w, h) = (b.img.width as usize, b.img.height as usize);
     let nlev = (w.max(h).max(2) as f64).log2().ceil() as u32;
-    let passes = effectcraft_effects::block_reveal_passes(ctx.params.get("scans").map_or(32.0, effectcraft_keyframe::Value::as_f64), nlev);
+    let passes = effectwaraq_effects::block_reveal_passes(ctx.params.get("scans").map_or(32.0, effectwaraq_keyframe::Value::as_f64), nlev);
     let lp = c * passes as f64;
     let done = lp.floor() as u32;
     let frac = (lp - done as f64) as f32;
-    let size = |k: u32| effectcraft_effects::block_reveal_size(passes, nlev, k);
+    let size = |k: u32| effectwaraq_effects::block_reveal_size(passes, nlev, k);
     let means = |e: &mut Enc, s: usize| {
         let mut p = Params::default();
         p.u[0][0] = s as u32;
@@ -373,7 +373,7 @@ fn bump(e: &mut Enc, id: &str, ctx: &EffectCtx, b: GBuf) -> Option<GBuf> {
     }
     let glass = id == "ec.stylize.ccglass";
     // stylize3::height_field.
-    let src = crate::fx_key::fitted(e, ctx, &b, effectcraft_effects::bump_layer_id(ctx), true, false)?.unwrap_or_else(|| b.img.clone());
+    let src = crate::fx_key::fitted(e, ctx, &b, effectwaraq_effects::bump_layer_id(ctx), true, false)?.unwrap_or_else(|| b.img.clone());
     let soft = ctx.params.f("softness") * b.scale * 0.5;
     let mut hf = plane(e, &src, 1, ctx.params.e("property"), soft)?;
     let height = ctx.params.f("height") as f32 / 100.0;
@@ -387,7 +387,7 @@ fn bump(e: &mut Enc, id: &str, ctx: &EffectCtx, b: GBuf) -> Option<GBuf> {
             hf = clamp_plane(e, &hf, lo.min(hi), hi.max(lo));
         }
     }
-    let l = effectcraft_effects::BumpLight::from(ctx, &geo(&b));
+    let l = effectwaraq_effects::BumpLight::from(ctx, &geo(&b));
     let mut p = Params::default();
     p.u[0] = [glass as u32, l.point as u32, 0, 0];
     p.f[0] = [height * 25.0, disp, (height != 0.0) as u32 as f32, l.height];
@@ -399,8 +399,8 @@ fn bump(e: &mut Enc, id: &str, ctx: &EffectCtx, b: GBuf) -> Option<GBuf> {
 }
 
 /// An empty CPU buffer with `b`'s geometry (for CPU helpers that only read positions).
-fn geo(b: &GBuf) -> effectcraft_effects::Buf {
-    effectcraft_effects::Buf { img: Image { width: b.img.width, height: b.img.height, data: vec![] }, offset: b.offset, scale: b.scale }
+fn geo(b: &GBuf) -> effectwaraq_effects::Buf {
+    effectwaraq_effects::Buf { img: Image { width: b.img.width, height: b.img.height, data: vec![] }, offset: b.offset, scale: b.scale }
 }
 
 /// Clamp a plane (x) into [lo, hi] (Plane::map with f32::clamp).
@@ -420,7 +420,7 @@ fn hextile(e: &mut Enc, ctx: &EffectCtx, b: GBuf) -> Option<GBuf> {
     if count.checked_mul(8)? > e.g.device.limits().max_storage_buffer_binding_size as usize {
         return None;
     }
-    let geometry = effectcraft_effects::HexTile::new(
+    let geometry = effectwaraq_effects::HexTile::new(
         ctx,
         &Buf { img: Image { width: b.img.width, height: b.img.height, data: vec![] }, offset: b.offset, scale: b.scale },
     );
@@ -451,7 +451,7 @@ fn smoothie(e: &mut Enc, ctx: &EffectCtx, b: GBuf) -> Option<GBuf> {
 // Inner/Outer Key (keying2)
 
 fn inner_outer(e: &mut Enc, ctx: &EffectCtx, b: GBuf) -> Option<GBuf> {
-    let Some(plan) = effectcraft_effects::inner_outer_plan(ctx, &geo(&b)) else { return Some(b) };
+    let Some(plan) = effectwaraq_effects::inner_outer_plan(ctx, &geo(&b)) else { return Some(b) };
     let (w, h) = (b.img.width, b.img.height);
     let mut tri = Image::new(w, h);
     for (px, &t) in tri.data.iter_mut().zip(&plan.tri.data) {

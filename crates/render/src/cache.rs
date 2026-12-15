@@ -21,9 +21,9 @@ use std::collections::HashMap;
 use std::hash::{Hash, Hasher};
 use std::sync::{Arc, Mutex};
 
-use effectcraft_effects::Buf;
-use effectcraft_keyframe::Value;
-use effectcraft_project::{FootageKind, ItemKind, Layer, LayerSource, Node, PropGroup};
+use effectwaraq_effects::Buf;
+use effectwaraq_keyframe::Value;
+use effectwaraq_project::{FootageKind, ItemKind, Layer, LayerSource, Node, PropGroup};
 
 use crate::disk_cache::{EntryFiles, SharedVirtualFileId, VirtualFileId, layer_disk_key};
 use crate::eval::EvalCtx;
@@ -373,7 +373,7 @@ impl LayerCache {
     /// `took`: what making it took (`None`: not timed; a typical cost is assumed,
     /// [`crate::memory::DEFAULT_LAYER_US_PER_MB`]).
     fn insert_mem(&self, key: u64, buf: Arc<Buf>, files: Arc<ReadFiles>, took: Option<std::time::Duration>) -> (Arc<Buf>, Arc<ReadFiles>) {
-        let bytes = buf.img.data.len() * std::mem::size_of::<effectcraft_raster::Px>();
+        let bytes = buf.img.data.len() * std::mem::size_of::<effectwaraq_raster::Px>();
         let cost_us = took.map_or_else(
             || crate::memory::default_cost(bytes, crate::memory::DEFAULT_LAYER_US_PER_MB),
             |t| u64::try_from(t.as_micros()).unwrap_or(u64::MAX).max(1),
@@ -490,7 +490,7 @@ struct Fetched {
 
 /// The memory a buffer's pixels take, in bytes.
 fn buf_bytes(b: &Buf) -> usize {
-    b.img.data.len().saturating_mul(std::mem::size_of::<effectcraft_raster::Px>())
+    b.img.data.len().saturating_mul(std::mem::size_of::<effectwaraq_raster::Px>())
 }
 
 #[derive(Default)]
@@ -672,14 +672,14 @@ fn time_dependent(layer: &Layer, effects: bool) -> bool {
         && let Some(fx) = layer.effects()
     {
         for g in fx.groups() {
-            if let effectcraft_project::GroupKind::Effect { effect } = &g.kind
+            if let effectwaraq_project::GroupKind::Effect { effect } = &g.kind
                 && g.enabled
-                && effectcraft_effects::is_time_dependent(effect)
+                && effectwaraq_effects::is_time_dependent(effect)
             {
                 return true;
             }
             // Clone strokes reading another layer or another time.
-            if g.enabled && effectcraft_effects::paint::is_paint(g) && effectcraft_effects::paint::cache_key(g, 0.0).1 {
+            if g.enabled && effectwaraq_effects::paint::is_paint(g) && effectwaraq_effects::paint::cache_key(g, 0.0).1 {
                 return true;
             }
         }
@@ -716,7 +716,7 @@ fn group_has(g: &PropGroup, match_id: &str) -> bool {
 /// a fast-conformed clip mixes every source frame the comp frame spans (#3180), so a time
 /// stretch or remap change can alter the pixels at an unchanged source time.
 fn hash_blend_spans(h: &mut KeyHasher, ctx: &EvalCtx, layer: &Layer) {
-    if crate::frames::frame_blend_mode(ctx, layer) != effectcraft_project::FrameBlend::Off {
+    if crate::frames::frame_blend_mode(ctx, layer) != effectwaraq_project::FrameBlend::Off {
         crate::frames::blend_spans(ctx, layer).hash(h);
     }
 }
@@ -792,10 +792,10 @@ fn reads_other_times(layer: &Layer, effects: Option<usize>) -> bool {
         && layer.effects().is_some_and(|fx| {
             fx.groups().take(effects.unwrap_or(usize::MAX)).any(|g| {
                 g.enabled
-                    && matches!(&g.kind, effectcraft_project::GroupKind::Effect { effect }
+                    && matches!(&g.kind, effectwaraq_project::GroupKind::Effect { effect }
                         if effect.starts_with("ec.time.")
-                            || effectcraft_effects::reads_param_history(effect)
-                            || (!effect.starts_with("ec.") && effectcraft_effects::plugin::reads_other_times(effect)))
+                            || effectwaraq_effects::reads_param_history(effect)
+                            || (!effect.starts_with("ec.") && effectwaraq_effects::plugin::reads_other_times(effect)))
             })
         })
 }
@@ -816,7 +816,7 @@ fn history_unkeyable(layer: &Layer, effects: Option<usize>) -> bool {
 ///   file drop them as any other.
 ///
 /// Movies and other sequences stay in the media pool only.
-fn cached_footage(ctx: &EvalCtx, item: effectcraft_project::ItemId) -> bool {
+fn cached_footage(ctx: &EvalCtx, item: effectwaraq_project::ItemId) -> bool {
     ctx.project.item(item).is_some_and(|it| {
         it.proxy.is_none()
             && matches!(&it.kind, ItemKind::Footage(f) if f.kind == FootageKind::Still
@@ -827,7 +827,7 @@ fn cached_footage(ctx: &EvalCtx, item: effectcraft_project::ItemId) -> bool {
 /// Does the layer have an animated mask that motion blur may draw at other times (Layer ▸ Mask ▸
 /// Motion Blur On, or Same As Layer with the layer blurred)?
 fn mask_motion_blur(ctx: &EvalCtx, layer: &Layer, blur: bool) -> bool {
-    use effectcraft_project::{GroupKind, MaskMotionBlur};
+    use effectwaraq_project::{GroupKind, MaskMotionBlur};
     fn animated(g: &PropGroup) -> bool {
         g.children.iter().any(|c| match c {
             Node::Prop(p) => !p.keys.is_empty() || p.has_expression(),
@@ -911,8 +911,8 @@ fn key_any(ctx: &EvalCtx, layer: &Layer, scale: f64, draft: bool, blur: bool, fo
                 // stretched layer) share the entry (#3271).
                 let whole_frames = f.kind == FootageKind::Sequence
                     && it.proxy.is_none()
-                    && f.fields == effectcraft_project::FieldOrder::Off
-                    && crate::frames::frame_blend_mode(ctx, layer) == effectcraft_project::FrameBlend::Off;
+                    && f.fields == effectwaraq_project::FieldOrder::Off
+                    && crate::frames::frame_blend_mode(ctx, layer) == effectwaraq_project::FrameBlend::Off;
                 if whole_frames {
                     0x5e9_u16.hash(&mut h);
                     crate::frames::frame_position(ctx.source_time(layer), f.frame_rate).0.hash(&mut h);
@@ -955,7 +955,7 @@ fn key_any(ctx: &EvalCtx, layer: &Layer, scale: f64, draft: bool, blur: bool, fo
     for c in &layer.props.children {
         // Transform is applied later; Layer Styles are keyed separately (see [`styles_key`]).
         if let Node::Group(g) = c
-            && (g.match_id == "transform" || g.match_id == effectcraft_project::styles::GROUP)
+            && (g.match_id == "transform" || g.match_id == effectwaraq_project::styles::GROUP)
         {
             continue;
         }
@@ -996,8 +996,8 @@ fn key_any(ctx: &EvalCtx, layer: &Layer, scale: f64, draft: bool, blur: bool, fo
         && let Some(fx) = layer.effects()
     {
         let lt = layer.layer_time(ctx.time).seconds();
-        for g in fx.groups().filter(|g| g.enabled && effectcraft_effects::paint::is_paint(g)) {
-            effectcraft_effects::paint::cache_key(g, lt).0.hash(&mut h);
+        for g in fx.groups().filter(|g| g.enabled && effectwaraq_effects::paint::is_paint(g)) {
+            effectwaraq_effects::paint::cache_key(g, lt).0.hash(&mut h);
         }
     }
     // Mask motion blur draws animated masks at the shutter's other times too: their values at
@@ -1040,7 +1040,7 @@ fn reads_comp_scene(layer: &Layer) -> bool {
         && layer.effects().is_some_and(|fx| {
             fx.groups().any(|g| {
                 g.enabled
-                    && matches!(&g.kind, effectcraft_project::GroupKind::Effect { effect } if effectcraft_effects::READS_COMP_SCENE.contains(&effect.as_str()))
+                    && matches!(&g.kind, effectwaraq_project::GroupKind::Effect { effect } if effectwaraq_effects::READS_COMP_SCENE.contains(&effect.as_str()))
             })
         })
 }
@@ -1097,8 +1097,8 @@ mod shared_insert_tests {
     use std::sync::Arc;
 
     use super::LayerCache;
-    use effectcraft_effects::Buf;
-    use effectcraft_raster::Image;
+    use effectwaraq_effects::Buf;
+    use effectwaraq_raster::Image;
 
     /// #3301 review: the memory accountant is offered only buffers nobody else holds; dropping
     /// one a render still holds would free nothing, and its bytes would be counted as freed.
@@ -1313,7 +1313,7 @@ mod shared_insert_tests {
         let (first, second) = (files(1), files(2));
         let a = buf();
         cache.insert(3, a.clone(), first.clone());
-        let project = effectcraft_project::Project::default();
+        let project = effectwaraq_project::Project::default();
         let log = ReadLog::new();
         let mut r = Renderer::new(&project, &NoFootage, RenderOpts::default());
         r.cache = Some(&cache);

@@ -1,11 +1,11 @@
 //! #1118: a preview with Video off in the Preview panel says so while it plays.
 
-use effectcraft_engine::Session;
-use effectcraft_ui_egui::EffectcraftApp;
+use effectwaraq_engine::Session;
+use effectwaraq_ui_egui::EffectwaraqApp;
 use egui_kittest::Harness;
 use serde_json::json;
 
-fn frame(h: &Harness<'_, EffectcraftApp>) -> i64 {
+fn frame(h: &Harness<'_, EffectwaraqApp>) -> i64 {
     let app = h.state();
     let c = app.session.active_comp().unwrap();
     c.frame_rate.frame_at(app.session.time())
@@ -22,10 +22,10 @@ fn an_audio_only_preview_says_video_preview_is_off() {
     let mut h = Harness::builder()
         .with_size(egui::vec2(1400.0, 900.0))
         .with_step_dt(1.0 / 30.0)
-        .with_context_setup(effectcraft_ui_egui::framework::install_headless)
-        .build_eframe(|_| EffectcraftApp::new(s));
+        .with_context_setup(effectwaraq_ui_egui::framework::install_headless)
+        .build_eframe(|_| EffectwaraqApp::new(s));
     h.run_steps(4);
-    let chip = |h: &Harness<'_, EffectcraftApp>| h.ctx.data(|d| d.get_temp::<egui::Rect>(egui::Id::unique("viewer-video-off-chip")));
+    let chip = |h: &Harness<'_, EffectwaraqApp>| h.ctx.data(|d| d.get_temp::<egui::Rect>(egui::Id::unique("viewer-video-off-chip")));
     assert!(chip(&h).is_none());
     let now = h.ctx.input(|i| i.time);
     h.state_mut().play(now);

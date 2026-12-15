@@ -1,7 +1,7 @@
 //! Project links (Help ▸ docs, the About dialog) and the Home screen's Waraq apps list.
 //!
 //! The links the app shows and opens. The
-//! ArtCraft community links were removed; the Home screen lists the other Waraq apps instead.
+//! Waraq community links were removed; the Home screen lists the other Waraq apps instead.
 
 pub const APP_NAME: &str = "EffectWaraq";
 /// The Waraq family's website: every entry of [`WARAQ_APPS`] opens it, and so does the Home

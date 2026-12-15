@@ -3,10 +3,10 @@
 //! Timeline reaches the last of thousands of layers; the Progress panel lists the footage check
 //! started by a lazy open.
 
-use effectcraft_engine::Session;
-use effectcraft_engine::perf::{LargeSpec, large_project};
-use effectcraft_ui_egui::EffectcraftApp;
-use effectcraft_ui_egui::dock::PanelKind;
+use effectwaraq_engine::Session;
+use effectwaraq_engine::perf::{LargeSpec, large_project};
+use effectwaraq_ui_egui::EffectwaraqApp;
+use effectwaraq_ui_egui::dock::PanelKind;
 use egui_kittest::Harness;
 use serde_json::json;
 
@@ -14,11 +14,11 @@ fn spec() -> LargeSpec {
     LargeSpec { comps: 8, main_layers: 1500, comp_layers: 3, footage: 90, sequence_frames: 12, nest_depth: 3, expression_every: 5, ..Default::default() }
 }
 
-fn harness(s: Session) -> Harness<'static, EffectcraftApp> {
+fn harness(s: Session) -> Harness<'static, EffectwaraqApp> {
     let mut h = Harness::builder()
         .with_size(egui::vec2(1400.0, 900.0))
-        .with_context_setup(effectcraft_ui_egui::framework::install_headless)
-        .build_eframe(|_| EffectcraftApp::new(s));
+        .with_context_setup(effectwaraq_ui_egui::framework::install_headless)
+        .build_eframe(|_| EffectwaraqApp::new(s));
     h.run_steps(3);
     h
 }
@@ -38,14 +38,14 @@ fn project_panel_scrolls_and_reveals_the_selection() {
     h.run_steps(3);
     // Far more rows than fit: a scroll bar, and the bottom rows aren't drawn yet.
     assert!(h.state().auto.find("project.vscroll").is_some());
-    let drawn = |h: &Harness<'_, EffectcraftApp>| {
+    let drawn = |h: &Harness<'_, EffectwaraqApp>| {
         h.state().auto.previous.iter().filter(|e| e.id.starts_with("project.item.") && e.id.matches('.').count() == 2).count()
     };
     let rows = drawn(&h);
     assert!(rows > 5 && rows < 80, "only the rows in view are drawn: {rows}");
     // Selecting an item (a command, an agent) scrolls it into view.
     let footage =
-        h.state().session.project.items.values().filter(|i| matches!(i.kind, effectcraft_engine::project::ItemKind::Footage(_))).map(|i| i.id.0).max().unwrap();
+        h.state().session.project.items.values().filter(|i| matches!(i.kind, effectwaraq_engine::project::ItemKind::Footage(_))).map(|i| i.id.0).max().unwrap();
     h.state_mut().session.execute("project.select", json!({"items": [footage]})).unwrap();
     h.run_steps(3);
     assert!(h.state().auto.find(&format!("project.item.{footage}")).is_some(), "selected item scrolled into view");
@@ -67,7 +67,7 @@ fn comp_thumbnail_renders_off_the_ui_thread() {
     let mut landed = false;
     for _ in 0..400 {
         h.step();
-        if h.state().auto.find("project.thumbnail").is_some() && effectcraft_ui_egui::panels::project::cached_thumbnail(&h.ctx, main).is_some() {
+        if h.state().auto.find("project.thumbnail").is_some() && effectwaraq_ui_egui::panels::project::cached_thumbnail(&h.ctx, main).is_some() {
             landed = true;
             break;
         }
@@ -85,8 +85,8 @@ fn a_footage_reload_gives_the_panel_thumbnail_a_new_key() {
     h.state_mut().session.execute("project.select", json!({"items": [main.0]})).unwrap();
     h.state_mut().show_panel(PanelKind::Project);
     let id = egui::Id::unique(("proj-thumb-key", main.0));
-    let shown = |h: &egui_kittest::Harness<'_, EffectcraftApp>| h.ctx.data(|d| d.get_temp::<(u64, u64, u64, i64, u128, f64)>(id)).map(|k| k.4);
-    let want = |h: &egui_kittest::Harness<'_, EffectcraftApp>| h.state().session.thumbnail_key(main, effectcraft_engine::time::Tick::ZERO, 192);
+    let shown = |h: &egui_kittest::Harness<'_, EffectwaraqApp>| h.ctx.data(|d| d.get_temp::<(u64, u64, u64, i64, u128, f64)>(id)).map(|k| k.4);
+    let want = |h: &egui_kittest::Harness<'_, EffectwaraqApp>| h.state().session.thumbnail_key(main, effectwaraq_engine::time::Tick::ZERO, 192);
     h.run_steps(2);
     let before = shown(&h);
     assert!(before.is_some() && before == want(&h));
@@ -158,7 +158,7 @@ fn lazy_open_lists_the_footage_check_in_the_progress_panel() {
     }
     assert!(h.state().session.tasks.is_empty());
     let missing =
-        h.state().session.project.items.values().filter(|i| matches!(&i.kind, effectcraft_engine::project::ItemKind::Footage(f) if f.missing)).count();
+        h.state().session.project.items.values().filter(|i| matches!(&i.kind, effectwaraq_engine::project::ItemKind::Footage(f) if f.missing)).count();
     assert_eq!(missing, spec().footage);
     assert!(!h.state().session.is_dirty(), "the check doesn't modify the project");
     let _ = std::fs::remove_file(path);

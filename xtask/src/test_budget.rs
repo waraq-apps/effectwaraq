@@ -465,11 +465,11 @@ mod tests {
 runtime-percent = 25
 runtime-seconds = 10
 
-[packages.effectcraft-engine]
+[packages.effectwaraq-engine]
 tests = 3
 seconds = 40.0
 
-[packages.effectcraft-time]
+[packages.effectwaraq-time]
 tests = 2
 seconds = 1
 "#;
@@ -477,16 +477,16 @@ seconds = 1
     // The shape nextest writes: one testsuite per binary id, failures and flaky reruns as children.
     const JUNIT: &str = r#"<?xml version="1.0" encoding="UTF-8"?>
 <testsuites name="nextest-run" tests="5" failures="1" errors="0" uuid="x" timestamp="2026-12-07T00:00:00Z" time="9.0">
-    <testsuite name="effectcraft-engine" tests="2" disabled="0" errors="0" failures="1">
-        <testcase name="a::one" classname="effectcraft-engine" timestamp="t" time="10.5"/>
-        <testcase name="a::two" classname="effectcraft-engine" timestamp="t" time="20.0"><failure type="test failure">boom</failure></testcase>
+    <testsuite name="effectwaraq-engine" tests="2" disabled="0" errors="0" failures="1">
+        <testcase name="a::one" classname="effectwaraq-engine" timestamp="t" time="10.5"/>
+        <testcase name="a::two" classname="effectwaraq-engine" timestamp="t" time="20.0"><failure type="test failure">boom</failure></testcase>
     </testsuite>
-    <testsuite name="effectcraft-engine::it" tests="1" disabled="0" errors="0" failures="0">
-        <testcase name="b::three" classname="effectcraft-engine::it" timestamp="t" time="5.25"><flakyFailure type="test failure"/></testcase>
+    <testsuite name="effectwaraq-engine::it" tests="1" disabled="0" errors="0" failures="0">
+        <testcase name="b::three" classname="effectwaraq-engine::it" timestamp="t" time="5.25"><flakyFailure type="test failure"/></testcase>
     </testsuite>
-    <testsuite name="effectcraft-time" tests="2" disabled="0" errors="0" failures="0">
-        <testcase name="c" classname="effectcraft-time" timestamp="t" time="0.5"/>
-        <testcase name="d" classname="effectcraft-time" timestamp="t" time="0.1"><skipped/></testcase>
+    <testsuite name="effectwaraq-time" tests="2" disabled="0" errors="0" failures="0">
+        <testcase name="c" classname="effectwaraq-time" timestamp="t" time="0.5"/>
+        <testcase name="d" classname="effectwaraq-time" timestamp="t" time="0.1"><skipped/></testcase>
     </testsuite>
 </testsuites>
 "#;
@@ -503,30 +503,30 @@ seconds = 1
     fn junit_sums_each_package_across_its_binaries_and_leaves_out_skipped_tests() {
         let m = parse_junit(JUNIT).unwrap();
         assert_eq!(m.len(), 2);
-        assert_eq!(m["effectcraft-engine"].tests, 3);
-        assert!((m["effectcraft-engine"].seconds - 35.75).abs() < 1e-9);
-        assert_eq!(m["effectcraft-time"].tests, 1);
+        assert_eq!(m["effectwaraq-engine"].tests, 3);
+        assert!((m["effectwaraq-engine"].seconds - 35.75).abs() < 1e-9);
+        assert_eq!(m["effectwaraq-time"].tests, 1);
     }
 
     #[test]
     fn one_more_test_is_over_but_runtime_noise_within_the_tolerance_is_not() {
         let b = parse_budget(BUDGET).unwrap();
         // 40 s budget: the limit is 40 * 1.25 + 10 = 60 s.
-        assert!(compare(&measured(&[("effectcraft-engine", 3, 59.0)]), &b).is_empty());
-        assert!(matches!(compare(&measured(&[("effectcraft-engine", 3, 61.0)]), &b)[..], [Finding::Over { .. }]));
-        assert!(matches!(compare(&measured(&[("effectcraft-engine", 4, 30.0)]), &b)[..], [Finding::Over { .. }]));
+        assert!(compare(&measured(&[("effectwaraq-engine", 3, 59.0)]), &b).is_empty());
+        assert!(matches!(compare(&measured(&[("effectwaraq-engine", 3, 61.0)]), &b)[..], [Finding::Over { .. }]));
+        assert!(matches!(compare(&measured(&[("effectwaraq-engine", 4, 30.0)]), &b)[..], [Finding::Over { .. }]));
     }
 
     #[test]
     fn a_package_without_an_entry_is_over() {
         let b = parse_budget(BUDGET).unwrap();
-        assert!(matches!(compare(&measured(&[("effectcraft-new", 1, 0.1)]), &b)[..], [Finding::Over { .. }]));
+        assert!(matches!(compare(&measured(&[("effectwaraq-new", 1, 0.1)]), &b)[..], [Finding::Over { .. }]));
     }
 
     #[test]
     fn fewer_tests_or_a_much_faster_run_passes_with_a_hint() {
         let b = parse_budget(BUDGET).unwrap();
-        for m in [measured(&[("effectcraft-engine", 2, 40.0)]), measured(&[("effectcraft-engine", 3, 20.0)])] {
+        for m in [measured(&[("effectwaraq-engine", 2, 40.0)]), measured(&[("effectwaraq-engine", 3, 20.0)])] {
             let f = compare(&m, &b);
             assert!(matches!(f[..], [Finding::Under { .. }]));
             assert!(report(1, &f, "test", Acceptance::default()).is_ok());
@@ -536,10 +536,10 @@ seconds = 1
     #[test]
     fn a_rise_fails_with_the_label_and_new_numbers_and_passes_when_accepted() {
         let b = parse_budget(BUDGET).unwrap();
-        let f = compare(&measured(&[("effectcraft-engine", 5, 41.23)]), &b);
+        let f = compare(&measured(&[("effectwaraq-engine", 5, 41.23)]), &b);
         let e = report(1, &f, "test", Acceptance::default()).unwrap_err();
         assert!(e.contains("`test-budget` label"), "{e}");
-        assert!(e.contains("[packages.effectcraft-engine]\ntests = 5\nseconds = 41.3"), "{e}");
+        assert!(e.contains("[packages.effectwaraq-engine]\ntests = 5\nseconds = 41.3"), "{e}");
         assert!(report(1, &f, "test", Acceptance { label: true, ..Acceptance::default() }).is_ok());
     }
 
@@ -547,16 +547,16 @@ seconds = 1
     fn a_count_rise_red_check_proved_passes_without_the_label_but_a_slower_run_does_not() {
         let b = parse_budget(BUDGET).unwrap();
         let red = |n| Acceptance { red_proven: n, ..Acceptance::default() };
-        let two_more = compare(&measured(&[("effectcraft-engine", 4, 40.0), ("effectcraft-time", 3, 1.0)]), &b);
+        let two_more = compare(&measured(&[("effectwaraq-engine", 4, 40.0), ("effectwaraq-time", 3, 1.0)]), &b);
         assert!(report(2, &two_more, "test", red(2)).is_ok());
         assert!(report(2, &two_more, "test", red(1)).is_err());
-        let slower = compare(&measured(&[("effectcraft-engine", 4, 90.0)]), &b);
+        let slower = compare(&measured(&[("effectwaraq-engine", 4, 90.0)]), &b);
         assert!(report(1, &slower, "test", red(1)).is_err());
     }
 
     #[test]
     fn a_provisional_baseline_reports_a_rise_without_failing() {
-        let m = measured(&[("effectcraft-engine", 9, 40.0)]);
+        let m = measured(&[("effectwaraq-engine", 9, 40.0)]);
         let b = parse_budget(&format!("report-only = true\n{BUDGET}")).unwrap();
         let f = compare(&m, &b);
         assert!(matches!(f[..], [Finding::Over { .. }]));
@@ -635,14 +635,14 @@ seconds = 1
     fn writing_keeps_the_tolerance_the_notes_and_the_packages_the_report_did_not_run() {
         let old = format!("# a note\nreport-only = true\n{BUDGET}");
         let b = parse_budget(&old).unwrap();
-        let (text, kept) = budget_file(&measured(&[("effectcraft-engine", 4, 41.0)]), false, Some((&old, &b)));
+        let (text, kept) = budget_file(&measured(&[("effectwaraq-engine", 4, 41.0)]), false, Some((&old, &b)));
         assert!(text.starts_with("# a note\n"), "{text}");
-        assert_eq!(kept, ["effectcraft-time"]);
+        assert_eq!(kept, ["effectwaraq-time"]);
         let new = parse_budget(&text).unwrap();
         assert!(!new.report_only);
         assert_eq!(new.tolerance, b.tolerance);
-        assert_eq!(new.packages["effectcraft-engine"], usage(4, 41.0));
-        assert_eq!(new.packages["effectcraft-time"], b.packages["effectcraft-time"]);
+        assert_eq!(new.packages["effectwaraq-engine"], usage(4, 41.0));
+        assert_eq!(new.packages["effectwaraq-time"], b.packages["effectwaraq-time"]);
     }
 
     /// A git repository with the budget file in its first commit and without it in the second.
@@ -695,7 +695,7 @@ seconds = 1
         assert!(check_report(dir.path(), &junit, Source::Named, None, Some("with")).is_err());
         assert!(check_report(dir.path(), &junit, Source::Profile("ci-retry"), None, Some("with")).is_ok());
         // A report over the base's budget fails against that base, even when the run's own tree has no file.
-        std::fs::write(&junit, r#"<testsuites><testsuite name="effectcraft-engine"><testcase name="a" time="999"/></testsuite></testsuites>"#).unwrap();
+        std::fs::write(&junit, r#"<testsuites><testsuite name="effectwaraq-engine"><testcase name="a" time="999"/></testsuite></testsuites>"#).unwrap();
         assert!(check_report(dir.path(), &junit, Source::Named, None, Some("with")).is_err());
         assert!(check_report(dir.path(), &junit, Source::Named, None, Some("nosuchrev")).is_err());
         // A report older than the run is stale: no tests ran.

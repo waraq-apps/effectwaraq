@@ -1,8 +1,8 @@
 //! Cameras, lights and the 3D rotations (251-256, 341-345, 485-488, 535-537).
 
 use crate::import::helpers::comp;
-use effectcraft_keyframe::Value;
-use effectcraft_project::{AutoOrient, Layer, LayerSource, LightKind, Project};
+use effectwaraq_keyframe::Value;
+use effectwaraq_project::{AutoOrient, Layer, LayerSource, LightKind, Project};
 
 /// Imports without losses and returns layer `name` of comp C.
 fn layer(file: &str, name: &str) -> Option<Layer> {
@@ -46,7 +46,7 @@ fn cameras() {
     assert_eq!(c.auto_orient, AutoOrient::TowardsPointOfInterest);
     close(&v(&c, "transform/poi"), &[960.0, 540.0, 0.0]);
     close(&v(&c, "transform/position"), &[0.0, 0.0, -2666.6667]);
-    close(&v(&c, "cameraOptions/zoom"), &[effectcraft_aep::DEFAULT_CAMERA_ZOOM]);
+    close(&v(&c, "cameraOptions/zoom"), &[effectwaraq_aep::DEFAULT_CAMERA_ZOOM]);
     close(&v(&c, "cameraOptions/focusDistance"), &[2666.6667]);
     close(&v(&c, "cameraOptions/aperture"), &[25.3093]);
     assert_eq!(v(&c, "cameraOptions/dof"), Value::Bool(false));

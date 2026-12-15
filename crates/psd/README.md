@@ -1,4 +1,4 @@
-# effectcraft-psd
+# effectwaraq-psd
 
 Reads Photoshop documents (`.psd`, and `.psb` large documents) for File ▸ Import (as footage, as a
 composition, or as a composition with layer sizes retained), and writes a minimal subset (used to
@@ -22,7 +22,7 @@ envelope warps whose quilt mesh of bicubic Bezier patches is read from `meshPoin
 and `quiltSliceX` / `quiltSliceY`) is baked as placed over the placed bounds, at up to 4x the
 document resolution. The quad, the warp (custom meshes evaluated exactly; the named styles'
 curves are not published, so they are clean-room geometric definitions matching each style by
-behaviour) and the bake come from `craft_psd::smart`; [`placed`](src/placed.rs) only bakes into
+behaviour) and the bake come from `waraq_psd::smart`; [`placed`](src/placed.rs) only bakes into
 the app's `Pixels`. Externally linked files
 fall back to the layer's rendered pixels. No Adobe code, sample files or assets were used; test
 fixtures are generated in-test by the writer in this crate ([`write`](src/write.rs)).

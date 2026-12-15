@@ -12,7 +12,7 @@ limits. This guard does not change ordinary-file overwrite defaults or add anoth
 |---|---|---|
 | **MCP** (`effectwaraq-cli mcp`) | Claude Code and other MCP clients | the open window while agents are let into the app, otherwise headless |
 | **CLI** (`effectwaraq-cli exec/get/set/...`) | one-shot scripting and CI; JSON output with `--json` | no |
-| **Control channel** (`effectcraft --control 9877`) | driving and seeing the live UI; see [control-protocol.md](control-protocol.md) | yes |
+| **Control channel** (`effectwaraq --control 9877`) | driving and seeing the live UI; see [control-protocol.md](control-protocol.md) | yes |
 
 While the desktop app is open, a `.ecproj` saved by another process (CLI, headless MCP, an editor)
 is detected by the project watcher (1 s while the window is in front, 5 s otherwise) and reloaded
@@ -28,7 +28,7 @@ When agents are let into the open window:
   publishes where in its settings folder (`agent-connection.json`, which holds the port, the
   process id and the token file, but no secret). When the switch turns off, it stops at once and
   removes the file. A file left behind by a crash is removed at the next start. This is the shared
-  `craft_automation::agents::AgentLink`; see [control-protocol.md](control-protocol.md#agents-channel).
+  `waraq_automation::agents::AgentLink`; see [control-protocol.md](control-protocol.md#agents-channel).
 - **Plain `effectwaraq-cli mcp` finds it** on every tool call, so the client's configuration holds no
   port and no token, and EffectWaraq may start, quit or change port while the client stays
   connected. The CLI checks that the window holds the token before it sends anything (challenge
@@ -66,27 +66,27 @@ connection.
 
 ## MCP setup
 
-Build once with `cargo build --release -p effectcraft-cli`, then register the server. For Claude
+Build once with `cargo build --release -p effectwaraq-cli`, then register the server. For Claude
 Code, add a `.mcp.json` at the project root:
 
 ```json
 {
   "mcpServers": {
-    "effectcraft": {
-      "command": "/path/to/effectcraft/target/release/effectcraft-cli",
+    "effectwaraq": {
+      "command": "/path/to/effectwaraq/target/release/effectwaraq-cli",
       "args": ["mcp"]
     }
   }
 }
 ```
 
-This repository ships a ready-made [`.mcp.json`](../.mcp.json): `effectcraft` (headless, demo
-project loaded) and `effectcraft-app` (bridged to a desktop app started with `--control 9877`). Both
+This repository ships a ready-made [`.mcp.json`](../.mcp.json): `effectwaraq` (headless, demo
+project loaded) and `effectwaraq-app` (bridged to a desktop app started with `--control 9877`). Both
 run through `cargo run --release`, so the first start compiles; run
-`cargo build --release -p effectcraft-cli` once beforehand to avoid an MCP startup timeout.
+`cargo build --release -p effectwaraq-cli` once beforehand to avoid an MCP startup timeout.
 
 You can also register it from the command line:
-`claude mcp add effectcraft -- /path/to/target/release/effectcraft-cli mcp`. Other clients (Claude
+`claude mcp add effectwaraq -- /path/to/target/release/effectwaraq-cli mcp`. Other clients (Claude
 Desktop, Cursor and the like) take the same `command` and `args`.
 
 - **Headless** (`["mcp"]`): an in-process session with no window. Add `"--demo"` or
@@ -94,7 +94,7 @@ Desktop, Cursor and the like) take the same `command` and `args`.
   unless you add `"--gpu"` (`["mcp", "--gpu"]`), which attaches the GPU compositor on a device of
   its own; if no adapter is usable the server says why and exits. `get_project`'s `renderer`
   (`render.backend`) reports `active` (`gpu` / `cpu`) and, on the CPU, `why`.
-- **Bridge** (`["mcp", "--bridge", "9877"]`, deprecated): drives a running `effectcraft --control 9877`,
+- **Bridge** (`["mcp", "--bridge", "9877"]`, deprecated): drives a running `effectwaraq --control 9877`,
   so you see every change live. Bridge mode adds `screenshot` and the `ui_*` tools. It signs in with
   the token the app keeps for that port ([control-protocol.md](control-protocol.md#authentication)),
   so run it as the same user as the app. Plain `mcp`
@@ -127,10 +127,10 @@ Each server has its own folder under `<config directory>/EffectWaraq Auto-Save/M
 `<custom Auto-Save folder>/MCP/`). The maximum-version setting applies within that folder.
 `--autosave` enables these checkpoints regardless of the desktop's Auto-Save toggle and interval;
 it reads settings without writing desktop preferences, shortcuts or crash-recovery state.
-`EFFECTCRAFT_CONFIG_DIR` overrides the platform config directory. Session folders are retained
+`EFFECTWARAQ_CONFIG_DIR` overrides the platform config directory. Session folders are retained
 for recovery; remove old folders once their work is saved elsewhere.
 
-`initialize` instructions and `_meta.effectcraftAutoSave` list the current folder and up to five
+`initialize` instructions and `_meta.effectwaraqAutoSave` list the current folder and up to five
 previous dirty sessions; `get_project.autosave` also reports the latest checkpoint and errors.
 Recover explicitly with `open_project {"path":"<checkpoint .ecproj>"}`, then
 `save_project {"path":"Recovered.ecproj"}`. Prior sessions may still be running and are never
@@ -280,7 +280,7 @@ Things that tripped up a long agent-driven session (a multi-scene 3D piece built
 
 ### Cookbook (from end-to-end QA)
 
-The scenarios in `crates/automation/tests/it/` and `apps/effectcraft-cli/tests/it/qa_template.rs`
+The scenarios in `crates/automation/tests/it/` and `apps/effectwaraq-cli/tests/it/qa_template.rs`
 build real projects through these interfaces; they are worked examples of everything below.
 
 * **Name things when you create them**: `layer.newText`, `layer.newShape`, `layer.newSolid`,
@@ -700,13 +700,13 @@ one of its `styles` to `layer.setText {"font", "style"}`. A variable font's name
 sets the instance's axis values, and `variations` set on the text override them axis by axis.
 `text.fontFeatures` says which OpenType options a font draws with its own glyphs.
 A tool with its own font library can hand it over without installing it: folders listed in
-`EFFECTCRAFT_FONT_DIRS` (a path list, `:`-separated, `;` on Windows) are scanned like the system font folders.
+`EFFECTWARAQ_FONT_DIRS` (a path list, `:`-separated, `;` on Windows) are scanned like the system font folders.
 On Linux and the BSDs the system font folders are `/usr/share/fonts`, `/usr/local/share/fonts`,
 `~/.local/share/fonts`, `~/.fonts`, `$XDG_DATA_HOME/fonts`, `fonts` in each `$XDG_DATA_DIRS` folder,
 every `<dir>` the fontconfig configuration names (`/etc/fonts/fonts.conf` with its includes,
 `~/.config/fontconfig/fonts.conf`) and, in the Flatpak, the host's fonts under `/run/host`. The
 Flatpak can't see other folders; grant one with
-`flatpak override --user --filesystem=<dir>:ro --env=EFFECTCRAFT_FONT_DIRS=<dir> ai.storyteller.effectcraft`.
+`flatpak override --user --filesystem=<dir>:ro --env=EFFECTWARAQ_FONT_DIRS=<dir> com.waraqapps.effectwaraq`.
 
 In expressions, `text.sourceText.style` / `getStyleAt(i, t)` read styles and the setters
 (`setFontSize(v, start?, count?)`, `setFillColor`, `setText`, `setJustification`…) return a
@@ -985,11 +985,11 @@ without one (a hover, a half-finished drag) is not in it.
 steps that matter, with an `expect_error` or `expect` line where the fix changed the outcome,
 dropped into [`tests/repros/`](../tests/repros). `crates/host/tests/it/repros.rs` replays every
 `*.jsonl` there and fails on any panic or unmet expectation
-(`cargo nextest run -p effectcraft-host --test it -E 'test(/^repros::/)'`).
+(`cargo nextest run -p effectwaraq-host --test it -E 'test(/^repros::/)'`).
 
 ## Seeing the UI
 
-To work on the UI, start the app with `cargo run -p effectcraft -- --control 9877` (add `--demo` to
+To work on the UI, start the app with `cargo run -p effectwaraq -- --control 9877` (add `--demo` to
 open the demo project; without it the app starts with an empty project) and use MCP bridge
 mode or the raw control channel. A good loop is: `ui_elements` to find an id, `ui_click` or `ui_drag`
 to act, then `screenshot {"panel":"Timeline"}` to check the result. `render_frame` shows the

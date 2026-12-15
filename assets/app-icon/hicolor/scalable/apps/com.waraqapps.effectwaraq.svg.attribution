@@ -1,0 +1,8 @@
+asset:        com.waraqapps.effectwaraq.svg
+title:        EffectWaraq app icon (Waraq family)
+author:       Waraq (the project owner)
+source:       Waraq Design System, logos/effectwaraq (design-approved)
+license:      LicenseRef-Waraq-Brand (owner artwork; see WARAQ-NOTICE.md)
+license-file: WARAQ-NOTICE.md
+added:        2026-12-07 by EffectWaraq (rebrand of EffectWaraq)
+notes:        Replaces the EffectWaraq unicorn icon under the same file name. Resized from the 512 px master with Pillow where needed.

@@ -6,12 +6,12 @@
 use std::sync::Arc;
 
 use crate::export::helpers::*;
-use effectcraft_aep::export::LossCategory;
-use effectcraft_project::{ItemId, ItemKind, LayerSource, Project, build};
-use effectcraft_time::FrameRate;
+use effectwaraq_aep::export::LossCategory;
+use effectwaraq_project::{ItemId, ItemKind, LayerSource, Project, build};
+use effectwaraq_time::FrameRate;
 
 /// Puts `n` layers of `source` into `comp` at once; `edit` changes layer `i`.
-fn fill(p: &mut Project, comp: ItemId, n: usize, source: LayerSource, edit: &dyn Fn(usize, &mut effectcraft_project::Layer)) {
+fn fill(p: &mut Project, comp: ItemId, n: usize, source: LayerSource, edit: &dyn Fn(usize, &mut effectwaraq_project::Layer)) {
     let mut c = p.comp(comp).cloned().expect("comp");
     for i in 0..n {
         let mut l = build::layer(p, &c, &format!("L{i}"), source.clone(), (100, 100), None);

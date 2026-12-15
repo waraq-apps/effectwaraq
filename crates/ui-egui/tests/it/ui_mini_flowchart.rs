@@ -3,11 +3,11 @@
 
 use std::sync::Arc;
 
-use effectcraft_engine::Session;
-use effectcraft_engine::project::{ItemId, LayerId, LayerSource};
-use effectcraft_ui_egui::EffectcraftApp;
-use effectcraft_ui_egui::dock::PanelKind;
-use effectcraft_ui_egui::panels::precomp::{
+use effectwaraq_engine::Session;
+use effectwaraq_engine::project::{ItemId, LayerId, LayerSource};
+use effectwaraq_ui_egui::EffectwaraqApp;
+use effectwaraq_ui_egui::dock::PanelKind;
+use effectwaraq_ui_egui::panels::precomp::{
     MINI_MAX_COLUMN, MINI_MAX_DEPTH, MiniFlowState, MiniNode, mini_columns, mini_focus, mini_focus_widget, mini_layout, mini_nav,
 };
 use egui::{Event, Key, Modifiers, vec2};
@@ -41,18 +41,18 @@ fn nested_in(mut s: Session) -> (Session, Comps) {
     (s, Comps { top, main, mid, inner })
 }
 
-fn harness(s: Session, focused: PanelKind) -> Harness<'static, EffectcraftApp> {
-    let mut app = EffectcraftApp::new(s);
+fn harness(s: Session, focused: PanelKind) -> Harness<'static, EffectwaraqApp> {
+    let mut app = EffectwaraqApp::new(s);
     app.ui.start_screen = false;
     app.ui.show_menu_bar = false;
     app.ui.focused = focused;
     let mut h =
-        Harness::builder().with_size(vec2(1400.0, 900.0)).with_context_setup(effectcraft_ui_egui::framework::install_headless).build_eframe(move |_| app);
+        Harness::builder().with_size(vec2(1400.0, 900.0)).with_context_setup(effectwaraq_ui_egui::framework::install_headless).build_eframe(move |_| app);
     h.run_steps(4);
     h
 }
 
-fn key(h: &mut Harness<'_, EffectcraftApp>, key: Key, modifiers: Modifiers) {
+fn key(h: &mut Harness<'_, EffectwaraqApp>, key: Key, modifiers: Modifiers) {
     h.event(Event::Key { key, physical_key: None, pressed: true, repeat: false, modifiers });
     h.step();
     h.event(Event::Key { key, physical_key: None, pressed: false, repeat: false, modifiers });
@@ -60,11 +60,11 @@ fn key(h: &mut Harness<'_, EffectcraftApp>, key: Key, modifiers: Modifiers) {
     h.run_steps(2);
 }
 
-fn tab(h: &mut Harness<'_, EffectcraftApp>) {
+fn tab(h: &mut Harness<'_, EffectwaraqApp>) {
     key(h, Key::Tab, Modifiers::NONE);
 }
 
-fn click(h: &mut Harness<'_, EffectcraftApp>, id: &str) {
+fn click(h: &mut Harness<'_, EffectwaraqApp>, id: &str) {
     let [x, y, w, hh] = h.state().auto.find(id).unwrap_or_else(|| panic!("{id} is registered")).rect;
     let p = egui::pos2(x + w / 2.0, y + hh / 2.0);
     h.input_mut().events.push(Event::PointerMoved(p));
@@ -75,11 +75,11 @@ fn click(h: &mut Harness<'_, EffectcraftApp>, id: &str) {
     h.run_steps(20);
 }
 
-fn open(h: &Harness<'_, EffectcraftApp>) -> bool {
+fn open(h: &Harness<'_, EffectwaraqApp>) -> bool {
     h.state().ui.mini_flowchart.is_some()
 }
 
-fn shown(h: &Harness<'_, EffectcraftApp>, id: &str) -> bool {
+fn shown(h: &Harness<'_, EffectwaraqApp>, id: &str) -> bool {
     h.state().auto.elements.iter().any(|e| e.id == id)
 }
 
@@ -158,9 +158,9 @@ fn arrow_keys_move_the_focus_with_the_camera_on_it_and_enter_opens_it() {
     let mut h = harness(s, PanelKind::Timeline);
     tab(&mut h);
     assert!(open(&h));
-    let focus = |h: &Harness<'_, EffectcraftApp>| h.state().ui.mini_flow.focus.map(ItemId);
+    let focus = |h: &Harness<'_, EffectwaraqApp>| h.state().ui.mini_flow.focus.map(ItemId);
     assert_eq!(focus(&h), None, "the active comp is the focus");
-    let camera = |h: &Harness<'_, EffectcraftApp>| {
+    let camera = |h: &Harness<'_, EffectwaraqApp>| {
         let [x, y, w, hh] = h.state().auto.find("flowchart.mini.focus").expect("the focus is drawn").rect;
         egui::pos2(x + w / 2.0, y + hh / 2.0)
     };
@@ -204,7 +204,7 @@ fn arrow_keys_move_the_focus_with_the_camera_on_it_and_enter_opens_it() {
 fn clicking_an_expand_arrow_shows_and_collapses_the_next_level() {
     let (s, c) = nested();
     let mut h = harness(s, PanelKind::Composition);
-    effectcraft_ui_egui::menus::invoke(h.state_mut(), &egui::Context::default(), "comp.miniFlowchart", json!({})).unwrap();
+    effectwaraq_ui_egui::menus::invoke(h.state_mut(), &egui::Context::default(), "comp.miniFlowchart", json!({})).unwrap();
     h.run_steps(3);
     assert!(open(&h));
     let expand = format!("flowchart.mini.up.{}.expand", c.main.0);
@@ -332,20 +332,20 @@ fn space_shows_one_more_level_and_then_folds_them_back() {
 /// alone stops the claim, and without any of them Tab opens the Mini-Flowchart.
 #[test]
 fn each_guard_on_the_tab_claim_keeps_tab_for_widgets() {
-    fn claims(setup: impl FnOnce(&mut EffectcraftApp), mods: Modifiers) -> bool {
+    fn claims(setup: impl FnOnce(&mut EffectwaraqApp), mods: Modifiers) -> bool {
         let (s, _) = nested();
-        let mut app = EffectcraftApp::new(s);
+        let mut app = EffectwaraqApp::new(s);
         app.ui.start_screen = false;
         app.ui.focused = PanelKind::Timeline;
         setup(&mut app);
         let ctx = egui::Context::default();
-        effectcraft_ui_egui::framework::install_headless(&ctx);
+        effectwaraq_ui_egui::framework::install_headless(&ctx);
         let raw = egui::RawInput {
             events: vec![Event::Key { key: Key::Tab, physical_key: None, pressed: true, repeat: false, modifiers: mods }],
             ..Default::default()
         };
         let mut claimed = false;
-        let mut out = ctx.run_ui(raw, |ui| claimed = effectcraft_ui_egui::menus::claim_mini_flowchart_tab(&mut app, ui.ctx()));
+        let mut out = ctx.run_ui(raw, |ui| claimed = effectwaraq_ui_egui::menus::claim_mini_flowchart_tab(&mut app, ui.ctx()));
         out.textures_delta.clear();
         assert_eq!(claimed, app.ui.mini_flowchart.is_some(), "a claim opens it");
         claimed
@@ -356,7 +356,7 @@ fn each_guard_on_the_tab_claim_keeps_tab_for_widgets() {
     assert!(!claims(|_| {}, Modifiers::CTRL), "Ctrl+Tab is someone else's");
     assert!(!claims(|a| a.ui.focused = PanelKind::Project, Modifiers::NONE), "another panel active");
     assert!(
-        !claims(|a| a.dialog = Some(effectcraft_ui_egui::Dialog::Precompose), Modifiers::NONE),
+        !claims(|a| a.dialog = Some(effectwaraq_ui_egui::Dialog::Precompose), Modifiers::NONE),
         "a dialog open (the Keyboard Shortcuts editor recording a key is one)"
     );
     assert!(!claims(|a| a.ui.start_screen = true, Modifiers::NONE), "the start screen");
@@ -376,21 +376,21 @@ fn each_guard_on_the_tab_claim_keeps_tab_for_widgets() {
 #[test]
 fn closing_gives_the_keyboard_focus_back_to_the_panel_widget() {
     let (s, _) = nested();
-    let mut app = EffectcraftApp::new(s);
+    let mut app = EffectwaraqApp::new(s);
     app.ui.start_screen = false;
     app.ui.focused = PanelKind::Timeline;
     let ctx = egui::Context::default();
-    effectcraft_ui_egui::framework::install_headless(&ctx);
+    effectwaraq_ui_egui::framework::install_headless(&ctx);
     let panel = egui::Rect::from_min_size(egui::pos2(0.0, 0.0), vec2(400.0, 300.0));
     app.auto.add("panel.Timeline", panel, "Timeline");
     let button = std::cell::Cell::new(None);
     // As the app's frame does: the raw-input hook holds the popup's keys back from the window
     // runtime, and the pass puts them back first.
-    let pass = |app: &mut EffectcraftApp, events: Vec<Event>, before: &dyn Fn(&mut EffectcraftApp, &egui::Context)| {
+    let pass = |app: &mut EffectwaraqApp, events: Vec<Event>, before: &dyn Fn(&mut EffectwaraqApp, &egui::Context)| {
         let mut raw = egui::RawInput { events, ..Default::default() };
-        effectcraft_ui_egui::menus::hold_mini_flowchart_keys(app, &ctx, &mut raw);
+        effectwaraq_ui_egui::menus::hold_mini_flowchart_keys(app, &ctx, &mut raw);
         let mut out = ctx.run_ui(raw, |ui| {
-            effectcraft_ui_egui::menus::return_held_keys(app, ui.ctx());
+            effectwaraq_ui_egui::menus::return_held_keys(app, ui.ctx());
             before(app, ui.ctx());
             let r = ui.put(egui::Rect::from_min_size(egui::pos2(20.0, 20.0), vec2(80.0, 20.0)), egui::Button::new("In the panel"));
             button.set(Some(r.id));
@@ -404,18 +404,18 @@ fn closing_gives_the_keyboard_focus_back_to_the_panel_widget() {
     assert_eq!(ctx.memory(|m| m.focused()), Some(id));
     let tab = Event::Key { key: Key::Tab, physical_key: None, pressed: true, repeat: false, modifiers: Modifiers::NONE };
     pass(&mut app, vec![tab], &|app, ctx| {
-        assert!(effectcraft_ui_egui::menus::claim_mini_flowchart_tab(app, ctx), "Tab from a widget inside the panel opens it");
+        assert!(effectwaraq_ui_egui::menus::claim_mini_flowchart_tab(app, ctx), "Tab from a widget inside the panel opens it");
     });
     assert!(app.ui.mini_flowchart.is_some());
     assert_ne!(ctx.memory(|m| m.focused()), Some(id), "the popup has the keys while open");
     let esc = Event::Key { key: Key::Escape, physical_key: None, pressed: true, repeat: false, modifiers: Modifiers::NONE };
-    pass(&mut app, vec![esc], &|app, ctx| effectcraft_ui_egui::panels::precomp::mini_flowchart_keys(app, ctx));
+    pass(&mut app, vec![esc], &|app, ctx| effectwaraq_ui_egui::panels::precomp::mini_flowchart_keys(app, ctx));
     assert!(app.ui.mini_flowchart.is_none());
     pass(&mut app, vec![], &|_, _| {});
     assert_eq!(ctx.memory(|m| m.focused()), Some(id), "closing gives the focus back");
 }
 
-fn rect(h: &Harness<'_, EffectcraftApp>, id: &str) -> egui::Rect {
+fn rect(h: &Harness<'_, EffectwaraqApp>, id: &str) -> egui::Rect {
     let [x, y, w, hh] = h.state().auto.find(id).unwrap_or_else(|| panic!("{id} is registered")).rect;
     egui::Rect::from_min_size(egui::pos2(x, y), vec2(w, hh))
 }
@@ -499,12 +499,12 @@ fn the_focused_comp_stays_in_view_when_a_branch_makes_a_column_taller() {
         nest(&mut s, cid, item, 8000 + i as u64);
     }
     s.open_comp(cid);
-    let mut app = EffectcraftApp::new(s);
+    let mut app = EffectwaraqApp::new(s);
     app.ui.start_screen = false;
     app.ui.show_menu_bar = false;
     app.ui.focused = PanelKind::Timeline;
     let mut h =
-        Harness::builder().with_size(vec2(1400.0, 600.0)).with_context_setup(effectcraft_ui_egui::framework::install_headless).build_eframe(move |_| app);
+        Harness::builder().with_size(vec2(1400.0, 600.0)).with_context_setup(effectwaraq_ui_egui::framework::install_headless).build_eframe(move |_| app);
     h.run_steps(4);
     tab(&mut h);
     click(&mut h, &format!("flowchart.mini.down.{}.expand", a.0));
@@ -520,7 +520,7 @@ fn the_focused_comp_stays_in_view_when_a_branch_makes_a_column_taller() {
 /// nor the focus back.
 #[test]
 fn a_modal_scriptui_dialog_over_the_mini_flowchart_keeps_the_keyboard() {
-    let (s, c) = nested_in(effectcraft_host::session());
+    let (s, c) = nested_in(effectwaraq_host::session());
     let mut h = harness(s, PanelKind::Timeline);
     tab(&mut h);
     let pill = mini_focus_widget(&h.ctx);
@@ -549,7 +549,7 @@ fn a_modal_scriptui_dialog_over_the_mini_flowchart_keeps_the_keyboard() {
 /// arrows don't move the flowchart's selection.
 #[test]
 fn a_modal_scriptui_dialog_takes_the_keyboard_from_the_focused_pill() {
-    let (s, c) = nested_in(effectcraft_host::session());
+    let (s, c) = nested_in(effectwaraq_host::session());
     let mut h = harness(s, PanelKind::Timeline);
     tab(&mut h);
     key(&mut h, Key::ArrowLeft, Modifiers::NONE);
@@ -577,7 +577,7 @@ fn a_modal_scriptui_dialog_takes_the_keyboard_from_the_focused_pill() {
 /// focus when the dialog opened) is the dialog's: Play Current Preview doesn't run behind it.
 #[test]
 fn space_under_a_modal_scriptui_dialog_over_the_mini_flowchart_does_not_preview() {
-    let (s, _) = nested_in(effectcraft_host::session());
+    let (s, _) = nested_in(effectwaraq_host::session());
     let mut h = harness(s, PanelKind::Timeline);
     tab(&mut h);
     assert_eq!(h.ctx.memory(|m| m.focused()), mini_focus_widget(&h.ctx), "the pill has the keyboard");
@@ -601,7 +601,7 @@ fn a_modal_framework_dialog_over_the_mini_flowchart_keeps_the_keyboard() {
     let mut h = harness(s, PanelKind::Timeline);
     tab(&mut h);
     let before = h.state().ui.mini_flow.focus;
-    h.state_mut().framework_dialogs.open(craft_ui::dialog::StandardPrompt::new(craft_ui::dialog::PromptKind::TrashMask));
+    h.state_mut().framework_dialogs.open(waraq_ui::dialog::StandardPrompt::new(waraq_ui::dialog::PromptKind::TrashMask));
     h.run_steps(3);
     assert!(h.state().framework_dialogs.shows_modal(), "the framework dialog is modal");
     key(&mut h, Key::ArrowRight, Modifiers::NONE);
@@ -620,7 +620,7 @@ fn a_dialog_over_the_mini_flowchart_keeps_the_keyboard() {
     let pill = mini_focus_widget(&h.ctx);
     assert!(pill.is_some());
     assert_eq!(h.ctx.memory(|m| m.focused()), pill);
-    h.state_mut().dialog = Some(effectcraft_ui_egui::Dialog::Precompose);
+    h.state_mut().dialog = Some(effectwaraq_ui_egui::Dialog::Precompose);
     let field = egui::Id::unique("a field in the dialog");
     h.ctx.memory_mut(|m| m.request_focus(field));
     h.run_steps(4);

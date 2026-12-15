@@ -1,35 +1,35 @@
-//! Import of documents written in code with FilmCraft's writers, and export → re-import.
+//! Import of documents written in code with FilmWaraq's writers, and export → re-import.
 
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use effectcraft_keyframe::{Keyframe, Value};
-use effectcraft_project::{Comp, Footage, FootageKind, ItemId, ItemKind, Layer, LayerSource, Project};
-use effectcraft_time::{FrameRate, Tick};
-use filmcraft_project as fp;
+use effectwaraq_keyframe::{Keyframe, Value};
+use effectwaraq_project::{Comp, Footage, FootageKind, ItemId, ItemKind, Layer, LayerSource, Project};
+use effectwaraq_time::{FrameRate, Tick};
+use filmwaraq_project as fp;
 
 use crate::*;
 
 const W: u32 = 640;
 const H: u32 = 360;
 
-fn secs(s: f64) -> filmcraft_time::Tick {
-    filmcraft_time::Tick::from_seconds_f64(s)
+fn secs(s: f64) -> filmwaraq_time::Tick {
+    filmwaraq_time::Tick::from_seconds_f64(s)
 }
 
 fn t(s: f64) -> Tick {
     Tick::from_seconds_f64(s)
 }
 
-fn info(kind: filmcraft_media::MediaKind, video: bool, audio: bool) -> filmcraft_media::MediaInfo {
-    filmcraft_media::MediaInfo {
+fn info(kind: filmwaraq_media::MediaKind, video: bool, audio: bool) -> filmwaraq_media::MediaInfo {
+    filmwaraq_media::MediaInfo {
         name: String::new(),
         kind,
         duration: secs(20.0),
-        video: video.then(|| filmcraft_media::VideoStreamInfo {
+        video: video.then(|| filmwaraq_media::VideoStreamInfo {
             width: W,
             height: H,
-            frame_rate: filmcraft_time::FrameRate { num: 25, den: 1 },
+            frame_rate: filmwaraq_time::FrameRate { num: 25, den: 1 },
             par: (1, 1),
             codec: "png".into(),
             pixel_format: String::new(),
@@ -40,7 +40,7 @@ fn info(kind: filmcraft_media::MediaKind, video: bool, audio: bool) -> filmcraft
             hdr: None,
         }),
         audio_streams: audio
-            .then(|| filmcraft_media::AudioStreamInfo { sample_rate: 48_000, channels: 2, codec: "pcm".into(), bits_per_sample: Some(16) })
+            .then(|| filmwaraq_media::AudioStreamInfo { sample_rate: 48_000, channels: 2, codec: "pcm".into(), bits_per_sample: Some(16) })
             .into_iter()
             .collect(),
         container: String::new(),
@@ -49,7 +49,7 @@ fn info(kind: filmcraft_media::MediaKind, video: bool, audio: bool) -> filmcraft
     }
 }
 
-fn media(p: &mut fp::Project, name: &str, path: &str, kind: filmcraft_media::MediaKind, video: bool, audio: bool, bin: Option<fp::BinId>) -> fp::ItemId {
+fn media(p: &mut fp::Project, name: &str, path: &str, kind: filmwaraq_media::MediaKind, video: bool, audio: bool, bin: Option<fp::BinId>) -> fp::ItemId {
     let clip = fp::MediaClip {
         media: fp::MediaRef::File { path: path.into() },
         info: info(kind, video, audio),
@@ -64,12 +64,12 @@ fn media(p: &mut fp::Project, name: &str, path: &str, kind: filmcraft_media::Med
     p.add_item(name, fp::Label::Iris, fp::ItemKind::Media(Box::new(clip)), bin)
 }
 
-fn rate() -> filmcraft_time::FrameRate {
-    filmcraft_time::FrameRate { num: 25, den: 1 }
+fn rate() -> filmwaraq_time::FrameRate {
+    filmwaraq_time::FrameRate { num: 25, den: 1 }
 }
 
 fn item(p: &mut fp::Project, it: fp::ItemId, kind: fp::TrackKind, start: f64, src: f64, dur: f64) -> fp::TrackItem {
-    p.make_track_item(it, kind, secs(start), filmcraft_time::TimeRange::new(secs(src), secs(dur)), rate()).unwrap()
+    p.make_track_item(it, kind, secs(start), filmwaraq_time::TimeRange::new(secs(src), secs(dur)), rate()).unwrap()
 }
 
 /// A Premiere-like edit: two clips with a cross dissolve on V1, a speed-changed, scaled and
@@ -77,9 +77,9 @@ fn item(p: &mut fp::Project, it: fp::ItemId, kind: fp::TrackKind, start: f64, sr
 fn edit() -> (fp::Project, fp::ItemId) {
     let mut p = fp::Project::new("Edit");
     let bin = p.add_bin("Footage", None);
-    let a = media(&mut p, "a.png", "/media/a.mov", filmcraft_media::MediaKind::Movie, true, false, Some(bin));
-    let b = media(&mut p, "b.png", "/media/b.mov", filmcraft_media::MediaKind::Movie, true, false, Some(bin));
-    let s = media(&mut p, "tone.wav", "/media/tone.wav", filmcraft_media::MediaKind::AudioOnly, false, true, Some(bin));
+    let a = media(&mut p, "a.png", "/media/a.mov", filmwaraq_media::MediaKind::Movie, true, false, Some(bin));
+    let b = media(&mut p, "b.png", "/media/b.mov", filmwaraq_media::MediaKind::Movie, true, false, Some(bin));
+    let s = media(&mut p, "tone.wav", "/media/tone.wav", filmwaraq_media::MediaKind::AudioOnly, false, true, Some(bin));
     let settings = fp::SequenceSettings { width: W, height: H, frame_rate: rate(), ..Default::default() };
     let nested = p.new_sequence("Nested", settings.clone(), 1, 0, None);
     let n_clip = item(&mut p, a, fp::TrackKind::Video, 0.0, 0.0, 2.0);
@@ -103,10 +103,10 @@ fn edit() -> (fp::Project, fp::ItemId) {
     let m = cc.effect_mut("motion").unwrap();
     m.params.insert("scale".into(), fp::Param::new(fp::ParamValue::Float(50.0)));
     m.params.insert("rotation".into(), fp::Param::new(fp::ParamValue::Float(30.0)));
-    let mut pos = fp::Param::new(fp::ParamValue::Vec2(filmcraft_geom::Vec2 { x: 100.0, y: 100.0 }));
+    let mut pos = fp::Param::new(fp::ParamValue::Vec2(filmwaraq_geom::Vec2 { x: 100.0, y: 100.0 }));
     pos.keyframes = vec![
-        fp::Keyframe::new(secs(0.0), fp::ParamValue::Vec2(filmcraft_geom::Vec2 { x: 100.0, y: 100.0 })),
-        fp::Keyframe::new(secs(1.0), fp::ParamValue::Vec2(filmcraft_geom::Vec2 { x: 300.0, y: 200.0 })),
+        fp::Keyframe::new(secs(0.0), fp::ParamValue::Vec2(filmwaraq_geom::Vec2 { x: 100.0, y: 100.0 })),
+        fp::Keyframe::new(secs(1.0), fp::ParamValue::Vec2(filmwaraq_geom::Vec2 { x: 300.0, y: 200.0 })),
     ];
     m.params.insert("position".into(), pos);
     cc.effect_mut("opacity").unwrap().params.insert("opacity".into(), fp::Param::new(fp::ParamValue::Float(50.0)));
@@ -524,11 +524,11 @@ fn rejects_unknown_documents() {
 
 fn footage_item(p: &mut Project, path: &str) -> ItemId {
     let f = probe(path).unwrap();
-    p.add_item(path.rsplit('/').next().unwrap(), effectcraft_color::Label::Aqua, None, ItemKind::Footage(f))
+    p.add_item(path.rsplit('/').next().unwrap(), effectwaraq_color::Label::Aqua, None, ItemKind::Footage(f))
 }
 
 fn comp_item(p: &mut Project, name: &str, c: Comp) -> ItemId {
-    p.add_item(name, effectcraft_color::Label::Sandstone, None, ItemKind::Comp(Arc::new(c)))
+    p.add_item(name, effectwaraq_color::Label::Sandstone, None, ItemKind::Comp(Arc::new(c)))
 }
 
 /// A comp with a stretched, keyframed footage layer, a text layer, a precomp and an audio layer.
@@ -537,11 +537,11 @@ fn ae_project() -> (Project, ItemId) {
     let a = footage_item(&mut p, "/media/a.mov");
     let s = footage_item(&mut p, "/media/tone.wav");
     let mut inner = Comp::new(W, H, FrameRate::new(25, 1), t(4.0));
-    let li = effectcraft_project::build::layer(&mut p, &inner, "inner a", LayerSource::Footage { item: a }, (W, H), None);
+    let li = effectwaraq_project::build::layer(&mut p, &inner, "inner a", LayerSource::Footage { item: a }, (W, H), None);
     inner.layers.push(li);
     let inner_id = comp_item(&mut p, "Inner", inner);
     let mut c = Comp::new(W, H, FrameRate::new(25, 1), t(5.0));
-    let mut la = effectcraft_project::build::layer(&mut p, &c, "clip a", LayerSource::Footage { item: a }, (W, H), None);
+    let mut la = effectwaraq_project::build::layer(&mut p, &c, "clip a", LayerSource::Footage { item: a }, (W, H), None);
     la.stretch = 200.0; // half speed
     la.start_time = t(-1.0); // layer time 1 s at comp 3 s… source 1 s at comp 1 s
     la.in_point = t(1.0);
@@ -554,14 +554,14 @@ fn ae_project() -> (Project, ItemId) {
         tr.get_mut("rotation").unwrap().value = Value::Scalar(-15.0);
         tr.get_mut("opacity").unwrap().value = Value::Scalar(75.0);
     }
-    let mut lt = effectcraft_project::build::layer(&mut p, &c, "Title", LayerSource::Text, (W, H), None);
+    let mut lt = effectwaraq_project::build::layer(&mut p, &c, "Title", LayerSource::Text, (W, H), None);
     lt.in_point = t(0.6);
     lt.out_point = t(2.6);
-    let mut lp = effectcraft_project::build::layer(&mut p, &c, "Inner", LayerSource::Comp { item: inner_id }, (W, H), None);
+    let mut lp = effectwaraq_project::build::layer(&mut p, &c, "Inner", LayerSource::Comp { item: inner_id }, (W, H), None);
     lp.start_time = t(2.0);
     lp.in_point = t(2.0);
     lp.out_point = t(5.0);
-    let mut ls = effectcraft_project::build::layer(&mut p, &c, "tone", LayerSource::Footage { item: s }, (0, 0), None);
+    let mut ls = effectwaraq_project::build::layer(&mut p, &c, "tone", LayerSource::Footage { item: s }, (0, 0), None);
     ls.out_point = t(3.0);
     ls.props.prop_mut("audio/levels").unwrap().value = Value::Vec2([-3.0, -3.0]);
     c.layers = vec![lt, lp, la, ls].into();
@@ -586,14 +586,14 @@ fn plan_prerenders_rendered_only_layers() {
 /// every style switched off) keeps a clip a clip; Fill Opacity or a style that is on pre-renders it.
 #[test]
 fn only_layer_styles_that_change_pixels_prerender() {
-    use effectcraft_project::styles::{self as st, GROUP};
+    use effectwaraq_project::styles::{self as st, GROUP};
     let opts = ExportOptions::default();
     let reason = |edit: &dyn Fn(&mut Project, &mut Layer)| {
         let (mut p, cid) = ae_project();
         let c = p.comp(cid).unwrap();
         let gl = c.global_light.clone();
         let mut l = c.layers.iter().find(|l| l.name == "clip a").unwrap().clone();
-        st::add_blending_options(&mut l, &mut effectcraft_project::build::Ids(&mut p.next_id), &gl).unwrap();
+        st::add_blending_options(&mut l, &mut effectwaraq_project::build::Ids(&mut p.next_id), &gl).unwrap();
         edit(&mut p, &mut l);
         let lid = l.id;
         *p.comp_mut(cid).unwrap().layers.iter_mut().find(|x| x.id == lid).unwrap() = l;
@@ -604,8 +604,8 @@ fn only_layer_styles_that_change_pixels_prerender() {
     assert_eq!(reason(&|_, l| fill(l, 40.0)).as_deref(), Some("layer styles"));
     let style = |on: bool| {
         move |p: &mut Project, l: &mut Layer| {
-            let gl = effectcraft_project::styles::GlobalLight::default();
-            st::add_style(l, &mut effectcraft_project::build::Ids(&mut p.next_id), "dropShadow", &gl, on).unwrap();
+            let gl = effectwaraq_project::styles::GlobalLight::default();
+            st::add_style(l, &mut effectwaraq_project::build::Ids(&mut p.next_id), "dropShadow", &gl, on).unwrap();
         }
     };
     assert_eq!(reason(&style(false)), None, "a style switched off");
@@ -659,7 +659,7 @@ fn export_then_reimport_keeps_the_timeline() {
     }
 }
 
-fn tr_orig(l: &Layer) -> &effectcraft_project::Property {
+fn tr_orig(l: &Layer) -> &effectwaraq_project::Property {
     l.transform().unwrap().get("position").unwrap()
 }
 
@@ -670,7 +670,7 @@ fn export_skips_muted_keyframes() {
     let mut p = Project::default();
     let a = footage_item(&mut p, "/media/a.mov");
     let mut c = Comp::new(W, H, FrameRate::new(25, 1), t(4.0));
-    let mut l = effectcraft_project::build::layer(&mut p, &c, "clip", LayerSource::Footage { item: a }, (W, H), None);
+    let mut l = effectwaraq_project::build::layer(&mut p, &c, "clip", LayerSource::Footage { item: a }, (W, H), None);
     {
         let pos = l.transform_mut().unwrap().get_mut("position").unwrap();
         pos.keys = vec![
@@ -698,7 +698,7 @@ fn muted_non_uniform_scale_does_not_force_prerendering() {
     let mut p = Project::default();
     let a = footage_item(&mut p, "/media/a.mov");
     let mut c = Comp::new(W, H, FrameRate::new(25, 1), t(2.0));
-    let mut l = effectcraft_project::build::layer(&mut p, &c, "clip", LayerSource::Footage { item: a }, (W, H), None);
+    let mut l = effectwaraq_project::build::layer(&mut p, &c, "clip", LayerSource::Footage { item: a }, (W, H), None);
     {
         let scale = l.transform_mut().unwrap().get_mut("scale").unwrap();
         scale.keys = vec![Keyframe::new(t(0.0), Value::Vec3([100.0, 100.0, 100.0])), Keyframe::new(t(1.0), Value::Vec3([50.0, 200.0, 100.0]))];
@@ -790,8 +790,8 @@ fn deeply_nested_documents_error_instead_of_overflowing_the_stack() {
 #[test]
 fn export_survives_a_folder_parent_cycle() {
     let (mut p, cid) = ae_project();
-    let a = p.add_item("A", effectcraft_color::Label::None, None, ItemKind::Folder);
-    let b = p.add_item("B", effectcraft_color::Label::None, Some(a), ItemKind::Folder);
+    let a = p.add_item("A", effectwaraq_color::Label::None, None, ItemKind::Folder);
+    let b = p.add_item("B", effectwaraq_color::Label::None, Some(a), ItemKind::Folder);
     p.items.get_mut(&a).unwrap().parent = Some(b);
     let footage: Vec<ItemId> = p.items.values().filter(|i| matches!(i.kind, ItemKind::Footage(_))).map(|i| i.id).collect();
     for f in footage {
@@ -811,14 +811,14 @@ fn export_audio_check_ends_on_precomp_cycles_and_shared_chains() {
     // A chain of 60 comps, each using the next twice; the last one is silent footage.
     let mut next = {
         let mut c = comp();
-        let l = effectcraft_project::build::layer(&mut p, &c, "a", LayerSource::Footage { item: a }, (W, H), None);
+        let l = effectwaraq_project::build::layer(&mut p, &c, "a", LayerSource::Footage { item: a }, (W, H), None);
         c.layers.push(l);
         comp_item(&mut p, "Leaf", c)
     };
     for i in 0..60 {
         let mut c = comp();
         for n in 0..2 {
-            let l = effectcraft_project::build::layer(&mut p, &c, &format!("use {n}"), LayerSource::Comp { item: next }, (W, H), None);
+            let l = effectwaraq_project::build::layer(&mut p, &c, &format!("use {n}"), LayerSource::Comp { item: next }, (W, H), None);
             c.layers.push(l);
         }
         next = comp_item(&mut p, &format!("Chain {i}"), c);
@@ -829,11 +829,11 @@ fn export_audio_check_ends_on_precomp_cycles_and_shared_chains() {
     // Two comps nesting each other.
     let x = comp_item(&mut p, "X", comp());
     let mut y = comp();
-    let l = effectcraft_project::build::layer(&mut p, &y, "x", LayerSource::Comp { item: x }, (W, H), None);
+    let l = effectwaraq_project::build::layer(&mut p, &y, "x", LayerSource::Comp { item: x }, (W, H), None);
     y.layers.push(l);
     let y = comp_item(&mut p, "Y", y);
     let mut xc = comp();
-    let l = effectcraft_project::build::layer(&mut p, &xc, "y", LayerSource::Comp { item: y }, (W, H), None);
+    let l = effectwaraq_project::build::layer(&mut p, &xc, "y", LayerSource::Comp { item: y }, (W, H), None);
     xc.layers.push(l);
     if let Some(ItemKind::Comp(c)) = p.items.get_mut(&x).map(|i| &mut i.kind) {
         *c = Arc::new(xc);
@@ -846,7 +846,7 @@ fn export_audio_check_ends_on_precomp_cycles_and_shared_chains() {
 #[test]
 fn import_finds_each_clips_transitions_without_scanning_the_track() {
     let mut p = fp::Project::new("Flat");
-    let a = media(&mut p, "a.png", "/media/a.mov", filmcraft_media::MediaKind::Movie, true, false, None);
+    let a = media(&mut p, "a.png", "/media/a.mov", filmwaraq_media::MediaKind::Movie, true, false, None);
     let settings = fp::SequenceSettings { width: W, height: H, frame_rate: rate(), ..Default::default() };
     let main = p.new_sequence("Main", settings, 1, 0, None);
     const N: usize = 500;

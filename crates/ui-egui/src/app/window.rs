@@ -1,7 +1,7 @@
 use super::*;
 
-impl EffectcraftApp {
-    /// Keep the saved workspaces for the next session (see [`EffectcraftApp::new`]): After
+impl EffectwaraqApp {
+    /// Keep the saved workspaces for the next session (see [`EffectwaraqApp::new`]): After
     /// Effects' saved workspaces last until they are deleted (#320). `Err` when they weren't
     /// written (#696): the change applies for this session and a later save retries it, but until
     /// then a restart brings back what is on disk.
@@ -105,10 +105,10 @@ impl EffectcraftApp {
             let opened = if p == PanelKind::Composition && near.is_none() && !known && self.ui.dock.is_docked(PanelKind::Timeline) {
                 workspace
                     .apply(
-                        craft_behavior::dock::Action::open_at(
+                        waraq_behavior::dock::Action::open_at(
                             p,
                             PanelKind::Timeline,
-                            craft_behavior::dock::DockPlacement::Split(craft_behavior::DockSide::Top),
+                            waraq_behavior::dock::DockPlacement::Split(waraq_behavior::DockSide::Top),
                         ),
                         self.ui.dock_locked,
                         dock::permissions,
@@ -117,7 +117,7 @@ impl EffectcraftApp {
             } else if known {
                 workspace.set_visible(p, true, near, self.ui.dock_locked, dock::permissions)
             } else {
-                workspace.apply(craft_behavior::dock::Action::open(p, near), self.ui.dock_locked, dock::permissions).map(|_| ())
+                workspace.apply(waraq_behavior::dock::Action::open(p, near), self.ui.dock_locked, dock::permissions).map(|_| ())
             };
             match opened {
                 Ok(()) => self.ui.dock = workspace,
@@ -127,7 +127,7 @@ impl EffectcraftApp {
                 }
             }
         }
-        let _ = self.ui.dock.apply(craft_behavior::dock::Action::activate(p), self.ui.dock_locked, dock::permissions);
+        let _ = self.ui.dock.apply(waraq_behavior::dock::Action::activate(p), self.ui.dock_locked, dock::permissions);
         if self.ui.dock.is_floating(p) {
             self.pending_panel_raise = Some(p);
         }

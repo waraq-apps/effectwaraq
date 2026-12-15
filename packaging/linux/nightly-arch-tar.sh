@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Stage the EffectCraft Nightly-only handoff for the Arch packager.
+# Stage the EffectWaraq Nightly-only handoff for the Arch packager.
 set -euo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -11,9 +11,9 @@ stage="$work/$basename"
 
 mkdir -p "$work"
 cp -R "$source_tree" "$stage"
-mkdir "$stage/bin/.effectcraft-nightly"
-mv "$stage/bin/effectcraft" "$stage/bin/.effectcraft-nightly/effectcraft"
-cp "$here/nightly-arch-launch.sh" "$stage/bin/effectcraft"
-chmod 755 "$stage/bin/effectcraft"
+mkdir "$stage/bin/.effectwaraq-nightly"
+mv "$stage/bin/effectwaraq" "$stage/bin/.effectwaraq-nightly/effectwaraq"
+cp "$here/nightly-arch-launch.sh" "$stage/bin/effectwaraq"
+chmod 755 "$stage/bin/effectwaraq"
 tar -C "$work" -czf "$destination/$basename.tar.gz" "$basename"
 echo "wrote $destination/$basename.tar.gz"

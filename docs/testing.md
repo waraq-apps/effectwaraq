@@ -9,27 +9,27 @@ cargo xtask ci --lint      # every check except running the tests (CI's `lint` l
 
 The After Effects test projects of `crates/aep` are not in the repository; without them the
 `crates/aep`, engine and ui-egui tests that need one print `SKIPPED: fixture <name> missing` and
-pass. They live in storytold/effectcraft-corpus.
+pass. They live in waraq-apps/effectwaraq-corpus.
 `cargo xtask aep-corpus` fetches them at the commit pinned in `crates/aep/tests/fixtures/corpus.lock`,
 checks every file against the SHA-256 listed there (any mismatch fails and installs nothing) and
-installs them in `corpus/aep`. Point `EFFECTCRAFT_AEP_FIXTURES` at that folder to run those tests
-too, and set `EFFECTCRAFT_AEP_FIXTURES_REQUIRED=1` as well to make a missing project fail its test
+installs them in `corpus/aep`. Point `EFFECTWARAQ_AEP_FIXTURES` at that folder to run those tests
+too, and set `EFFECTWARAQ_AEP_FIXTURES_REQUIRED=1` as well to make a missing project fail its test
 instead of skipping (a corpus run that must not pass by skipping):
 
 ```sh
 cargo xtask aep-corpus
-EFFECTCRAFT_AEP_FIXTURES=corpus/aep EFFECTCRAFT_AEP_FIXTURES_REQUIRED=1 cargo test -p effectcraft-aep
+EFFECTWARAQ_AEP_FIXTURES=corpus/aep EFFECTWARAQ_AEP_FIXTURES_REQUIRED=1 cargo test -p effectwaraq-aep
 ```
 
 The PR gate (ci.yml) and the macOS leg on main (ci-macos.yml) fetch the corpus this way, cache it
 under the pin and set both variables, so the corpus tests run on every pull request and on macOS.
 
-The container and typed-view tests are in `craft-aep` (storytold/craft-libs),
-which reads the same corpus from `CRAFT_AEP_FIXTURES` (and `CRAFT_AEP_FIXTURES_REQUIRED`).
+The container and typed-view tests are in `waraq-aep` (storytold/waraq-libs),
+which reads the same corpus from `WARAQ_AEP_FIXTURES` (and `WARAQ_AEP_FIXTURES_REQUIRED`).
 
 The `dev` profile keeps debug info to line tables (fast builds, readable backtraces). To debug
 interactively — local variables, parameters, column breakpoints — build with the `dev-full`
-profile: `cargo run --profile dev-full -p effectcraft -- --demo` (see `CONTRIBUTING.md`).
+profile: `cargo run --profile dev-full -p effectwaraq -- --demo` (see `CONTRIBUTING.md`).
 The CI gate and the macOS leg build their tests without debug info or symbols (`dev-debug`/`dev-strip`
 in `.github/workflows/ci.yml` and `.github/workflows/ci-macos.yml`): a failing test still names its file
 and line, but backtrace frames there have no names; reproduce locally for a readable backtrace.
@@ -40,7 +40,7 @@ runs `missing_translations_report` with `--nocapture`, which prints the interfac
 language has no translation for. Those strings show in English; the report always passes.
 
 Direct nextest runs, including archived coverage shards, serialise the tests that make a wgpu device
-through the `gpu` test group in `.config/nextest.toml`: `effectcraft-gpu`, `effectcraft-sam2`, the
+through the `gpu` test group in `.config/nextest.toml`: `effectwaraq-gpu`, `effectwaraq-sam2`, the
 CLI's `cli::gpu_adapter` module, the ui-egui lib modules `display_gpu` and `frames`, and every ui-egui `it`
 module with a test that uses `gpu_test` (`.wgpu()`, `wgpu_setup`, `Gpu::headless`,
 `render_serialized`). Their process-local mutexes cannot coordinate nextest's separate processes;
@@ -51,9 +51,9 @@ A ui-egui `it` test that can make a device (even only when a snapshot variable i
 `#[ignore]`d) in a module not yet listed adds its module to that filter. `gpu_test::lock` fails a
 test that takes it outside the group; a device test that does not take it gets no such check. The other UI tests run in parallel. `cargo xtask ci` still runs the GPU
 library suite in one process to reuse its device. On CI (`CI` set) `cargo xtask ci` runs its build
-and test commands with `EFFECTCRAFT_REQUIRE_GPU=1`; a job that sets the variable itself keeps its
+and test commands with `EFFECTWARAQ_REQUIRE_GPU=1`; a job that sets the variable itself keeps its
 value, and jobs that run nextest directly (FreeBSD, the nightly tests) do not get it. A runner that
-loses its GPU adapter then fails the `effectcraft-gpu` tests instead of passing them as skips, and
+loses its GPU adapter then fails the `effectwaraq-gpu` tests instead of passing them as skips, and
 with them the gate. The other GPU tests (ui-egui's `ui_gpu`, `ui_crypto_pick` and
 `ui_env_light_gpu`, and the sam2 GPU tests) do not read the variable and still skip. The OpenGL
 initialization test ignores it on macOS, which has no OpenGL backend.
@@ -71,7 +71,7 @@ re-runs itself in a child process of the `it` binary (see `crates/text/tests/it/
 or `cargo nextest run -p <crate> -E 'binary(it) and test(/^<module>::/)'`.
 
 A ui-egui integration test that builds the app in an `egui_kittest::Harness` installs the headless runtime before its first frame:
-`.with_context_setup(effectcraft_ui_egui::framework::install_headless)` on the harness builder.
+`.with_context_setup(effectwaraq_ui_egui::framework::install_headless)` on the harness builder.
 
 ## Affected-only CI
 
@@ -143,7 +143,7 @@ Pull request builds reuse the compiled workspace crates from main's latest CI ca
 rebuild only the crates their changes reach; the `full-ci` label does not skip that cache. The
 nightly scheduled run restores nothing and rebuilds everything from source: it is the safety net
 for a stale cached crate, so a failure that shows only there may be one.
-On the leg that saves that entry, actions/rust-cache sets `CRAFT_CACHE_UNITS`, and the test gate
+On the leg that saves that entry, actions/rust-cache sets `WARAQ_CACHE_UNITS`, and the test gate
 appends Cargo's JSON messages for every build it runs (xtask, the tests, the GPU and translation
 binaries' lookups, the doctests) to that file, so actions/cache-trim saves only the units this
 build used.
@@ -232,22 +232,22 @@ pruned and replaced by the next run.
 - **Export** (`crates/export/tests`): every format is encoded and decoded back, checking frame
   count, size and pixels. When `ffmpeg`/`ffprobe` are installed they are used as an outside
   check; they are never linked or shipped. Without them (or a codec a check needs) those checks
-  skip; `EFFECTCRAFT_FFMPEG_REQUIRED=1` makes them fail instead. The PR gate has no ffmpeg:
+  skip; `EFFECTWARAQ_FFMPEG_REQUIRED=1` makes them fail instead. The PR gate has no ffmpeg:
   `nightly-tests.yml` runs the export and media tests with it nightly.
 - **Media** (`crates/media/tests`): the footage, downmix and open-in-place tests decode movies
   that `ffmpeg` makes on the fly, so they skip the same way without it (or without an H.264
-  encoder) and honour `EFFECTCRAFT_FFMPEG_REQUIRED` too.
+  encoder) and honour `EFFECTWARAQ_FFMPEG_REQUIRED` too.
 - **Windows-only** (`crates/engine`): the cfg(windows) output-guard unit tests (overwrite
   protection for drive-letter, UNC and `\\?\` paths naming a source file) compile on no Linux or
   macOS leg; `nightly-tests.yml` runs them nightly on a Windows runner.
-- **Automation** (`crates/automation`, `apps/effectcraft-cli/tests`): MCP protocol round trips and
+- **Automation** (`crates/automation`, `apps/effectwaraq-cli/tests`): MCP protocol round trips and
   the command-line tool's JSON output.
 - **Interface** (`crates/ui-egui`): headless egui_kittest tests for panels and dialogs.
 
 ## Looking at the interface without a window
 
 ```sh
-cargo run -p effectcraft-ui-egui --example snapshot -- --out ui.png \
+cargo run -p effectwaraq-ui-egui --example snapshot -- --out ui.png \
   --step '{"method":"engine.execute","params":{"command":"layer.select","params":{"layers":["#2"]}}}'
 ```
 
@@ -257,7 +257,7 @@ intermediate image.
 ## Benchmarks
 
 ```sh
-cargo run --release -p effectcraft-cli -- bench --n 10 --play 30
+cargo run --release -p effectwaraq-cli -- bench --n 10 --play 30
 ```
 
 prints per-layer and per-effect timings for one frame, and playback timings with and without the
@@ -266,7 +266,7 @@ layer cache.
 ### Render benchmark (`cargo xtask bench`)
 
 ```sh
-nice -n 10 cargo xtask bench --bin target/release/effectcraft-cli   # or no --bin: one `--release` build into target/bench
+nice -n 10 cargo xtask bench --bin target/release/effectwaraq-cli   # or no --bin: one `--release` build into target/bench
 nice -n 10 cargo xtask bench --quick --compare before.jsonl        # 8 frames instead of 60, % change against an earlier run
 cargo xtask bench --project F.ecproj --comp "Main"                 # any project's comp
 ```
@@ -337,7 +337,7 @@ No threshold is treated as proof of memory exhaustion. Typed wgpu OOM, internal/
 errors and device-loss notifications are observations; device destruction is distinguished
 from unknown loss, and neither establishes why the process later exited.
 
-Run `cargo test -p effectcraft crash_report::tests` for bounded protocol, normal shutdown,
+Run `cargo test -p effectwaraq crash_report::tests` for bounded protocol, normal shutdown,
 actual subprocess abort, unrelated child handles, concurrent sessions, missing log/helper,
 log rotation, bounded retained events, live-GUI pipe loss, and report-write failure coverage.
 Windows also tests a real subprocess exit with explicit `0xC0000017` bits, without exhausting

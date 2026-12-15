@@ -68,14 +68,14 @@ impl ReadFile {
 
 /// The files effect `g` of `layer` reads at the context time (Apply Color LUT, Lumetri's Input
 /// LUT and Look, OCIO File Transform, a custom OCIO config and its LUTs: see
-/// [`effectcraft_effects::lut_params`]), each with its identity now. A layer's cache key holds them and a render
+/// [`effectwaraq_effects::lut_params`]), each with its identity now. A layer's cache key holds them and a render
 /// notes them, so what was made with a file that changed since is not used (#3493).
-pub(crate) fn lut_files(ctx: &crate::EvalCtx, layer: &effectcraft_project::Layer, g: &effectcraft_project::PropGroup) -> Vec<ReadFile> {
-    let effectcraft_project::GroupKind::Effect { effect } = &g.kind else { return Vec::new() };
-    effectcraft_effects::lut_params(effect)
+pub(crate) fn lut_files(ctx: &crate::EvalCtx, layer: &effectwaraq_project::Layer, g: &effectwaraq_project::PropGroup) -> Vec<ReadFile> {
+    let effectwaraq_project::GroupKind::Effect { effect } = &g.kind else { return Vec::new() };
+    effectwaraq_effects::lut_params(effect)
         .iter()
         .filter_map(|param| match ctx.value(layer, g.prop(param)?) {
-            effectcraft_keyframe::Value::Str(src) => Some(source_files(&src)),
+            effectwaraq_keyframe::Value::Str(src) => Some(source_files(&src)),
             _ => None,
         })
         .flatten()
@@ -85,7 +85,7 @@ pub(crate) fn lut_files(ctx: &crate::EvalCtx, layer: &effectcraft_project::Layer
 /// The files a file parameter set to `src` reads (an OCIO config's also the LUTs it names, #3538),
 /// each with its identity now.
 pub(crate) fn source_files(src: &str) -> Vec<ReadFile> {
-    effectcraft_effects::lut_files(src)
+    effectwaraq_effects::lut_files(src)
         .into_iter()
         .map(|path| {
             let stamp = FileStamp::native(&path).unwrap_or(FileStamp::Missing);
@@ -335,7 +335,7 @@ mod tests {
         if let Some(t) = UNIX_EPOCH.checked_add(far) {
             assert_eq!(epoch_nanos(t), i128::try_from(far.as_nanos()).unwrap());
         }
-        let dir = std::env::temp_dir().join(format!("effectcraft-stamp-1969-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("effectwaraq-stamp-1969-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let (a, b) = (dir.join("a.bin"), dir.join("b.bin"));
@@ -358,7 +358,7 @@ mod tests {
 
     #[test]
     fn a_directory_is_not_a_native_file_stamp() {
-        let dir = std::env::temp_dir().join(format!("effectcraft-stamp-directory-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("effectwaraq-stamp-directory-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         assert_eq!(FileStamp::native(&dir.to_string_lossy()), None);

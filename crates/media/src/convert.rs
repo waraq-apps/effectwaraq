@@ -6,12 +6,12 @@
 //! Values stay gamma-encoded: like After Effects, footage pixels enter the working space as they
 //! are encoded in the file. Alpha follows the footage's [`AlphaMode`] interpretation.
 
-use effectcraft_project::{AlphaMode, Footage};
-use effectcraft_raster::{Image, Px, quantize_px_u8};
-use effectcraft_render::FloatCurve;
-use effectcraft_render::disk_cache::Frame8;
-use filmcraft_color::{Matrix, Range};
-use filmcraft_frame::{Chroma, PixelData, VideoFrame};
+use effectwaraq_project::{AlphaMode, Footage};
+use effectwaraq_raster::{Image, Px, quantize_px_u8};
+use effectwaraq_render::FloatCurve;
+use effectwaraq_render::disk_cache::Frame8;
+use filmwaraq_color::{Matrix, Range};
+use filmwaraq_frame::{Chroma, PixelData, VideoFrame};
 use rayon::prelude::*;
 
 /// How to turn a (colour, alpha) sample into a premultiplied pixel.
@@ -84,7 +84,7 @@ impl AlphaOp {
     }
 }
 
-/// Borrowed frame view so both `craft_frame::VideoFrame` and `filmcraft_frame::VideoFrame`
+/// Borrowed frame view so both `waraq_frame::VideoFrame` and `filmwaraq_frame::VideoFrame`
 /// convert through the same pixel pipeline without copying.
 pub(crate) enum PixelsRef<'a> {
     Rgba8(&'a [u8]),
@@ -117,31 +117,31 @@ impl<'a> From<&'a VideoFrame> for FrameView<'a> {
     }
 }
 
-impl<'a> From<&'a craft_frame::VideoFrame> for FrameView<'a> {
-    fn from(f: &'a craft_frame::VideoFrame) -> Self {
-        let chroma = |c: craft_frame::Chroma| match c {
-            craft_frame::Chroma::C420 => Chroma::C420,
-            craft_frame::Chroma::C422 => Chroma::C422,
-            craft_frame::Chroma::C444 => Chroma::C444,
+impl<'a> From<&'a waraq_frame::VideoFrame> for FrameView<'a> {
+    fn from(f: &'a waraq_frame::VideoFrame) -> Self {
+        let chroma = |c: waraq_frame::Chroma| match c {
+            waraq_frame::Chroma::C420 => Chroma::C420,
+            waraq_frame::Chroma::C422 => Chroma::C422,
+            waraq_frame::Chroma::C444 => Chroma::C444,
         };
         let data = match &f.data {
-            craft_frame::PixelData::Rgba8(d) => PixelsRef::Rgba8(d),
-            craft_frame::PixelData::RgbaF32(d) => PixelsRef::RgbaF32(d),
-            craft_frame::PixelData::Yuv8 { planes, chroma: c, alpha } => {
+            waraq_frame::PixelData::Rgba8(d) => PixelsRef::Rgba8(d),
+            waraq_frame::PixelData::RgbaF32(d) => PixelsRef::RgbaF32(d),
+            waraq_frame::PixelData::Yuv8 { planes, chroma: c, alpha } => {
                 PixelsRef::Yuv8 { planes: [&planes[0], &planes[1], &planes[2]], chroma: chroma(*c), alpha: alpha.as_deref().map(|a| &a[..]) }
             }
-            craft_frame::PixelData::Yuv16 { planes, chroma: c, bits, alpha } => {
+            waraq_frame::PixelData::Yuv16 { planes, chroma: c, bits, alpha } => {
                 PixelsRef::Yuv16 { planes: [&planes[0], &planes[1], &planes[2]], chroma: chroma(*c), bits: *bits, alpha: alpha.as_deref().map(|a| &a[..]) }
             }
         };
         let matrix = match f.color.matrix {
-            craft_color::Matrix::Bt601 => Matrix::Bt601,
-            craft_color::Matrix::Bt709 => Matrix::Bt709,
-            craft_color::Matrix::Bt2020Ncl => Matrix::Bt2020Ncl,
+            waraq_color::Matrix::Bt601 => Matrix::Bt601,
+            waraq_color::Matrix::Bt709 => Matrix::Bt709,
+            waraq_color::Matrix::Bt2020Ncl => Matrix::Bt2020Ncl,
         };
         let range = match f.color.range {
-            craft_color::Range::Limited => Range::Limited,
-            craft_color::Range::Full => Range::Full,
+            waraq_color::Range::Limited => Range::Limited,
+            waraq_color::Range::Full => Range::Full,
         };
         FrameView { width: f.width, height: f.height, data, matrix, range }
     }
@@ -150,13 +150,13 @@ impl<'a> From<&'a craft_frame::VideoFrame> for FrameView<'a> {
 impl<'a> From<&'a crate::stream::DecodedFrame> for FrameView<'a> {
     fn from(f: &'a crate::stream::DecodedFrame) -> Self {
         match f {
-            crate::stream::DecodedFrame::Craft(frame) => FrameView::from(&**frame),
+            crate::stream::DecodedFrame::Waraq(frame) => FrameView::from(&**frame),
             crate::stream::DecodedFrame::Film(frame) => FrameView::from(&**frame),
         }
     }
 }
 
-/// Convert a FilmCraft frame to an [`Image`].
+/// Convert a FilmWaraq frame to an [`Image`].
 #[cfg(test)]
 pub(crate) fn frame_to_image<'a>(f: impl Into<FrameView<'a>>, op: AlphaOp) -> Image {
     frame_to_image_in(f, op, Vec::new())
@@ -203,8 +203,8 @@ pub(crate) fn frame_to_image_in<'a>(f: impl Into<FrameView<'a>>, op: AlphaOp, mu
 }
 
 /// An 8-bit frame as [`frame_to_image_in`] converts it and an 8 bpc render then quantises it
-/// ([`effectcraft_raster::quantize_px`]), kept as the 8-bit levels: expanded with
-/// [`effectcraft_raster::expand_u8`] it is that quantised image to the bit, in a quarter of
+/// ([`effectwaraq_raster::quantize_px`]), kept as the 8-bit levels: expanded with
+/// [`effectwaraq_raster::expand_u8`] it is that quantised image to the bit, in a quarter of
 /// the memory. `None` for frames with more than 8 bits (10/12-bit Y'CbCr, float).
 pub(crate) fn frame_to_rgba8<'a>(f: impl Into<FrameView<'a>>, op: AlphaOp) -> Option<Frame8> {
     let f = f.into();
@@ -258,7 +258,7 @@ pub(crate) fn turned(img: Image, turn: image::metadata::Orientation) -> Image {
     Image { width: tw as u32, height: th as u32, data }
 }
 
-/// A FilmCraft frame for a render that shows it at `w` × `h`, at most half its size each way:
+/// A FilmWaraq frame for a render that shows it at `w` × `h`, at most half its size each way:
 /// what `resample(&frame_to_image(f, op), w, h)` makes, converting a quarter of the pixels.
 /// Opaque 4:2:0 Y'CbCr is box-filtered to half size before conversion (each 2×2 block of luma,
 /// and the [1 6 1]/8 neighbourhood of its chroma sample: the mean of the upsampled chroma its
@@ -276,7 +276,7 @@ pub(crate) fn frame_to_image_scaled<'a>(f: impl Into<FrameView<'a>>, w: u32, h: 
         PixelsRef::Yuv16 { planes, chroma: Chroma::C420, bits, alpha: None } => half_420(fw, fh, planes, &Yuv::new(f.matrix, f.range, bits))?,
         _ => return None,
     };
-    Some(if (half.width, half.height) == (w, h) { half } else { effectcraft_raster::resample(&half, w, h) })
+    Some(if (half.width, half.height) == (w, h) { half } else { effectwaraq_raster::resample(&half, w, h) })
 }
 
 /// An opaque 4:2:0 frame of even size `w` × `h` converted at half that size (see
@@ -554,9 +554,9 @@ pub(crate) fn straight_to_image(w: u32, h: u32, px: &[[f32; 4]], op: AlphaOp) ->
 #[cfg(test)]
 mod tests {
     use super::*;
-    use craft_color::ColorInfo;
-    use craft_frame::{Chroma, PixelData, VideoFrame};
-    use craft_time::Tick;
+    use waraq_color::ColorInfo;
+    use waraq_frame::{Chroma, PixelData, VideoFrame};
+    use waraq_time::Tick;
     use std::sync::Arc;
 
     fn yuv_frame(y: u8, u: u8, v: u8, color: ColorInfo) -> VideoFrame {
@@ -604,7 +604,7 @@ mod tests {
         let full = frame_to_image(&f, AlphaOp::new(AlphaMode::Straight, [0.0; 3]));
         for (w, h) in [(48, 32), (32, 21), (24, 16), (13, 9)] {
             let scaled = frame_to_image_scaled(&f, w, h).expect("4:2:0, at most half size");
-            let want = effectcraft_raster::resample(&full, w, h);
+            let want = effectwaraq_raster::resample(&full, w, h);
             assert_eq!((scaled.width, scaled.height), (w, h));
             let worst = scaled.data.iter().zip(&want.data).flat_map(|(a, b)| (0..4).map(move |c| (a[c] - b[c]).abs())).fold(0.0f32, f32::max);
             assert!(worst < 1e-5, "{w}×{h}: {worst}");
@@ -667,11 +667,11 @@ mod tests {
                 let q8 = frame_to_rgba8(f, op).expect("8-bit");
                 let mut want = frame_to_image(f, op);
                 for p in &mut want.data {
-                    effectcraft_raster::quantize_px(p, 255.0, 1.0 / 255.0);
+                    effectwaraq_raster::quantize_px(p, 255.0, 1.0 / 255.0);
                 }
                 assert_eq!((q8.width, q8.height), (want.width, want.height));
                 for (got, want) in q8.rgba.as_chunks::<4>().0.iter().zip(&want.data) {
-                    assert_eq!(effectcraft_raster::expand_u8(*got).map(f32::to_bits), want.map(f32::to_bits));
+                    assert_eq!(effectwaraq_raster::expand_u8(*got).map(f32::to_bits), want.map(f32::to_bits));
                 }
             }
         }

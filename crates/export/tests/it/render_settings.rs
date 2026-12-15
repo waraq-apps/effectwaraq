@@ -6,14 +6,14 @@
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
-use effectcraft_color::Label;
-use effectcraft_effects::Buf;
-use effectcraft_export::render_queue::*;
-use effectcraft_export::{Job, JobOptions, Report, Sink, StorageQuota, export};
-use effectcraft_keyframe::{Keyframe, Value};
-use effectcraft_project::{Comp, ItemId, ItemKind, LayerSource, Project, Solid, build};
-use effectcraft_render::{Accelerator, AutoPick, FxStep, Image, NoFootage, Renderer};
-use effectcraft_time::{FrameRate, Tick};
+use effectwaraq_color::Label;
+use effectwaraq_effects::Buf;
+use effectwaraq_export::render_queue::*;
+use effectwaraq_export::{Job, JobOptions, Report, Sink, StorageQuota, export};
+use effectwaraq_keyframe::{Keyframe, Value};
+use effectwaraq_project::{Comp, ItemId, ItemKind, LayerSource, Project, Solid, build};
+use effectwaraq_render::{Accelerator, AutoPick, FxStep, Image, NoFootage, Renderer};
+use effectwaraq_time::{FrameRate, Tick};
 
 const W: u32 = 64;
 const H: u32 = 48;
@@ -419,7 +419,7 @@ fn wav_and_aiff_headers_are_byte_exact() {
 
 #[test]
 fn cancelled_export_removes_only_files_it_opened() {
-    use effectcraft_export::ExportError;
+    use effectwaraq_export::ExportError;
     let guard = tempfile::tempdir().unwrap();
     let dir = guard.path().to_path_buf();
     let (p, cid) = project(FrameRate::new(25, 1), |_, _| {});
@@ -479,7 +479,7 @@ fn cancelled_export_removes_only_files_it_opened() {
 /// cancelled one already did, and keeps the files it did not open.
 #[test]
 fn failed_or_panicked_export_removes_only_files_it_opened() {
-    use effectcraft_export::ExportError;
+    use effectwaraq_export::ExportError;
     let (p, cid) = project(FrameRate::new(25, 1), |_, _| {});
     let settings = RenderSettings::default();
     let decoys = ["clip.aep", "clip_99999.png", "clip.txt", "clip000.mp4"];
@@ -679,7 +679,7 @@ impl Accelerator for TimedAccel {
 /// The environment forces the compositor or the GPU frames in flight: the measured choice
 /// isn't what these tests check then.
 fn measurement_overridden() -> bool {
-    std::env::var_os(effectcraft_export::RENDERER_ENV).is_some() || std::env::var_os("EFFECTCRAFT_GPU_INFLIGHT").is_some()
+    std::env::var_os(effectwaraq_export::RENDERER_ENV).is_some() || std::env::var_os("EFFECTWARAQ_GPU_INFLIGHT").is_some()
 }
 
 /// [`run_on`] on a pool of 8 threads (a batch of 8 frames: room to measure both compositors on
@@ -718,7 +718,7 @@ fn a_transfer_bound_gpu_job_renders_on_the_cpu() {
     let opts = || JobOptions { renderer: Some(&shared), ..Default::default() };
     let slow = TimedAccel::new(60, true);
     run_pooled(&p, cid, &s, "/r/b_[#####].png", opts(), &slow);
-    assert_eq!(*shared.lock().unwrap(), Some(effectcraft_render::Backend::Cpu));
+    assert_eq!(*shared.lock().unwrap(), Some(effectwaraq_render::Backend::Cpu));
     let again = TimedAccel::new(0, true);
     let (frames, log) = run_pooled(&p, cid, &s, "/r/c_[#####].png", opts(), &again);
     assert_eq!(again.frames.load(Ordering::SeqCst), 0);
@@ -769,7 +769,7 @@ fn gpu_cpu_and_measured_jobs_write_the_same_frames() {
     let (cpu, log) = run_pooled(&p, cid, &s, "/i/a_[#####].png", JobOptions::default(), &echo);
     assert!(log.contains("Renderer: Software Rendering (the project's renderer)"), "{log}");
     p.settings.gpu_acceleration = true;
-    let gpu_slot = Mutex::new(Some(effectcraft_render::Backend::Gpu));
+    let gpu_slot = Mutex::new(Some(effectwaraq_render::Backend::Gpu));
     let (gpu, _) = run_pooled(&p, cid, &s, "/i/b_[#####].png", JobOptions { renderer: Some(&gpu_slot), ..Default::default() }, &echo);
     let (auto, _) = run_pooled(&p, cid, &s, "/i/c_[#####].png", JobOptions::default(), &echo);
     assert_eq!(cpu.len(), 20);
@@ -779,7 +779,7 @@ fn gpu_cpu_and_measured_jobs_write_the_same_frames() {
 
 #[test]
 fn renderer_choice_follows_the_measurement() {
-    use effectcraft_export::{JobRenderer, pick_renderer};
+    use effectwaraq_export::{JobRenderer, pick_renderer};
     assert_eq!(pick_renderer(Some(117.0), Some(68.0)), JobRenderer::Cpu);
     assert_eq!(pick_renderer(Some(68.0), Some(117.0)), JobRenderer::Gpu);
     // Ties and noise stay on the GPU: the CPU must be clearly faster.

@@ -18,9 +18,9 @@ if [[ -z "${APPLE_CERTIFICATE:-}" ]]; then
 fi
 
 TMP="${RUNNER_TEMP:-${TMPDIR:-/tmp}}"
-KEYCHAIN="$TMP/effectcraft-signing.keychain-db"
+KEYCHAIN="$TMP/effectwaraq-signing.keychain-db"
 # Created new and private (mode 0600) by mktemp, never an existing file someone else can read.
-CERT="$(mktemp "$TMP/effectcraft-signing.XXXXXX")"
+CERT="$(mktemp "$TMP/effectwaraq-signing.XXXXXX")"
 KC_PASS="${KEYCHAIN_PASSWORD:-$(openssl rand -hex 24)}"
 
 trap 'rm -f "$CERT"' EXIT

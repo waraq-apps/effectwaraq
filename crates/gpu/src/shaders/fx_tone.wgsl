@@ -1,5 +1,5 @@
 // GPU effects (tonal and colour correction family): see src/fx_tone.rs. Each operation mirrors
-// the CPU effect in effectcraft-effects operation for operation, except Levels' overflow handling
+// the CPU effect in effectwaraq-effects operation for operation, except Levels' overflow handling
 // (see the Levels helpers in common.wgsl). Every name here is prefixed `fxt_` (the family files
 // share one module).
 

@@ -60,11 +60,11 @@ impl McpServer {
 
     /// Handle one decoded message (request, notification or batch); `None` when no reply is due.
     pub fn handle(&mut self, msg: &Value) -> Option<Value> {
-        craft_jsonrpc::process_legacy(
+        waraq_jsonrpc::process_legacy(
             msg,
             |req| {
                 let params = req.params.cloned().unwrap_or_else(|| json!({}));
-                let mut result = self.request(req.method, &params).map_err(|(code, message)| craft_jsonrpc::RpcError::new(code, message))?;
+                let mut result = self.request(req.method, &params).map_err(|(code, message)| waraq_jsonrpc::RpcError::new(code, message))?;
                 modern_result_fields(req.method, &params, &mut result);
                 Ok(result)
             },
@@ -161,9 +161,9 @@ impl McpServer {
                 Ok(json!({
                     "protocolVersion": version,
                     "capabilities": {"tools": {"listChanged": false}, "resources": {"listChanged": false, "subscribe": false}},
-                    "serverInfo": {"name": "effectcraft", "title": format!("EffectWaraq ({mode})"), "version": env!("CARGO_PKG_VERSION")},
+                    "serverInfo": {"name": "effectwaraq", "title": format!("EffectWaraq ({mode})"), "version": env!("CARGO_PKG_VERSION")},
                     "instructions": instructions,
-                    "_meta": {"effectcraftAutoSave": self.autosave_info()},
+                    "_meta": {"effectwaraqAutoSave": self.autosave_info()},
                 }))
             }
             "ping" => Ok(json!({})),
@@ -196,7 +196,7 @@ impl McpServer {
                 {
                     let meta = obj.entry("_meta").or_insert_with(|| json!({}));
                     if let Some(meta) = meta.as_object_mut() {
-                        meta.insert("effectcraftAutoSave".into(), self.autosave_info());
+                        meta.insert("effectwaraqAutoSave".into(), self.autosave_info());
                     }
                 }
                 if self.autosave.is_some()
@@ -264,9 +264,9 @@ impl McpServer {
     }
 }
 
-/// The craft catalog resources (docs/mcp.md).
-const DOCUMENT_URI: &str = "effectcraft://document";
-const COMMANDS_URI: &str = "effectcraft://commands";
+/// The waraq catalog resources (docs/mcp.md).
+const DOCUMENT_URI: &str = "effectwaraq://document";
+const COMMANDS_URI: &str = "effectwaraq://commands";
 
 /// Whether a request declares MCP 2026-07-28 or later in its `_meta` (a "modern" client, which
 /// negotiates per request instead of through `initialize`).
@@ -294,5 +294,5 @@ pub(crate) fn modern_result_fields(method: &str, params: &Value, result: &mut Va
 }
 
 fn error(id: Value, code: i64, message: &str) -> Value {
-    craft_jsonrpc::error_response(id, craft_jsonrpc::RpcError::new(code, message))
+    waraq_jsonrpc::error_response(id, waraq_jsonrpc::RpcError::new(code, message))
 }

@@ -1,9 +1,9 @@
 use super::*;
 use crate::dock::{Floating, Layout, Node, StackEntry, WorkspaceExt as _};
-use craft_behavior::dock::Action;
-use craft_behavior::dock::SplitSize;
-use craft_behavior::flow::Axis;
-use effectcraft_engine::config::MemoryConfig;
+use waraq_behavior::dock::Action;
+use waraq_behavior::dock::SplitSize;
+use waraq_behavior::flow::Axis;
+use effectwaraq_engine::config::MemoryConfig;
 
 fn minimal() -> Workspace {
     Workspace::new(crate::dock::workspace("Minimal"))
@@ -21,14 +21,14 @@ fn rect(x: f32, y: f32, w: f32, h: f32) -> egui::Rect {
 fn corrupt_future_or_unknown_workspace_keeps_defaults_and_original_file() {
     let valid = Snapshot::capture(&UiState::default());
     // Damaged files of the earlier version: a panel in two places, a bad split, an unknown
-    // panel, a tree deeper than craft-ui allows, a missing field.
+    // panel, a tree deeper than waraq-ui allows, a missing field.
     let earlier = |dock: &str| {
         format!(
             r#"{{"version":1,"workspace":"Default","dock":{dock},"floating":[],"focused":"Composition","maximized":null,"saved_workspaces":{{}},"saved_floating":{{}}}}"#
         )
     };
     let mut deep = r#"{"Tabs":{"panels":["Composition"],"active":0}}"#.to_string();
-    for _ in 0..=craft_behavior::dock::MAX_DEPTH {
+    for _ in 0..=waraq_behavior::dock::MAX_DEPTH {
         deep = format!(r#"{{"Split":{{"vertical":true,"size":{{"Ratio":0.5}},"a":{deep},"b":{{"Tabs":{{"panels":[],"active":0}}}}}}}}"#);
     }
     let twice =
@@ -64,7 +64,7 @@ fn corrupt_future_or_unknown_workspace_keeps_defaults_and_original_file() {
     }
 }
 
-/// A file written by EffectCraft 0.10 (craft-libs 5c874d51): the Default workspace with
+/// A file written by EffectWaraq 0.10 (waraq-libs 5c874d51): the Default workspace with
 /// Preview floating, Render Queue floating in its own native window, Align closed,
 /// Effects & Presets moved into the Project group and Audio split beside the Timeline,
 /// saved as "My Layout"; then Layer closed.
@@ -202,7 +202,7 @@ fn invalid_tabs_split_and_deep_tree_are_rejected() {
         Workspace::new(Layout::new(Some(split(SplitSize::FixedFirst(f32::NAN), tabs(&[PanelKind::Project]), tabs(&[PanelKind::Timeline]))), vec![]));
     assert!(snapshot.validate().is_err());
     let mut root = tabs(&[PanelKind::Composition]);
-    for _ in 0..=craft_behavior::dock::MAX_DEPTH {
+    for _ in 0..=waraq_behavior::dock::MAX_DEPTH {
         root = split(SplitSize::Ratio(0.5), root, tabs(&[]));
     }
     snapshot.dock = Workspace::new(Layout::new(Some(root), vec![]));
@@ -259,7 +259,7 @@ fn restored_viewer_slots_do_not_reuse_ids_or_restore_document_links() {
     ui.saved_workspaces.insert("Two views".into(), two(5));
     ui.viewers.insert(2, Some(42));
     assert!(store.save(Some(&config), &ui).unwrap());
-    let mut app = crate::EffectcraftApp::new(effectcraft_engine::Session::default());
+    let mut app = crate::EffectwaraqApp::new(effectwaraq_engine::Session::default());
     WorkspaceStore::load(Some(&config), &mut app.ui);
     assert_eq!(app.ui.viewers.get(&2), Some(&None));
     assert_eq!(app.ui.viewers.get(&5), Some(&None));

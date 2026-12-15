@@ -1,41 +1,41 @@
 {
-  "id": "effectcraft",
-  "name": "EffectCraft",
+  "id": "effectwaraq",
+  "name": "EffectWaraq",
   "upgradeCode": "AACA8593-C6ED-40A8-BA6C-CB325D8529F9",
   "sources": [
-    "effectcraft.wxs",
+    "effectwaraq.wxs",
     "installer-ui.wxs"
   ],
-  "icon": "assets/app-icon/effectcraft.ico",
+  "icon": "assets/app-icon/effectwaraq.ico",
   "localization": [],
   "extensions": [],
   "payloads": [
     "NOTICE",
-    "effectcraft-cli.exe",
-    "effectcraft.exe"
+    "effectwaraq-cli.exe",
+    "effectwaraq.exe"
   ],
   "registry": [
     [
       "-1",
-      "Software\\Microsoft\\Windows\\CurrentVersion\\App Paths\\effectcraft.exe",
+      "Software\\Microsoft\\Windows\\CurrentVersion\\App Paths\\effectwaraq.exe",
       "",
-      "[#EffectcraftExe]"
+      "[#EffectwaraqExe]"
     ],
     [
       "-1",
-      "Software\\Microsoft\\Windows\\CurrentVersion\\App Paths\\effectcraft.exe",
+      "Software\\Microsoft\\Windows\\CurrentVersion\\App Paths\\effectwaraq.exe",
       "Path",
       "[INSTALLFOLDER]"
     ],
     [
       "-1",
-      "Software\\EffectCraft",
+      "Software\\EffectWaraq",
       "DesktopShortcut",
       "[DESKTOPSHORTCUT]"
     ],
     [
       "-1",
-      "Software\\EffectCraft",
+      "Software\\EffectWaraq",
       "DesktopShortcut",
       "1"
     ]

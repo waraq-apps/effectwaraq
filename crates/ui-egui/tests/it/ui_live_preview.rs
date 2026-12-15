@@ -2,13 +2,13 @@
 
 use std::sync::{Arc, Mutex};
 
-use effectcraft_engine::{
+use effectwaraq_engine::{
     Session,
     project::LayerId,
     render::{NoFootage, Renderer},
 };
-use effectcraft_ui_egui::{
-    EffectcraftApp,
+use effectwaraq_ui_egui::{
+    EffectwaraqApp,
     frames::{RemoteDone, RemoteFrame, RemoteFrames, RemoteJob, to_color_image},
 };
 use egui_kittest::Harness;
@@ -43,18 +43,18 @@ fn opacity_edits_show_completed_intermediate_frames_before_the_drag_stops() {
     session.execute("comp.new", json!({"name":"Live opacity", "width":64, "height":36, "duration":1})).unwrap();
     let layer = session.execute("layer.newSolid", json!({"color":"#ffffff"})).unwrap()["layer"].as_u64().unwrap();
     let renderer = Arc::new(HeldRenderer::default());
-    let mut app = EffectcraftApp::new(session);
+    let mut app = EffectwaraqApp::new(session);
     app.frames.set_remote(Some(renderer.clone()));
     let mut h = Harness::builder()
         .with_size(egui::vec2(1400.0, 900.0))
         .with_step_dt(0.016)
-        .with_context_setup(effectcraft_ui_egui::framework::install_headless)
+        .with_context_setup(effectwaraq_ui_egui::framework::install_headless)
         .build_eframe(|_| app);
     h.run_steps(3);
     assert_eq!(h.state().frames.dispatch_remote(), 1);
     renderer.finish();
     h.step();
-    let alpha = |h: &mut Harness<'_, EffectcraftApp>| h.state_mut().viewer_pixels().unwrap().pixels[32 + 18 * 64].a();
+    let alpha = |h: &mut Harness<'_, EffectwaraqApp>| h.state_mut().viewer_pixels().unwrap().pixels[32 + 18 * 64].a();
     assert_eq!(alpha(&mut h), 255);
     for opacity in [80, 60, 40, 20] {
         h.state_mut().session.execute("prop.set", json!({"layer":layer, "path":"transform/opacity", "value":opacity, "merge":"scrub"})).unwrap();
@@ -95,12 +95,12 @@ fn position_anchor_and_effect_edits_present_intermediate_pixels() {
             session.active_comp().unwrap().layer(LayerId(layer)).unwrap().props.prop(path).unwrap().uid
         };
         let renderer = Arc::new(HeldRenderer::default());
-        let mut app = EffectcraftApp::new(session);
+        let mut app = EffectwaraqApp::new(session);
         app.frames.set_remote(Some(renderer.clone()));
         let mut h = Harness::builder()
             .with_size(egui::vec2(1400.0, 900.0))
             .with_step_dt(0.016)
-            .with_context_setup(effectcraft_ui_egui::framework::install_headless)
+            .with_context_setup(effectwaraq_ui_egui::framework::install_headless)
             .build_eframe(|_| app);
         h.run_steps(3);
         h.state().frames.dispatch_remote();

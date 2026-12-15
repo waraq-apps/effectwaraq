@@ -1,5 +1,5 @@
 //! Multichannel AAC reaches stereo by where each channel plays, whatever order its channel
-//! configuration decodes in (#1701). Fixtures are tones encoded with craft-audio's AAC encoder,
+//! configuration decodes in (#1701). Fixtures are tones encoded with waraq-audio's AAC encoder,
 //! plus a checked-in genuine FFmpeg-generated 6.1-channel fixture (no external tool at test time, nothing skipped).
 //! The configuration is rewritten only where the coded elements fit another: configurations 11
 //! and 12 code the same elements as the encoder's 7- and
@@ -10,9 +10,9 @@ use std::io::Cursor;
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use craft_audio::aac::{AudioSpecificConfig, Encoder, EncoderConfig};
-use effectcraft_media::{MediaPool, probe, probe_bytes};
-use effectcraft_time::Tick;
+use waraq_audio::aac::{AudioSpecificConfig, Encoder, EncoderConfig};
+use effectwaraq_media::{MediaPool, probe, probe_bytes};
+use effectwaraq_time::Tick;
 
 const RATE: u32 = 48_000;
 /// Tone frequencies by channel; an LFE gets [`LFE_TONE`], which its element can carry.
@@ -131,7 +131,7 @@ fn mp4(asc: Vec<u8>, channels: u32, units: &[Vec<u8>]) -> Vec<u8> {
 /// As [`mp4`], after an audio track with the configuration and channel count `empty` and no
 /// samples, if any.
 fn mp4_after(empty: Option<(Vec<u8>, u32)>, asc: Vec<u8>, channels: u32, units: &[Vec<u8>]) -> Vec<u8> {
-    use craft_media::isobmff::{Brand, Mp4Writer, SampleEntry, TrackConfig, WriteSample, WriterOptions};
+    use waraq_media::isobmff::{Brand, Mp4Writer, SampleEntry, TrackConfig, WriteSample, WriterOptions};
     let mut w = Mp4Writer::new(Cursor::new(Vec::new()), WriterOptions::new(Brand::Mp4)).expect("writer");
     if let Some((asc, channels)) = empty {
         w.add_track(TrackConfig::new(SampleEntry::aac(asc, channels, RATE), RATE)).expect("empty track");
@@ -150,7 +150,7 @@ fn mkv(asc: Vec<u8>, channels: u32, units: &[Vec<u8>]) -> Vec<u8> {
 /// As [`mkv`], after an audio track with the configuration and channel count `empty` and no
 /// frames, if any.
 fn mkv_after(empty: Option<(Vec<u8>, u32)>, asc: Vec<u8>, channels: u32, units: &[Vec<u8>]) -> Vec<u8> {
-    use craft_media::matroska::{MkvWriter, MuxOptions, TrackKind, TrackSpec};
+    use waraq_media::matroska::{MkvWriter, MuxOptions, TrackKind, TrackSpec};
     let track = |asc: Vec<u8>, channels: u32| {
         let mut t = TrackSpec::new(TrackKind::Audio, "A_AAC");
         t.codec_private = asc;
@@ -169,7 +169,7 @@ fn mkv_after(empty: Option<(Vec<u8>, u32)>, asc: Vec<u8>, channels: u32, units: 
 
 /// The fixture written to disk as `name`.
 fn write(name: &str, bytes: &[u8]) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("effectcraft-aac-layout-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("effectwaraq-aac-layout-{}", std::process::id()));
     std::fs::create_dir_all(&dir).expect("mkdir");
     let p = dir.join(name);
     std::fs::write(&p, bytes).expect("write");
@@ -189,7 +189,7 @@ fn amp(s: &[f32], side: usize, freq: u32) -> f64 {
 }
 
 /// Stereo of one second from 0.5 s in, through the media pool as footage reads it.
-fn mix(pool: &MediaPool, footage: &effectcraft_project::Footage) -> Vec<f32> {
+fn mix(pool: &MediaPool, footage: &effectwaraq_project::Footage) -> Vec<f32> {
     pool.audio_samples(footage, Tick::from_seconds_f64(0.5), RATE as usize, RATE)
 }
 
@@ -216,7 +216,7 @@ fn lfe_is_coded(case: &Case, bytes: Vec<u8>) {
     if !case.content.contains(&Lfe) {
         return;
     }
-    let src = filmcraft_codecs::open_bytes("lfe.mp4", bytes.into()).expect("open");
+    let src = filmwaraq_codecs::open_bytes("lfe.mp4", bytes.into()).expect("open");
     let buf = src.audio(24_000, RATE as usize, RATE).expect("decode");
     let best = buf.channels.iter().map(|ch| amp(&ch.iter().flat_map(|&v| [v, v]).collect::<Vec<_>>(), 0, LFE_TONE)).fold(0.0, f64::max);
     assert!(best > 0.8 * f64::from(AMP), "{}: the LFE tone is coded ({best:.4})", case.name);
@@ -257,9 +257,9 @@ fn adts_aac_layouts_mix_by_speaker() {
     }
 }
 
-/// Audio plays from the first track FilmCraft can play, so an audio track with no samples before
+/// Audio plays from the first track FilmWaraq can play, so an audio track with no samples before
 /// it lends it no configuration. Each case decodes in another order than the empty track's
-/// configuration would (FilmCraft reorders 12 to WAVE / SMPTE but not 7, and 11 but not a PCE).
+/// configuration would (FilmWaraq reorders 12 to WAVE / SMPTE but not 7, and 11 but not a PCE).
 #[test]
 fn an_empty_audio_track_lends_its_configuration_to_no_other() {
     for (name, empty) in [("config12", 7), ("pce61-centre-first", 11)] {
@@ -277,7 +277,7 @@ fn an_empty_audio_track_lends_its_configuration_to_no_other() {
 /// A transport stream plays its first audio stream and mixes by that stream's configuration,
 /// whatever follows it. ADTS of configuration 7 decodes in element order, LATM of configuration
 /// 12 reordered to WAVE / SMPTE; LATM of configuration 7 names 7 channels, which mix as
-/// configuration 7's rather than as 7 channels by count. (FilmCraft decodes LATM of configuration
+/// configuration 7's rather than as 7 channels by count. (FilmWaraq decodes LATM of configuration
 /// 12 as 12 channels, so it isn't played here.)
 #[test]
 fn mpeg_aac_mixes_by_the_stream_played() {

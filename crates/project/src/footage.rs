@@ -44,14 +44,14 @@ impl FieldOrder {
     }
 }
 
-/// File extensions of the movie containers footage is imported from (FilmCraft reads them). The
-/// import and proxy file dialogs, the Media Browser and `effectcraft_media::is_importable` all go
+/// File extensions of the movie containers footage is imported from (FilmWaraq reads them). The
+/// import and proxy file dialogs, the Media Browser and `effectwaraq_media::is_importable` all go
 /// by this list.
 pub const VIDEO_EXTENSIONS: &[&str] = &["mp4", "m4v", "mov", "mkv", "webm", "mxf", "avi"];
 
-/// The largest PhotoCraft bundle that is read for import, in bytes. The engine's
-/// `Services::read_pcraft` and `effectcraft_media`'s file reader both use it.
-pub const PCRAFT_MAX_INPUT: u64 = 512 << 20;
+/// The largest PhotoWaraq bundle that is read for import, in bytes. The engine's
+/// `Services::read_pwaraq` and `effectwaraq_media`'s file reader both use it.
+pub const PWARAQ_MAX_INPUT: u64 = 512 << 20;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub enum AlphaMode {
@@ -348,7 +348,7 @@ impl Footage {
     /// Source time as the footage's timecode: its frame `frame` from Start Timecode
     /// (`0:00:41:20`), as the Footage panel shows it.
     pub fn timecode(&self, frame: i64) -> String {
-        effectcraft_time::format_timecode_ae(frame.saturating_add(self.start_timecode.unwrap_or(0)), self.frame_rate, false)
+        effectwaraq_time::format_timecode_ae(frame.saturating_add(self.start_timecode.unwrap_or(0)), self.frame_rate, false)
     }
 
     /// The data format of data footage: `json`, `csv` or `tsv` (from the file extension).

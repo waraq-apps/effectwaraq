@@ -3,12 +3,12 @@
 //! crosshair / eyedropper picks set parameters from a viewer click.
 
 use crate::support::settle;
-use effectcraft_engine::Session;
-use effectcraft_engine::keyframe::Value as KV;
-use effectcraft_engine::project::{Layer, LayerId};
-use effectcraft_ui_egui::EffectcraftApp;
-use effectcraft_ui_egui::dock::PanelKind;
-use effectcraft_ui_egui::state::FxPick;
+use effectwaraq_engine::Session;
+use effectwaraq_engine::keyframe::Value as KV;
+use effectwaraq_engine::project::{Layer, LayerId};
+use effectwaraq_ui_egui::EffectwaraqApp;
+use effectwaraq_ui_egui::dock::PanelKind;
+use effectwaraq_ui_egui::state::FxPick;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::json;
@@ -30,7 +30,7 @@ fn layer(s: &Session, id: u64) -> Layer {
 
 /// A 640×360 comp: a full-frame green solid under a 200×100 solid scaled 200% at the centre,
 /// carrying controls, Curves and Levels (Individual Controls).
-fn app() -> (EffectcraftApp, Ids) {
+fn app() -> (EffectwaraqApp, Ids) {
     let mut s = Session::default();
     s.execute("comp.new", json!({"name": "Main", "width": 640, "height": 360, "frameRate": 30, "duration": 10})).unwrap();
     s.execute("layer.newSolid", json!({"name": "Back", "color": "#20c040"})).unwrap();
@@ -59,16 +59,16 @@ fn app() -> (EffectcraftApp, Ids) {
     };
     s.state.selected_layers = vec![LayerId(small)];
     s.state.selected_props.clear();
-    let mut app = EffectcraftApp::new(s);
+    let mut app = EffectwaraqApp::new(s);
     app.show_panel(PanelKind::EffectControls);
     (app, ids)
 }
 
-fn ids(h: &Harness<'_, EffectcraftApp>) -> Vec<String> {
+fn ids(h: &Harness<'_, EffectwaraqApp>) -> Vec<String> {
     h.state().auto.previous.iter().chain(h.state().auto.elements.iter()).map(|e| e.id.clone()).collect()
 }
 
-fn click(h: &mut Harness<'_, EffectcraftApp>, pos: egui::Pos2) {
+fn click(h: &mut Harness<'_, EffectwaraqApp>, pos: egui::Pos2) {
     h.event(egui::Event::PointerMoved(pos));
     h.step();
     h.event(egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed: true, modifiers: Default::default() });
@@ -78,7 +78,7 @@ fn click(h: &mut Harness<'_, EffectcraftApp>, pos: egui::Pos2) {
     h.step();
 }
 
-fn header_arrow_harness() -> (Harness<'static, EffectcraftApp>, LayerId, [(u64, u64); 3]) {
+fn header_arrow_harness() -> (Harness<'static, EffectwaraqApp>, LayerId, [(u64, u64); 3]) {
     let mut s = Session::default();
     s.execute("comp.new", json!({"name": "Disclosure", "width": 32, "height": 18, "frameRate": 30, "duration": 2})).unwrap();
     let lid = s.execute("layer.newSolid", json!({"name": "Controls", "color": "#40b080"})).unwrap()["layer"].as_u64().unwrap();
@@ -89,19 +89,19 @@ fn header_arrow_harness() -> (Harness<'static, EffectcraftApp>, LayerId, [(u64, 
         *pair = (fx, prop);
     }
     s.state.selected_props.clear();
-    let mut app = EffectcraftApp::new(s);
+    let mut app = EffectwaraqApp::new(s);
     app.show_panel(PanelKind::EffectControls);
     app.toggle_maximize(PanelKind::EffectControls);
     let mut h = Harness::builder()
         .with_size(egui::vec2(1000.0, 700.0))
         .with_step_dt(1.0 / 60.0)
-        .with_context_setup(effectcraft_ui_egui::framework::install_headless)
+        .with_context_setup(effectwaraq_ui_egui::framework::install_headless)
         .build_eframe(|_| app);
     h.run_steps(4);
     (h, LayerId(lid), effects)
 }
 
-fn header_arrow_key(h: &mut Harness<'_, EffectcraftApp>, key: egui::Key, modifiers: egui::Modifiers) {
+fn header_arrow_key(h: &mut Harness<'_, EffectwaraqApp>, key: egui::Key, modifiers: egui::Modifiers) {
     h.key_press_modifiers(modifiers, key);
     h.run_steps(2);
 }
@@ -158,9 +158,9 @@ fn effect_header_arrows_ignore_hidden_panels_with_stale_focus() {
             "maximized" => h.state_mut().toggle_maximize(PanelKind::Composition),
             "floating under maximized" => {
                 h.state_mut()
-                    .apply_dock(craft_behavior::dock::Action::float(
+                    .apply_dock(waraq_behavior::dock::Action::float(
                         PanelKind::EffectControls,
-                        effectcraft_ui_egui::dock_command::rect_of([40.0, 40.0, 600.0, 400.0]),
+                        effectwaraq_ui_egui::dock_command::rect_of([40.0, 40.0, 600.0, 400.0]),
                     ))
                     .unwrap();
                 h.state_mut().toggle_maximize(PanelKind::Composition);
@@ -170,7 +170,7 @@ fn effect_header_arrows_ignore_hidden_panels_with_stale_focus() {
         h.run_steps(2);
         assert_eq!(h.state().ui.focused, PanelKind::EffectControls, "{hidden}: stale focus is preserved");
         assert!(h.state().auto.find("panel.EffectControls").is_none(), "{hidden}: Effect Controls is hidden");
-        let x = |h: &Harness<'_, EffectcraftApp>| layer(&h.state().session, lid.0).props.prop("transform/position").unwrap().value.as_vec3()[0];
+        let x = |h: &Harness<'_, EffectwaraqApp>| layer(&h.state().session, lid.0).props.prop("transform/position").unwrap().value.as_vec3()[0];
         let before = x(&h);
         header_arrow_key(&mut h, egui::Key::ArrowLeft, egui::Modifiers::NONE);
         assert!(h.state().ui.fx_closed.is_empty(), "{hidden}: hidden effects keep their disclosure state");
@@ -185,14 +185,14 @@ fn effect_header_arrows_work_wherever_effect_controls_is_on_screen() {
         h.state_mut().toggle_maximize(PanelKind::EffectControls);
         if place == "floating" {
             h.state_mut()
-                .apply_dock(craft_behavior::dock::Action::float(
+                .apply_dock(waraq_behavior::dock::Action::float(
                     PanelKind::EffectControls,
-                    effectcraft_ui_egui::dock_command::rect_of([40.0, 40.0, 600.0, 400.0]),
+                    effectwaraq_ui_egui::dock_command::rect_of([40.0, 40.0, 600.0, 400.0]),
                 ))
                 .unwrap();
         } else {
-            let placement = craft_behavior::dock::DockPlacement::tab(None);
-            h.state_mut().apply_dock(craft_behavior::dock::Action::move_beside(PanelKind::EffectControls, PanelKind::Composition, placement)).unwrap();
+            let placement = waraq_behavior::dock::DockPlacement::tab(None);
+            h.state_mut().apply_dock(waraq_behavior::dock::Action::move_beside(PanelKind::EffectControls, PanelKind::Composition, placement)).unwrap();
             h.state_mut().toggle_maximize(PanelKind::Composition);
             assert_eq!(h.state().ui.maximized, Some(PanelKind::Composition), "the frame was maximized from its Composition tab");
         }
@@ -223,7 +223,7 @@ fn effect_header_arrows_preserve_modified_shortcuts_and_keyboard_ownership() {
     header_arrow_key(&mut h, egui::Key::ArrowLeft, egui::Modifiers::NONE);
     assert!(h.state().ui.fx_closed.is_empty(), "another panel owns the arrows");
     h.state_mut().ui.focused = PanelKind::EffectControls;
-    h.state_mut().dialog = Some(effectcraft_ui_egui::Dialog::About);
+    h.state_mut().dialog = Some(effectwaraq_ui_egui::Dialog::About);
     header_arrow_key(&mut h, egui::Key::ArrowLeft, egui::Modifiers::NONE);
     assert!(h.state().ui.fx_closed.is_empty(), "a dialog owns the arrows");
     h.state_mut().dialog = None;
@@ -267,7 +267,7 @@ fn effect_header_arrows_leave_viewer_text_editing_alone() {
 }
 
 /// The x and y of `lid`'s Position, which the arrows' layer nudge moves.
-fn position(h: &Harness<'_, EffectcraftApp>, lid: LayerId) -> [f64; 2] {
+fn position(h: &Harness<'_, EffectwaraqApp>, lid: LayerId) -> [f64; 2] {
     let p = layer(&h.state().session, lid.0).props.prop("transform/position").unwrap().value.as_vec3();
     [p[0], p[1]]
 }
@@ -342,7 +342,7 @@ fn effect_header_arrows_act_on_the_locked_layer() {
     let (mut h, lid, [(first, _), (second, _), _]) = header_arrow_harness();
     let comp = h.state().session.active_comp_id().unwrap().0;
     let other = h.state_mut().session.execute("layer.newSolid", json!({"name": "Other", "color": "#202020"})).unwrap()["layer"].as_u64().unwrap();
-    h.state_mut().ui.effect_controls_lock = Some(effectcraft_ui_egui::state::EffectControlsLock { comp, layer: lid.0 });
+    h.state_mut().ui.effect_controls_lock = Some(effectwaraq_ui_egui::state::EffectControlsLock { comp, layer: lid.0 });
     h.state_mut().session.state.selected_layers = vec![LayerId(other)];
     h.state_mut().session.state.selected_props = vec![(lid, first)];
     h.state_mut().ui.focused = PanelKind::EffectControls;
@@ -365,14 +365,14 @@ fn effect_header_down_and_up_scroll_the_picked_effect_into_view() {
     let fx: Vec<u64> =
         (0..16).map(|_| s.execute("effect.apply", json!({"layers": [lid], "effect": "Point Control"})).unwrap()["effects"][0].as_u64().unwrap()).collect();
     s.state.selected_props = vec![(LayerId(lid), fx[0])];
-    let mut app = EffectcraftApp::new(s);
+    let mut app = EffectwaraqApp::new(s);
     app.show_panel(PanelKind::EffectControls);
     app.toggle_maximize(PanelKind::EffectControls);
     app.ui.focused = PanelKind::EffectControls;
     let mut h = Harness::builder()
         .with_size(egui::vec2(800.0, 300.0))
         .with_step_dt(1.0 / 60.0)
-        .with_context_setup(effectcraft_ui_egui::framework::install_headless)
+        .with_context_setup(effectwaraq_ui_egui::framework::install_headless)
         .build_eframe(|_| app);
     h.run_steps(4);
     let panel = rect_of(&h, "panel.EffectControls");
@@ -398,7 +398,7 @@ fn effect_header_down_and_up_scroll_the_picked_effect_into_view() {
 fn effect_controls_widgets_register_automation_ids() {
     let (app, x) = app();
     let mut h =
-        Harness::builder().with_size(egui::vec2(1700.0, 1100.0)).with_context_setup(effectcraft_ui_egui::framework::install_headless).build_eframe(|_| app);
+        Harness::builder().with_size(egui::vec2(1700.0, 1100.0)).with_context_setup(effectwaraq_ui_egui::framework::install_headless).build_eframe(|_| app);
     settle(&mut h);
     let have = ids(&h);
     let want = [
@@ -433,13 +433,13 @@ fn effect_controls_widgets_register_automation_ids() {
     assert!(ids(&h).contains(&pt_id), "effect point control shown for the selected effect");
 }
 
-fn click_id(h: &mut Harness<'_, EffectcraftApp>, id: &str) {
+fn click_id(h: &mut Harness<'_, EffectwaraqApp>, id: &str) {
     let at = rect_of(h, id).center();
     click(h, at);
     h.run_steps(2);
 }
 
-fn rename_dropdown_row(h: &mut Harness<'_, EffectcraftApp>, index: usize, text: &str) {
+fn rename_dropdown_row(h: &mut Harness<'_, EffectwaraqApp>, index: usize, text: &str) {
     click_id(h, &format!("form.field.items.{index}"));
     h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::A);
     h.event(egui::Event::Text(text.into()));
@@ -457,17 +457,17 @@ fn dropdown_edit_targets_its_instance_and_applies_one_undoable_change() {
     let slider = apply("Slider Control");
     let original = ["Cool, blue", "Warm", "Discard"];
     s.execute("effect.editDropdown", json!({"layer": lid, "path": "effects/#2/menu", "items": original})).unwrap();
-    let mut app = EffectcraftApp::new(s);
+    let mut app = EffectwaraqApp::new(s);
     app.show_panel(PanelKind::EffectControls);
     app.toggle_maximize(PanelKind::EffectControls);
     let mut h =
-        Harness::builder().with_size(egui::vec2(1200.0, 800.0)).with_context_setup(effectcraft_ui_egui::framework::install_headless).build_eframe(|_| app);
+        Harness::builder().with_size(egui::vec2(1200.0, 800.0)).with_context_setup(effectwaraq_ui_egui::framework::install_headless).build_eframe(|_| app);
     h.run_steps(4);
 
-    let options = |h: &Harness<'_, EffectcraftApp>, effect| {
+    let options = |h: &Harness<'_, EffectwaraqApp>, effect| {
         let l = layer(&h.state().session, lid);
         let menu = l.props.find_group(effect).unwrap().get("menu").unwrap();
-        let effectcraft_engine::project::ParamUi::Popup { options } = &menu.ui else { panic!("expected a dropdown") };
+        let effectwaraq_engine::project::ParamUi::Popup { options } = &menu.ui else { panic!("expected a dropdown") };
         options.clone()
     };
     let edit = |effect| format!("effectControls.effect.{effect}.edit");
@@ -490,7 +490,7 @@ fn dropdown_edit_targets_its_instance_and_applies_one_undoable_change() {
     click_id(&mut h, "form.field.items.add");
     h.key_press(egui::Key::Enter);
     h.run_steps(2);
-    assert_eq!(h.state().dialog, Some(effectcraft_ui_egui::Dialog::Form), "an empty item keeps the draft open");
+    assert_eq!(h.state().dialog, Some(effectwaraq_ui_egui::Dialog::Form), "an empty item keeps the draft open");
     assert_eq!(h.state().session.history.undo.len(), undo);
     rename_dropdown_row(&mut h, 2, "Night");
     click_id(&mut h, "form.field.items.up.2");
@@ -508,23 +508,23 @@ fn dropdown_text_undo_follows_the_item_and_starts_fresh_on_reopen() {
     session.execute("comp.new", json!({"width": 160, "height": 90})).unwrap();
     session.execute("layer.newSolid", json!({})).unwrap();
     let effect = session.execute("effect.apply", json!({"effect": "Dropdown Menu Control"})).unwrap()["effects"][0].as_u64().unwrap();
-    let mut app = EffectcraftApp::new(session);
+    let mut app = EffectwaraqApp::new(session);
     app.show_panel(PanelKind::EffectControls);
     app.toggle_maximize(PanelKind::EffectControls);
     let mut h = Harness::builder()
         .with_size(egui::vec2(1200.0, 800.0))
-        .with_context_setup(effectcraft_ui_egui::framework::install_headless)
+        .with_context_setup(effectwaraq_ui_egui::framework::install_headless)
         .with_step_dt(1.0 / 60.0)
         .build_eframe(|_| app);
     h.run_steps(4);
 
     let edit = format!("effectControls.effect.{effect}.edit");
-    let undo_in = |h: &mut Harness<'_, EffectcraftApp>, index| {
+    let undo_in = |h: &mut Harness<'_, EffectwaraqApp>, index| {
         click_id(h, &format!("form.field.items.{index}"));
         h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Z);
         h.run_steps(2);
     };
-    let label = |h: &Harness<'_, EffectcraftApp>, index| h.state().auto.find(&format!("form.field.items.{index}")).unwrap().label.clone();
+    let label = |h: &Harness<'_, EffectwaraqApp>, index| h.state().auto.find(&format!("form.field.items.{index}")).unwrap().label.clone();
 
     click_id(&mut h, &edit);
     rename_dropdown_row(&mut h, 0, "Edited");
@@ -548,17 +548,17 @@ fn dropdown_editor_row_actions_name_their_row() {
     session.execute("comp.new", json!({"width": 160, "height": 90})).unwrap();
     session.execute("layer.newSolid", json!({})).unwrap();
     let effect = session.execute("effect.apply", json!({"effect": "Dropdown Menu Control"})).unwrap()["effects"][0].as_u64().unwrap();
-    let mut app = EffectcraftApp::new(session);
+    let mut app = EffectwaraqApp::new(session);
     app.show_panel(PanelKind::EffectControls);
     app.toggle_maximize(PanelKind::EffectControls);
     let mut h =
-        Harness::builder().with_size(egui::vec2(1200.0, 800.0)).with_context_setup(effectcraft_ui_egui::framework::install_headless).build_eframe(|_| app);
+        Harness::builder().with_size(egui::vec2(1200.0, 800.0)).with_context_setup(effectwaraq_ui_egui::framework::install_headless).build_eframe(|_| app);
     h.run_steps(4);
     click_id(&mut h, &format!("effectControls.effect.{effect}.edit"));
     // The default list has three items; keep two so the first and last rows are both edges.
     click_id(&mut h, "form.field.items.remove.2");
 
-    let button = |h: &Harness<'_, EffectcraftApp>, name: &str| h.get_by_role_and_label(egui::accesskit::Role::Button, name).accesskit_node().is_disabled();
+    let button = |h: &Harness<'_, EffectwaraqApp>, name: &str| h.get_by_role_and_label(egui::accesskit::Role::Button, name).accesskit_node().is_disabled();
     assert!(button(&h, "↑ Move Up, item 1"), "the first row cannot move up");
     assert!(!button(&h, "↑ Move Up, item 2"));
     assert!(!button(&h, "↓ Move Down, item 1"));
@@ -578,10 +578,10 @@ fn tint_swap_button_targets_its_instance_and_undoes_both_colors() {
     let first = s.execute("effect.apply", json!({"effect": "Tint"})).unwrap()["effects"][0].as_u64().unwrap();
     let target = s.execute("effect.apply", json!({"effect": "Tint"})).unwrap()["effects"][0].as_u64().unwrap();
     let blur = s.execute("effect.apply", json!({"effect": "Gaussian Blur"})).unwrap()["effects"][0].as_u64().unwrap();
-    let mut app = EffectcraftApp::new(s);
+    let mut app = EffectwaraqApp::new(s);
     app.show_panel(PanelKind::EffectControls);
     let mut h =
-        Harness::builder().with_size(egui::vec2(1700.0, 1100.0)).with_context_setup(effectcraft_ui_egui::framework::install_headless).build_eframe(|_| app);
+        Harness::builder().with_size(egui::vec2(1700.0, 1100.0)).with_context_setup(effectwaraq_ui_egui::framework::install_headless).build_eframe(|_| app);
     h.run_steps(4);
     let id = format!("effectControls.effect.{target}.swapColors");
     let rect = h.state().auto.find(&id).unwrap().rect;
@@ -615,13 +615,13 @@ fn the_eyedropper_samples_under_the_pointer_in_a_region_of_interest() {
     // (Not the red it will pick.)
     app.session.execute("prop.set", json!({"layer": x.small, "prop": x.color, "value": [0.0, 0.0, 1.0, 1.0]})).unwrap();
     let mut h =
-        Harness::builder().with_size(egui::vec2(1700.0, 1100.0)).with_context_setup(effectcraft_ui_egui::framework::install_headless).build_eframe(|_| app);
+        Harness::builder().with_size(egui::vec2(1700.0, 1100.0)).with_context_setup(effectwaraq_ui_egui::framework::install_headless).build_eframe(|_| app);
     settle(&mut h);
     h.state_mut().ui.fx_pick = Some(FxPick { kind: "color".into(), layer: x.small, prop: x.color, name: "Color".into() });
     h.step();
     // (200, 150) is on the red layer (it covers 120..520 × 80..280); read as a frame of the
     // whole comp, the green background at (100, 75).
-    let pos = effectcraft_ui_egui::panels::viewer::comp_to_screen(&h.ctx, [200.0, 150.0]).unwrap();
+    let pos = effectwaraq_ui_egui::panels::viewer::comp_to_screen(&h.ctx, [200.0, 150.0]).unwrap();
     click(&mut h, pos);
     let v = layer(&h.state().session, x.small).effects().unwrap().find(x.color).unwrap().value.clone();
     let KV::Color(c) = v else { panic!("{v:?}") };
@@ -641,18 +641,18 @@ fn the_eyedropper_stays_armed_until_the_viewer_has_a_frame() {
     s.execute("effect.apply", json!({"layers": [top], "effect": "Color Control"})).unwrap();
     let prop = layer(&s, top).effects().unwrap().groups().find(|g| g.match_id == "ec.control.color").and_then(|g| g.get("color")).map(|p| p.uid).unwrap();
     s.execute("prop.set", json!({"layer": top, "prop": prop, "value": [0.0, 0.0, 1.0, 1.0]})).unwrap();
-    let colour = |h: &Harness<'_, EffectcraftApp>| {
+    let colour = |h: &Harness<'_, EffectwaraqApp>| {
         let v = layer(&h.state().session, top).effects().unwrap().find(prop).unwrap().value.clone();
         let KV::Color(c) = v else { panic!("{v:?}") };
         c
     };
     let mut h = Harness::builder()
         .with_size(egui::vec2(1700.0, 1100.0))
-        .with_context_setup(effectcraft_ui_egui::framework::install_headless)
-        .build_eframe(|_| EffectcraftApp::new(s));
+        .with_context_setup(effectwaraq_ui_egui::framework::install_headless)
+        .build_eframe(|_| EffectwaraqApp::new(s));
     h.state_mut().ui.fx_pick = Some(FxPick { kind: "color".into(), layer: top, prop, name: "Color".into() });
     h.step();
-    let pos = effectcraft_ui_egui::panels::viewer::comp_to_screen(&h.ctx, [100.0, 100.0]).unwrap();
+    let pos = effectwaraq_ui_egui::panels::viewer::comp_to_screen(&h.ctx, [100.0, 100.0]).unwrap();
     click(&mut h, pos);
     // (A frame that made it in time was sampled: the colour below is checked either way.)
     if h.state().ui.fx_pick.is_some() {
@@ -678,14 +678,14 @@ fn keyer_eyedropper_picks_the_screen_from_the_effect_input() {
     let fx = s.execute("effect.apply", json!({"layers": [screen], "effect": "Screen Color Key"})).unwrap()["effects"][0].as_u64().unwrap();
     let prop = layer(&s, screen).effects().unwrap().groups().find(|g| g.uid == fx).and_then(|g| g.get("screenColour")).map(|p| p.uid).unwrap();
     s.state.selected_layers = vec![LayerId(screen)];
-    let mut app = EffectcraftApp::new(s);
+    let mut app = EffectwaraqApp::new(s);
     app.show_panel(PanelKind::EffectControls);
     let mut h =
-        Harness::builder().with_size(egui::vec2(1700.0, 1100.0)).with_context_setup(effectcraft_ui_egui::framework::install_headless).build_eframe(|_| app);
+        Harness::builder().with_size(egui::vec2(1700.0, 1100.0)).with_context_setup(effectwaraq_ui_egui::framework::install_headless).build_eframe(|_| app);
     settle(&mut h);
     h.state_mut().ui.fx_pick = Some(FxPick { kind: "color".into(), layer: screen, prop, name: "Screen Colour".into() });
     h.step();
-    let pos = effectcraft_ui_egui::panels::viewer::comp_to_screen(&h.ctx, [160.0, 90.0]).unwrap();
+    let pos = effectwaraq_ui_egui::panels::viewer::comp_to_screen(&h.ctx, [160.0, 90.0]).unwrap();
     click(&mut h, pos);
     assert!(h.state().ui.fx_pick.is_none(), "the pick is used up");
     let v = layer(&h.state().session, screen).effects().unwrap().find(prop).unwrap().value.clone();
@@ -704,7 +704,7 @@ fn keyer_eyedropper_picks_the_screen_from_the_effect_input() {
 fn command_clicking_an_effect_twirl_closes_and_opens_its_groups() {
     let (app, x) = app();
     let mut h =
-        Harness::builder().with_size(egui::vec2(1600.0, 1000.0)).with_context_setup(effectcraft_ui_egui::framework::install_headless).build_eframe(|_| app);
+        Harness::builder().with_size(egui::vec2(1600.0, 1000.0)).with_context_setup(effectwaraq_ui_egui::framework::install_headless).build_eframe(|_| app);
     let fx = h.state_mut().session.execute("effect.apply", json!({"layers": [x.small], "effect": "Color Grading"})).unwrap()["effects"][0].as_u64().unwrap();
     // Only this effect open, so its header is on screen.
     let l = layer(&h.state().session, x.small);
@@ -713,7 +713,7 @@ fn command_clicking_an_effect_twirl_closes_and_opens_its_groups() {
     h.run_steps(3);
     let inner: Vec<u64> = l.effects().unwrap().groups().find(|g| g.uid == fx).unwrap().groups().map(|g| g.uid).collect();
     assert!(!inner.is_empty(), "the effect has twirl-down groups");
-    let cmd_click = |h: &mut Harness<'_, EffectcraftApp>| {
+    let cmd_click = |h: &mut Harness<'_, EffectwaraqApp>| {
         let at = rect_of(h, &format!("effectControls.effect.{fx}.twirl")).center();
         h.event(egui::Event::ModifiersChanged(egui::Modifiers::COMMAND));
         click(h, at);
@@ -735,12 +735,12 @@ fn command_clicking_an_effect_twirl_closes_and_opens_its_groups() {
 fn shift_click_on_effect_headers_selects_a_range_and_command_toggles() {
     let (app, x) = app();
     let mut h =
-        Harness::builder().with_size(egui::vec2(1600.0, 1000.0)).with_context_setup(effectcraft_ui_egui::framework::install_headless).build_eframe(|_| app);
+        Harness::builder().with_size(egui::vec2(1600.0, 1000.0)).with_context_setup(effectwaraq_ui_egui::framework::install_headless).build_eframe(|_| app);
     let fx: Vec<u64> = layer(&h.state().session, x.small).effects().unwrap().groups().map(|g| g.uid).collect();
     // All twirled closed, so every header is on screen.
     h.state_mut().ui.fx_closed.extend(fx.iter().copied());
     h.run_steps(3);
-    let pick = |h: &mut Harness<'_, EffectcraftApp>, i: usize, modifiers: egui::Modifiers| {
+    let pick = |h: &mut Harness<'_, EffectwaraqApp>, i: usize, modifiers: egui::Modifiers| {
         let at = rect_of(h, &format!("effectControls.effect.{}", fx[i])).center();
         h.event(egui::Event::ModifiersChanged(modifiers));
         click(h, at);
@@ -761,13 +761,13 @@ fn shift_click_on_effect_headers_selects_a_range_and_command_toggles() {
     assert_eq!(pick(&mut h, 0, Default::default()), [0], "a plain click picks one");
 }
 
-fn rect_of(h: &Harness<'_, EffectcraftApp>, id: &str) -> egui::Rect {
+fn rect_of(h: &Harness<'_, EffectwaraqApp>, id: &str) -> egui::Rect {
     let e = h.state().auto.previous.iter().chain(h.state().auto.elements.iter()).find(|e| e.id == id).unwrap_or_else(|| panic!("no {id}")).clone();
     egui::Rect::from_min_size(egui::pos2(e.rect[0], e.rect[1]), egui::vec2(e.rect[2], e.rect[3]))
 }
 
 /// Drag one pixel per frame, as a slow hand does.
-fn slow_drag(h: &mut Harness<'_, EffectcraftApp>, from: egui::Pos2, dx: f32) {
+fn slow_drag(h: &mut Harness<'_, EffectwaraqApp>, from: egui::Pos2, dx: f32) {
     h.event(egui::Event::PointerMoved(from));
     h.step();
     h.event(egui::Event::PointerButton { pos: from, button: egui::PointerButton::Primary, pressed: true, modifiers: Default::default() });
@@ -782,7 +782,7 @@ fn slow_drag(h: &mut Harness<'_, EffectcraftApp>, from: egui::Pos2, dx: f32) {
 }
 
 /// Click a hot number and type a value over it.
-fn type_into(h: &mut Harness<'_, EffectcraftApp>, id: &str, text: &str) {
+fn type_into(h: &mut Harness<'_, EffectwaraqApp>, id: &str, text: &str) {
     let p = rect_of(h, id).center();
     click(h, p);
     h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::A);
@@ -796,9 +796,9 @@ fn type_into(h: &mut Harness<'_, EffectcraftApp>, id: &str, text: &str) {
 fn angle_revolutions_scrub_and_take_typing() {
     let (app, x) = app();
     let mut h =
-        Harness::builder().with_size(egui::vec2(1700.0, 1100.0)).with_context_setup(effectcraft_ui_egui::framework::install_headless).build_eframe(|_| app);
+        Harness::builder().with_size(egui::vec2(1700.0, 1100.0)).with_context_setup(effectwaraq_ui_egui::framework::install_headless).build_eframe(|_| app);
     settle(&mut h);
-    let angle = |h: &Harness<'_, EffectcraftApp>| layer(&h.state().session, x.small).effects().unwrap().find(x.angle).unwrap().value.as_f64();
+    let angle = |h: &Harness<'_, EffectwaraqApp>| layer(&h.state().session, x.small).effects().unwrap().find(x.angle).unwrap().value.as_f64();
     h.state_mut().session.execute("prop.set", json!({"layer": x.small, "prop": x.angle, "value": 45.0})).unwrap();
     h.run_steps(3);
     let revs = format!("effectControls.prop.{}.revolutions", x.angle);
@@ -812,7 +812,7 @@ fn angle_revolutions_scrub_and_take_typing() {
     assert_eq!(angle(&h), 2.0 * 360.0 - 30.0);
 }
 
-fn right_click(h: &mut Harness<'_, EffectcraftApp>, pos: egui::Pos2) {
+fn right_click(h: &mut Harness<'_, EffectwaraqApp>, pos: egui::Pos2) {
     h.event(egui::Event::PointerMoved(pos));
     h.step();
     h.event(egui::Event::PointerButton { pos, button: egui::PointerButton::Secondary, pressed: true, modifiers: Default::default() });
@@ -821,7 +821,7 @@ fn right_click(h: &mut Harness<'_, EffectcraftApp>, pos: egui::Pos2) {
     h.run_steps(2);
 }
 
-fn hover(h: &mut Harness<'_, EffectcraftApp>, pos: egui::Pos2) {
+fn hover(h: &mut Harness<'_, EffectwaraqApp>, pos: egui::Pos2) {
     h.event(egui::Event::PointerMoved(pos));
     h.run_steps(3);
 }
@@ -837,10 +837,10 @@ fn right_click_in_effect_controls_shows_the_effect_menu() {
     let b = s.execute("layer.newSolid", json!({"name": "B", "color": "#804060"})).unwrap()["layer"].as_u64().unwrap();
     let fill = s.execute("effect.apply", json!({"layers": [b], "effect": "Fill"})).unwrap()["effects"][0].as_u64().unwrap();
     s.state.selected_layers = vec![LayerId(b), LayerId(a)];
-    let mut app = EffectcraftApp::new(s);
+    let mut app = EffectwaraqApp::new(s);
     app.show_panel(PanelKind::EffectControls);
     let mut h =
-        Harness::builder().with_size(egui::vec2(1600.0, 1000.0)).with_context_setup(effectcraft_ui_egui::framework::install_headless).build_eframe(|_| app);
+        Harness::builder().with_size(egui::vec2(1600.0, 1000.0)).with_context_setup(effectwaraq_ui_egui::framework::install_headless).build_eframe(|_| app);
     h.run_steps(3);
     let category = " Blur & Sharpen";
     // An effect's header: its own menu.
@@ -870,7 +870,7 @@ fn right_click_in_effect_controls_shows_the_effect_menu() {
         hover(&mut h, egui::pos2(at.x, cat.center().y + (at.y - cat.center().y) * k as f32 / 10.0));
     }
     click(&mut h, at);
-    let names = |h: &Harness<'_, EffectcraftApp>, l: u64| -> Vec<String> {
+    let names = |h: &Harness<'_, EffectwaraqApp>, l: u64| -> Vec<String> {
         layer(&h.state().session, l).effects().map(|f| f.groups().map(|g| g.name.clone()).collect()).unwrap_or_default()
     };
     assert_eq!(names(&h, b), ["Fill", "Gaussian Blur"]);
@@ -893,7 +893,7 @@ fn extractor_offers_the_exr_layers_and_channels() {
     let path = std::env::temp_dir().join(format!("ec-ui-exr-layers-{}.exr", std::process::id()));
     Image::from_layer(exr::prelude::Layer::new((w, hh), LayerAttributes::default(), Encoding::FAST_LOSSLESS, channels)).write().to_file(&path).unwrap();
 
-    let mut s = effectcraft_host::session();
+    let mut s = effectwaraq_host::session();
     let item = s.execute("file.import", json!({"paths": [path.to_string_lossy()]})).unwrap()["items"][0].clone();
     s.execute("comp.new", json!({"name": "EXR", "width": 8, "height": 4, "frameRate": 24, "duration": 1})).unwrap();
     let l = s.execute("layer.addItem", json!({"item": item})).unwrap()["layer"].as_u64().unwrap();
@@ -901,12 +901,12 @@ fn extractor_offers_the_exr_layers_and_channels() {
     let uid = |s: &Session, id: &str| layer(s, l).effects().and_then(|f| f.groups().find(|g| g.uid == fx)).and_then(|g| g.get(id)).map(|p| p.uid).unwrap();
     let red = uid(&s, "red");
     s.state.selected_layers = vec![LayerId(l)];
-    let mut app = EffectcraftApp::new(s);
+    let mut app = EffectwaraqApp::new(s);
     app.show_panel(PanelKind::EffectControls);
     let mut h =
-        Harness::builder().with_size(egui::vec2(1700.0, 1100.0)).with_context_setup(effectcraft_ui_egui::framework::install_headless).build_eframe(|_| app);
+        Harness::builder().with_size(egui::vec2(1700.0, 1100.0)).with_context_setup(effectwaraq_ui_egui::framework::install_headless).build_eframe(|_| app);
     settle(&mut h);
-    let values = |h: &Harness<'_, EffectcraftApp>| -> Vec<String> {
+    let values = |h: &Harness<'_, EffectwaraqApp>| -> Vec<String> {
         let l = layer(&h.state().session, l);
         let g = l.effects().and_then(|f| f.groups().find(|g| g.uid == fx)).unwrap();
         ["red", "green", "blue", "alpha"]
@@ -961,7 +961,7 @@ fn cryptomatte_layer_popup_follows_the_footage() {
     let path = std::env::temp_dir().join(format!("ec-ui-exr-crypto-{}.exr", std::process::id()));
     Image::from_layer(exr_layer).write().to_file(&path).unwrap();
 
-    let mut s = effectcraft_host::session();
+    let mut s = effectwaraq_host::session();
     let item = s.execute("file.import", json!({"paths": [path.to_string_lossy()]})).unwrap()["items"][0].clone();
     s.execute("comp.new", json!({"name": "EXR", "width": 8, "height": 4, "frameRate": 24, "duration": 1})).unwrap();
     let l = s.execute("layer.addItem", json!({"item": item})).unwrap()["layer"].as_u64().unwrap();
@@ -975,10 +975,10 @@ fn cryptomatte_layer_popup_follows_the_footage() {
     assert_eq!(stored, 0, "a new effect stores CryptoObject");
     let (solid_uid, _) = layer_prop(&s, solid, solid_fx);
     s.state.selected_layers = vec![LayerId(l)];
-    let mut app = EffectcraftApp::new(s);
+    let mut app = EffectwaraqApp::new(s);
     app.show_panel(PanelKind::EffectControls);
     let mut h =
-        Harness::builder().with_size(egui::vec2(1700.0, 1100.0)).with_context_setup(effectcraft_ui_egui::framework::install_headless).build_eframe(|_| app);
+        Harness::builder().with_size(egui::vec2(1700.0, 1100.0)).with_context_setup(effectwaraq_ui_egui::framework::install_headless).build_eframe(|_| app);
     settle(&mut h);
     // The file has only CryptoMaterial, so that is what the closed popup shows, and all it lists.
     assert!(h.query_by_label("CryptoMaterial").is_some() && h.query_by_label("CryptoObject").is_none());
@@ -1014,12 +1014,12 @@ fn point_picker_handle_follows_hover_then_commits_once_across_effects() {
         let fx = s.execute("effect.apply", json!({"layer":lid,"effect":effect})).unwrap()["effects"][0].as_u64().unwrap();
         let point = layer(&s, lid).effects().unwrap().find_group(fx).unwrap().get(parameter).unwrap().uid;
         s.execute("prop.set", json!({"layer":lid,"prop":point,"value":[100,50]})).unwrap();
-        let mut app = EffectcraftApp::new(s);
+        let mut app = EffectwaraqApp::new(s);
         app.show_panel(PanelKind::EffectControls);
         app.ui.viewer.zoom = Some(0.85);
         app.ui.viewer.pan = [25.0, -10.0];
         let mut h =
-            Harness::builder().with_size(egui::vec2(1700.0, 1100.0)).with_context_setup(effectcraft_ui_egui::framework::install_headless).build_eframe(|_| app);
+            Harness::builder().with_size(egui::vec2(1700.0, 1100.0)).with_context_setup(effectwaraq_ui_egui::framework::install_headless).build_eframe(|_| app);
         settle(&mut h);
         let id = format!("viewer.effectPoint.{point}");
         let original = rect_of(&h, &id).center();
@@ -1029,13 +1029,13 @@ fn point_picker_handle_follows_hover_then_commits_once_across_effects() {
         assert_eq!(rect_of(&h, &id).center(), original, "the handle remains visible before entering the viewer");
         let undo = h.state().session.history.undo.len();
         for comp in [[350.0, 200.0], [370.0, 220.0]] {
-            let pos = effectcraft_ui_egui::panels::viewer::comp_to_screen(&h.ctx, comp).unwrap();
+            let pos = effectwaraq_ui_egui::panels::viewer::comp_to_screen(&h.ctx, comp).unwrap();
             hover(&mut h, pos);
             assert!(rect_of(&h, &id).center().distance(pos) < 0.1, "{effect}: handle must follow the pointer before clicking");
             assert_eq!(layer(&h.state().session, lid).props.find(point).unwrap().value.as_vec2(), [100.0, 50.0], "hover is only a preview");
             assert_eq!(h.state().session.history.undo.len(), undo, "hover must not add undo entries");
         }
-        let pos = effectcraft_ui_egui::panels::viewer::comp_to_screen(&h.ctx, [370.0, 220.0]).unwrap();
+        let pos = effectwaraq_ui_egui::panels::viewer::comp_to_screen(&h.ctx, [370.0, 220.0]).unwrap();
         click(&mut h, pos);
         assert!(h.state().ui.fx_pick.is_none());
         let after = layer(&h.state().session, lid).props.find(point).unwrap().value.as_vec2();
@@ -1051,7 +1051,7 @@ fn point_picker_handle_follows_hover_then_commits_once_across_effects() {
 fn point_picker_preview_cancels_and_works_with_layer_controls_hidden() {
     let (app, x) = app();
     let mut h =
-        Harness::builder().with_size(egui::vec2(1700.0, 1100.0)).with_context_setup(effectcraft_ui_egui::framework::install_headless).build_eframe(|_| app);
+        Harness::builder().with_size(egui::vec2(1700.0, 1100.0)).with_context_setup(effectwaraq_ui_egui::framework::install_headless).build_eframe(|_| app);
     settle(&mut h);
     let value = layer(&h.state().session, x.small).props.find(x.point).unwrap().value.clone();
     let undo = h.state().session.history.undo.len();
@@ -1060,7 +1060,7 @@ fn point_picker_preview_cancels_and_works_with_layer_controls_hidden() {
     click(&mut h, pick_button);
     let id = format!("viewer.effectPoint.{}", x.point);
     let original = rect_of(&h, &id).center();
-    let pos = effectcraft_ui_egui::panels::viewer::comp_to_screen(&h.ctx, [370.0, 220.0]).unwrap();
+    let pos = effectwaraq_ui_egui::panels::viewer::comp_to_screen(&h.ctx, [370.0, 220.0]).unwrap();
     hover(&mut h, pos);
     assert!(rect_of(&h, &id).center().distance(pos) < 0.1, "explicit picks show a handle even with layer controls hidden");
     hover(&mut h, pick_button);
@@ -1083,7 +1083,7 @@ fn radial_center_stays_draggable_when_its_property_is_selected() {
     let point = effect.get("center").unwrap().uid;
     app.session.state.selected_props = vec![(LayerId(x.small), point)];
     let mut h =
-        Harness::builder().with_size(egui::vec2(1700.0, 1100.0)).with_context_setup(effectcraft_ui_egui::framework::install_headless).build_eframe(|_| app);
+        Harness::builder().with_size(egui::vec2(1700.0, 1100.0)).with_context_setup(effectwaraq_ui_egui::framework::install_headless).build_eframe(|_| app);
     settle(&mut h);
     let id = format!("viewer.effectPoint.{point}");
     assert!(ids(&h).contains(&id), "selected point must keep its handle");
@@ -1123,10 +1123,10 @@ fn non_point_parameters_activate_handles_across_effect_families() {
         let prop = g.prop(parameter).unwrap().uid;
         let point_ids: Vec<_> = points.iter().map(|name| g.prop(name).unwrap().uid).collect();
         s.state.selected_props.clear();
-        let mut app = EffectcraftApp::new(s);
+        let mut app = EffectwaraqApp::new(s);
         app.show_panel(PanelKind::EffectControls);
         let mut h =
-            Harness::builder().with_size(egui::vec2(1700.0, 1100.0)).with_context_setup(effectcraft_ui_egui::framework::install_headless).build_eframe(|_| app);
+            Harness::builder().with_size(egui::vec2(1700.0, 1100.0)).with_context_setup(effectwaraq_ui_egui::framework::install_headless).build_eframe(|_| app);
         settle(&mut h);
         let name = rect_of(&h, &format!("effectControls.prop.{prop}.name")).center();
         click(&mut h, name);
@@ -1141,7 +1141,7 @@ fn non_point_parameters_activate_handles_across_effect_families() {
 fn custom_effect_editors_activate_their_owner() {
     let (app, x) = app();
     let mut h =
-        Harness::builder().with_size(egui::vec2(1700.0, 1100.0)).with_context_setup(effectcraft_ui_egui::framework::install_headless).build_eframe(|_| app);
+        Harness::builder().with_size(egui::vec2(1700.0, 1100.0)).with_context_setup(effectwaraq_ui_egui::framework::install_headless).build_eframe(|_| app);
     settle(&mut h);
     let graph = rect_of(&h, &format!("effectControls.effect.{}.curves.graph", x.curves)).center();
     click(&mut h, graph);
@@ -1171,7 +1171,7 @@ fn file_and_text_parameters_have_widgets() {
     s.execute("comp.new", json!({"name": "LUT", "width": 64, "height": 32, "frameRate": 30, "duration": 1})).unwrap();
     let l = s.execute("layer.newSolid", json!({"name": "Plate", "color": "#ff0000", "width": 64, "height": 32})).unwrap()["layer"].as_u64().unwrap();
     s.state.selected_layers = vec![LayerId(l)];
-    let mut app = EffectcraftApp::new(s);
+    let mut app = EffectwaraqApp::new(s);
     app.show_panel(PanelKind::EffectControls);
     let picked = std::sync::Arc::new(std::sync::Mutex::new(invert.to_string_lossy().to_string()));
     let pick = picked.clone();
@@ -1180,12 +1180,12 @@ fn file_and_text_parameters_have_widgets() {
         vec![pick.lock().unwrap().clone()]
     }));
     let mut h =
-        Harness::builder().with_size(egui::vec2(1700.0, 1100.0)).with_context_setup(effectcraft_ui_egui::framework::install_headless).build_eframe(|_| app);
+        Harness::builder().with_size(egui::vec2(1700.0, 1100.0)).with_context_setup(effectwaraq_ui_egui::framework::install_headless).build_eframe(|_| app);
     settle(&mut h);
     let ctx = h.ctx.clone();
-    let r = effectcraft_ui_egui::menus::invoke(h.state_mut(), &ctx, "effect.apply", json!({"effect": "Apply Color LUT"})).unwrap();
+    let r = effectwaraq_ui_egui::menus::invoke(h.state_mut(), &ctx, "effect.apply", json!({"effect": "Apply Color LUT"})).unwrap();
     let fx = r["effects"][0].as_u64().unwrap();
-    let lut = |h: &Harness<'_, EffectcraftApp>| {
+    let lut = |h: &Harness<'_, EffectwaraqApp>| {
         let g = layer(&h.state().session, l).effects().and_then(|f| f.groups().find(|g| g.uid == fx).cloned()).unwrap();
         let p = g.get("lut").unwrap().clone();
         (
@@ -1229,13 +1229,13 @@ fn effect_rename_opens_with_the_name_selected() {
     let mut h = Harness::builder()
         .with_size(egui::vec2(1700.0, 1100.0))
         .with_step_dt(1.0 / 60.0)
-        .with_context_setup(effectcraft_ui_egui::framework::install_headless)
+        .with_context_setup(effectwaraq_ui_egui::framework::install_headless)
         .build_eframe(|_| app);
     settle(&mut h);
     let edit = format!("effectControls.effect.{}.nameEdit", x.point_fx);
     let current_name =
-        |h: &Harness<'_, EffectcraftApp>| layer(&h.state().session, x.small).effects().unwrap().groups().find(|g| g.uid == x.point_fx).unwrap().name.clone();
-    let type_and_commit = |h: &mut Harness<'_, EffectcraftApp>, text: &str| {
+        |h: &Harness<'_, EffectwaraqApp>| layer(&h.state().session, x.small).effects().unwrap().groups().find(|g| g.uid == x.point_fx).unwrap().name.clone();
+    let type_and_commit = |h: &mut Harness<'_, EffectwaraqApp>, text: &str| {
         assert!(ids(h).contains(&edit), "the rename field is open");
         assert!(h.ctx.egui_wants_keyboard_input(), "the rename field has the keyboard");
         h.event(egui::Event::Text(text.into()));
@@ -1285,7 +1285,7 @@ fn double_clicking_an_effect_property_name_reveals_it_in_the_timeline() {
     let mut h = Harness::builder()
         .with_size(egui::vec2(1700.0, 1100.0))
         .with_step_dt(1.0 / 60.0)
-        .with_context_setup(effectcraft_ui_egui::framework::install_headless)
+        .with_context_setup(effectwaraq_ui_egui::framework::install_headless)
         .build_eframe(|_| app);
     settle(&mut h);
     let row = format!("timeline.prop.{}.name", x.point);
@@ -1304,7 +1304,7 @@ fn effect_rename_escape_keeps_the_name() {
     let mut h = Harness::builder()
         .with_size(egui::vec2(1700.0, 1100.0))
         .with_step_dt(1.0 / 60.0)
-        .with_context_setup(effectcraft_ui_egui::framework::install_headless)
+        .with_context_setup(effectwaraq_ui_egui::framework::install_headless)
         .build_eframe(|_| app);
     settle(&mut h);
     let point = rect_of(&h, &format!("effectControls.effect.{}.name", x.point_fx)).center();
@@ -1322,7 +1322,7 @@ fn effect_rename_escape_keeps_the_name() {
 }
 
 /// Two presses within egui's double-click time (one frame apart).
-fn double_click(h: &mut Harness<'_, EffectcraftApp>, pos: egui::Pos2) {
+fn double_click(h: &mut Harness<'_, EffectwaraqApp>, pos: egui::Pos2) {
     h.event(egui::Event::PointerMoved(pos));
     h.step();
     for pressed in [true, false, true, false] {
@@ -1334,7 +1334,7 @@ fn double_click(h: &mut Harness<'_, EffectcraftApp>, pos: egui::Pos2) {
 
 /// Two solids in one comp, `A` with a Point Control and `B` with an Angle Control, `A` selected
 /// and Effect Controls open: the app, A, B and their effects.
-fn two_layers() -> (EffectcraftApp, u64, u64, u64, u64) {
+fn two_layers() -> (EffectwaraqApp, u64, u64, u64, u64) {
     let mut s = Session::default();
     s.execute("comp.new", json!({"name": "Main", "width": 320, "height": 180, "frameRate": 30, "duration": 5})).unwrap();
     let a = s.execute("layer.newSolid", json!({"name": "A", "color": "#ff0000"})).unwrap()["layer"].as_u64().unwrap();
@@ -1343,20 +1343,20 @@ fn two_layers() -> (EffectcraftApp, u64, u64, u64, u64) {
     let fb = s.execute("effect.apply", json!({"layers": [b], "effect": "Angle Control"})).unwrap()["effects"][0].as_u64().unwrap();
     s.state.selected_layers = vec![LayerId(a)];
     s.state.selected_props.clear();
-    let mut app = EffectcraftApp::new(s);
+    let mut app = EffectwaraqApp::new(s);
     app.show_panel(PanelKind::EffectControls);
     (app, a, b, fa, fb)
 }
 
 /// Whether Effect Controls drew effect `fx`'s header in the last frame (not the frame before:
 /// a stale id must not pass).
-fn shows_effect(h: &Harness<'_, EffectcraftApp>, fx: u64) -> bool {
+fn shows_effect(h: &Harness<'_, EffectwaraqApp>, fx: u64) -> bool {
     let id = format!("effectControls.effect.{fx}");
     h.state().auto.elements.iter().any(|e| e.id == id)
 }
 
 /// Selects `layer` through the `layer.select` command and runs a few frames.
-fn select_layer(h: &mut Harness<'_, EffectcraftApp>, layer: u64) {
+fn select_layer(h: &mut Harness<'_, EffectwaraqApp>, layer: u64) {
     h.state_mut().session.execute("layer.select", json!({"layers": [layer]})).unwrap();
     h.run_steps(3);
 }
@@ -1368,13 +1368,13 @@ fn select_layer(h: &mut Harness<'_, EffectcraftApp>, layer: u64) {
 fn locked_effect_controls_keep_their_layer_until_it_is_deleted() {
     let (app, a, b, fa, fb) = two_layers();
     let mut h =
-        Harness::builder().with_size(egui::vec2(1600.0, 1000.0)).with_context_setup(effectcraft_ui_egui::framework::install_headless).build_eframe(|_| app);
+        Harness::builder().with_size(egui::vec2(1600.0, 1000.0)).with_context_setup(effectwaraq_ui_egui::framework::install_headless).build_eframe(|_| app);
     h.run_steps(4);
     assert!(shows_effect(&h, fa) && !shows_effect(&h, fb), "A is shown before locking");
     let comp = h.state().session.active_comp_id().unwrap().0;
     let lock = rect_of(&h, "panel.tab.EffectControls.lock").center();
     click(&mut h, lock);
-    assert_eq!(h.state().ui.effect_controls_lock, Some(effectcraft_ui_egui::state::EffectControlsLock { comp, layer: a }));
+    assert_eq!(h.state().ui.effect_controls_lock, Some(effectwaraq_ui_egui::state::EffectControlsLock { comp, layer: a }));
     // Selecting B keeps A in the panel and its tab.
     select_layer(&mut h, b);
     assert!(shows_effect(&h, fa) && !shows_effect(&h, fb), "the locked panel keeps A");
@@ -1387,7 +1387,7 @@ fn locked_effect_controls_keep_their_layer_until_it_is_deleted() {
     assert!(shows_effect(&h, fa) && !shows_effect(&h, fb), "undo keeps the lock");
     // The lock state is UI state: it survives a serde round trip.
     let ui = serde_json::to_value(&h.state().ui).unwrap();
-    let back: effectcraft_ui_egui::state::UiState = serde_json::from_value(ui).unwrap();
+    let back: effectwaraq_ui_egui::state::UiState = serde_json::from_value(ui).unwrap();
     assert_eq!(back.effect_controls_lock, h.state().ui.effect_controls_lock);
     // Unlocking follows the selection again.
     let lock = rect_of(&h, "panel.tab.EffectControls.lock").center();
@@ -1422,7 +1422,7 @@ fn locked_effect_controls_keep_their_layer_until_it_is_deleted() {
 fn replacing_the_project_unlocks_effect_controls() {
     let (app, a, b, _, _) = two_layers();
     let mut h =
-        Harness::builder().with_size(egui::vec2(1600.0, 1000.0)).with_context_setup(effectcraft_ui_egui::framework::install_headless).build_eframe(|_| app);
+        Harness::builder().with_size(egui::vec2(1600.0, 1000.0)).with_context_setup(effectwaraq_ui_egui::framework::install_headless).build_eframe(|_| app);
     h.run_steps(4);
     let lock = rect_of(&h, "panel.tab.EffectControls.lock").center();
     click(&mut h, lock);
@@ -1439,9 +1439,9 @@ fn replacing_the_project_unlocks_effect_controls() {
 /// Effect Controls shows no layer: a lock request is an error and the kept lock stays.
 #[test]
 fn a_lock_request_with_no_layer_shown_fails_and_keeps_the_other_comps_lock() {
-    use effectcraft_ui_egui::control::{self, ControlRequest, Outcome};
+    use effectwaraq_ui_egui::control::{self, ControlRequest, Outcome};
     /// Sends a `ui.set` request that locks Effect Controls and returns the immediate reply.
-    fn send(h: &mut Harness<'_, EffectcraftApp>) -> serde_json::Value {
+    fn send(h: &mut Harness<'_, EffectwaraqApp>) -> serde_json::Value {
         let ctx = h.ctx.clone();
         let (req, _rx) = ControlRequest::new("ui.set", json!({"effectControlsLocked": true}));
         let now = h.state().now();
@@ -1452,7 +1452,7 @@ fn a_lock_request_with_no_layer_shown_fails_and_keeps_the_other_comps_lock() {
     }
     let (app, a, _, _, _) = two_layers();
     let mut h =
-        Harness::builder().with_size(egui::vec2(1600.0, 1000.0)).with_context_setup(effectcraft_ui_egui::framework::install_headless).build_eframe(|_| app);
+        Harness::builder().with_size(egui::vec2(1600.0, 1000.0)).with_context_setup(effectwaraq_ui_egui::framework::install_headless).build_eframe(|_| app);
     h.run_steps(4);
     assert_eq!(send(&mut h)["ok"], true);
     let kept = h.state().ui.effect_controls_lock;
@@ -1471,9 +1471,9 @@ fn a_lock_request_with_no_layer_shown_fails_and_keeps_the_other_comps_lock() {
 /// does not claim to lock that layer: it is an error and the other comp's lock stays.
 #[test]
 fn a_lock_request_while_locked_in_another_comp_fails() {
-    use effectcraft_ui_egui::control::{self, ControlRequest, Outcome};
+    use effectwaraq_ui_egui::control::{self, ControlRequest, Outcome};
     /// Sends a `ui.set` request that locks Effect Controls and returns the immediate reply.
-    fn send(h: &mut Harness<'_, EffectcraftApp>) -> serde_json::Value {
+    fn send(h: &mut Harness<'_, EffectwaraqApp>) -> serde_json::Value {
         let ctx = h.ctx.clone();
         let (req, _rx) = ControlRequest::new("ui.set", json!({"effectControlsLocked": true}));
         let now = h.state().now();
@@ -1484,7 +1484,7 @@ fn a_lock_request_while_locked_in_another_comp_fails() {
     }
     let (app, a, _, _, _) = two_layers();
     let mut h =
-        Harness::builder().with_size(egui::vec2(1600.0, 1000.0)).with_context_setup(effectcraft_ui_egui::framework::install_headless).build_eframe(|_| app);
+        Harness::builder().with_size(egui::vec2(1600.0, 1000.0)).with_context_setup(effectwaraq_ui_egui::framework::install_headless).build_eframe(|_| app);
     h.run_steps(4);
     assert_eq!(send(&mut h)["ok"], true);
     let kept = h.state().ui.effect_controls_lock;
@@ -1504,9 +1504,9 @@ fn a_lock_request_while_locked_in_another_comp_fails() {
 /// answered with the old project's lock: the reply matches the lock the panel keeps.
 #[test]
 fn a_lock_request_after_a_project_replacement_does_not_report_the_old_lock() {
-    use effectcraft_ui_egui::control::{self, ControlRequest, Outcome};
+    use effectwaraq_ui_egui::control::{self, ControlRequest, Outcome};
     /// Sends a `ui.set` request that locks Effect Controls and returns the immediate reply.
-    fn send(h: &mut Harness<'_, EffectcraftApp>) -> serde_json::Value {
+    fn send(h: &mut Harness<'_, EffectwaraqApp>) -> serde_json::Value {
         let ctx = h.ctx.clone();
         let (req, _rx) = ControlRequest::new("ui.set", json!({"effectControlsLocked": true}));
         let now = h.state().now();
@@ -1517,7 +1517,7 @@ fn a_lock_request_after_a_project_replacement_does_not_report_the_old_lock() {
     }
     let (app, a, _, _, _) = two_layers();
     let mut h =
-        Harness::builder().with_size(egui::vec2(1600.0, 1000.0)).with_context_setup(effectcraft_ui_egui::framework::install_headless).build_eframe(|_| app);
+        Harness::builder().with_size(egui::vec2(1600.0, 1000.0)).with_context_setup(effectwaraq_ui_egui::framework::install_headless).build_eframe(|_| app);
     h.run_steps(4);
     assert_eq!(send(&mut h)["ok"], true);
     assert_eq!(h.state().ui.effect_controls_lock.map(|l| l.layer), Some(a));
@@ -1534,20 +1534,20 @@ fn a_lock_request_after_a_project_replacement_does_not_report_the_old_lock() {
 fn applying_an_effect_while_locked_keeps_the_selection() {
     let (app, a, b, fa, _) = two_layers();
     let mut h =
-        Harness::builder().with_size(egui::vec2(1600.0, 1000.0)).with_context_setup(effectcraft_ui_egui::framework::install_headless).build_eframe(|_| app);
+        Harness::builder().with_size(egui::vec2(1600.0, 1000.0)).with_context_setup(effectwaraq_ui_egui::framework::install_headless).build_eframe(|_| app);
     h.run_steps(4);
     let lock = rect_of(&h, "panel.tab.EffectControls.lock").center();
     click(&mut h, lock);
     select_layer(&mut h, b);
     let ctx = h.ctx.clone();
-    effectcraft_ui_egui::menus::invoke(h.state_mut(), &ctx, "effect.apply", json!({"effect": "Color Control", "layers": [a]})).unwrap();
+    effectwaraq_ui_egui::menus::invoke(h.state_mut(), &ctx, "effect.apply", json!({"effect": "Color Control", "layers": [a]})).unwrap();
     h.run_steps(3);
     assert_eq!(h.state().session.state.selected_layers, vec![LayerId(b)], "the selection stays on B");
     assert!(shows_effect(&h, fa), "the panel still shows A");
     assert_eq!(h.state().ui.effect_controls_lock.map(|l| l.layer), Some(a));
     // Applied to the selected B: the panel stays on A and says so.
     h.state_mut().ui.status.clear();
-    effectcraft_ui_egui::menus::invoke(h.state_mut(), &ctx, "effect.apply", json!({"effect": "Color Control", "layers": [b]})).unwrap();
+    effectwaraq_ui_egui::menus::invoke(h.state_mut(), &ctx, "effect.apply", json!({"effect": "Color Control", "layers": [b]})).unwrap();
     h.run_steps(3);
     assert!(shows_effect(&h, fa));
     assert_eq!(h.state().ui.status, "Effect Controls is locked to A");
@@ -1555,9 +1555,9 @@ fn applying_an_effect_while_locked_keeps_the_selection() {
 
 #[test]
 fn effect_controls_lock_over_the_control_channel() {
-    use effectcraft_ui_egui::control::{self, ControlRequest, Outcome};
+    use effectwaraq_ui_egui::control::{self, ControlRequest, Outcome};
     /// Sends a `ui.set` request with `params` and returns the immediate reply.
-    fn send(h: &mut Harness<'_, EffectcraftApp>, params: serde_json::Value) -> serde_json::Value {
+    fn send(h: &mut Harness<'_, EffectwaraqApp>, params: serde_json::Value) -> serde_json::Value {
         let ctx = h.ctx.clone();
         let (req, _rx) = ControlRequest::new("ui.set", params);
         let now = h.state().now();
@@ -1568,7 +1568,7 @@ fn effect_controls_lock_over_the_control_channel() {
     }
     let (app, a, b, fa, fb) = two_layers();
     let mut h =
-        Harness::builder().with_size(egui::vec2(1600.0, 1000.0)).with_context_setup(effectcraft_ui_egui::framework::install_headless).build_eframe(|_| app);
+        Harness::builder().with_size(egui::vec2(1600.0, 1000.0)).with_context_setup(effectwaraq_ui_egui::framework::install_headless).build_eframe(|_| app);
     h.run_steps(4);
     assert_eq!(send(&mut h, json!({"effectControlsLocked": true}))["ok"], true);
     assert_eq!(h.state().ui.effect_controls_lock.map(|l| l.layer), Some(a));

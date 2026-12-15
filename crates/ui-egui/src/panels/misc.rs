@@ -7,19 +7,19 @@ use serde_json::json;
 use crate::dock::PanelKind;
 use crate::icons::Icon;
 use crate::theme::Tokens;
-use crate::{EffectcraftApp, widgets};
+use crate::{EffectwaraqApp, widgets};
 
-pub fn placeholder(app: &mut EffectcraftApp, ui: &mut egui::Ui, rect: Rect, p: PanelKind) {
+pub fn placeholder(app: &mut EffectwaraqApp, ui: &mut egui::Ui, rect: Rect, p: PanelKind) {
     let t = app.tokens;
     let name = crate::i18n::label(app, "window.panel", p.title());
     ui.painter().text(rect.center(), Align2::CENTER_CENTER, tr_args("{} — coming soon", &[&name]), Tokens::ui(12.0), t.text_faint);
 }
 
 /// Preview panel: transport controls, the shortcut whose options are shown, and that
-/// shortcut's options (each Preview shortcut keeps its own; see `effectcraft_engine::preview`).
+/// shortcut's options (each Preview shortcut keeps its own; see `effectwaraq_engine::preview`).
 /// Every change runs `playback.settings.set`.
-pub fn preview(app: &mut EffectcraftApp, ui: &mut egui::Ui, rect: Rect) {
-    use effectcraft_engine::preview::{PlayFrom, PreviewRange, PreviewResolution, PreviewShortcut};
+pub fn preview(app: &mut EffectwaraqApp, ui: &mut egui::Ui, rect: Rect) {
+    use effectwaraq_engine::preview::{PlayFrom, PreviewRange, PreviewResolution, PreviewShortcut};
     let t = app.tokens;
     let ctx = ui.ctx().clone();
     // The panel scrolls when it is shorter than its controls (the default workspace shows just
@@ -254,7 +254,7 @@ pub fn preview(app: &mut EffectcraftApp, ui: &mut egui::Ui, rect: Rect) {
     if let (Some(c), Some(cid)) = (app.session.active_comp_arc(), app.session.active_comp_id()) {
         let pl = match app.playback.plan.filter(|_| app.playback.playing) {
             Some(pl) => pl,
-            None => effectcraft_engine::preview::plan(&o, &c, app.session.time()),
+            None => effectwaraq_engine::preview::plan(&o, &c, app.session.time()),
         };
         let cached_set = app.frames.cached_frames(&app.preview_series(cid, &o));
         let total = pl.frames().count();
@@ -283,7 +283,7 @@ fn preview_check_right(i: usize, cx: f32) -> f32 {
 /// A checkbox with its label; returns true when clicked. `cell` runs from the box's left edge
 /// and centre line to `max.x`, where the label and its click area end (the next checkbox in the
 /// row begins there).
-fn check_row(app: &mut EffectcraftApp, ui: &mut egui::Ui, p: &egui::Painter, cell: Rect, key: &str, text: &str, on: bool) -> bool {
+fn check_row(app: &mut EffectwaraqApp, ui: &mut egui::Ui, p: &egui::Painter, cell: Rect, key: &str, text: &str, on: bool) -> bool {
     let (at, right) = (cell.min, cell.max.x);
     let t = app.tokens;
     let r = Rect::from_min_size(pos2(at.x, at.y - 8.0), vec2(16.0, 16.0));
@@ -295,7 +295,7 @@ fn check_row(app: &mut EffectcraftApp, ui: &mut egui::Ui, p: &egui::Painter, cel
 
 /// A dropdown with its popup list (automation ids `preview.<key>` and `preview.<key>.<i>`);
 /// returns the chosen index.
-fn dropdown_row(app: &mut EffectcraftApp, ui: &mut egui::Ui, r: Rect, key: &str, text: &str, items: &[String], current: Option<usize>) -> Option<usize> {
+fn dropdown_row(app: &mut EffectwaraqApp, ui: &mut egui::Ui, r: Rect, key: &str, text: &str, items: &[String], current: Option<usize>) -> Option<usize> {
     let t = app.tokens;
     let pid = egui::Id::unique(("pv-pop", key));
     if widgets::dropdown(ui, r, text, &t, pid.with("btn")).clicked() {
@@ -322,7 +322,7 @@ fn dropdown_row(app: &mut EffectcraftApp, ui: &mut egui::Ui, r: Rect, key: &str,
 
 /// Audio panel: L/R VU meters (dBFS, 0 to -48) with peak hold and clip indicators, fed by the
 /// audio preview; the selected layer's Audio Levels on the right.
-pub fn audio(app: &mut EffectcraftApp, ui: &mut egui::Ui, rect: Rect) {
+pub fn audio(app: &mut EffectwaraqApp, ui: &mut egui::Ui, rect: Rect) {
     use crate::audio::METER_FLOOR;
     let t = app.tokens;
     let p = ui.painter().with_clip_rect(rect);
@@ -397,7 +397,7 @@ pub fn audio(app: &mut EffectcraftApp, ui: &mut egui::Ui, rect: Rect) {
 /// keyframed property it keys the current time; a scrub is one undo step; with the Timeline's
 /// Link Channels on, the other channel moves by the same dB (#2485). `compact` labels the channels
 /// "L" / "R" to fit a narrow panel.
-fn audio_levels(app: &mut EffectcraftApp, ui: &mut egui::Ui, p: &egui::Painter, at: egui::Pos2, compact: bool) {
+fn audio_levels(app: &mut EffectwaraqApp, ui: &mut egui::Ui, p: &egui::Painter, at: egui::Pos2, compact: bool) {
     let t = app.tokens;
     let (lx, top) = (at.x, at.y);
     let comp = app.session.active_comp_arc();
@@ -410,7 +410,7 @@ fn audio_levels(app: &mut EffectcraftApp, ui: &mut egui::Ui, p: &egui::Painter, 
             // The session's footage source, as the render and `prop.get` use it, so an expression
             // that samples footage (`sampleImage`) shows what it evaluates to (#3234).
             let footage = app.session.footage.clone();
-            let ectx = effectcraft_engine::render::EvalCtx {
+            let ectx = effectwaraq_engine::render::EvalCtx {
                 project: &project,
                 comp_id: cid,
                 comp,
@@ -502,9 +502,9 @@ fn audio_levels(app: &mut EffectcraftApp, ui: &mut egui::Ui, p: &egui::Painter, 
 /// grew from, with the current state highlighted and future/abandoned branches dimmed. Only the
 /// rows in view are drawn; the current state is scrolled into view when it changes. Clicking a
 /// state runs `edit.history.goto`, reporting a failure in `app.ui.status`.
-pub fn history(app: &mut EffectcraftApp, ui: &mut egui::Ui, rect: Rect) {
+pub fn history(app: &mut EffectwaraqApp, ui: &mut egui::Ui, rect: Rect) {
     let t = app.tokens;
-    // The branching history (EffectCraft's History panel): every state, branches indented under
+    // The branching history (EffectWaraq's History panel): every state, branches indented under
     // the state they grew from; click any state to go there (`edit.history.goto`).
     let nodes = app.session.history_tree();
     let row_h = 22.0;
@@ -563,7 +563,7 @@ pub fn history(app: &mut EffectcraftApp, ui: &mut egui::Ui, rect: Rect) {
 /// The Markers panel: the active comp's markers in time order, each with its timecode and comment;
 /// clicking a row moves the current time to that marker. Shows a hint when the comp has none and
 /// draws nothing without an active comp.
-pub fn markers(app: &mut EffectcraftApp, ui: &mut egui::Ui, rect: Rect) {
+pub fn markers(app: &mut EffectwaraqApp, ui: &mut egui::Ui, rect: Rect) {
     let t = app.tokens;
     let Some(c) = app.session.active_comp_arc() else { return };
     let scroll = widgets::PanelScroll::begin(ui, egui::Id::unique("markers-scroll"), rect);

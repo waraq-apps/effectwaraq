@@ -1,13 +1,13 @@
 //! RAM preview frames are keyed by content: editing one comp keeps the cached frames of another,
 //! and undo finds the frames of the state it returns to.
 
-use effectcraft_engine::Session;
-use effectcraft_engine::project::ItemId;
-use effectcraft_ui_egui::EffectcraftApp;
+use effectwaraq_engine::Session;
+use effectwaraq_engine::project::ItemId;
+use effectwaraq_ui_egui::EffectwaraqApp;
 use egui_kittest::Harness;
 use serde_json::json;
 
-fn settle(h: &mut Harness<'_, EffectcraftApp>) {
+fn settle(h: &mut Harness<'_, EffectwaraqApp>) {
     for _ in 0..600 {
         h.step();
         if h.state().frames.inflight() == 0 && h.state().frames.last_ms.lock().map(|v| *v > 0.0).unwrap_or(false) {
@@ -18,9 +18,9 @@ fn settle(h: &mut Harness<'_, EffectcraftApp>) {
     h.run_steps(2);
 }
 
-fn shown_cached(h: &Harness<'_, EffectcraftApp>, comp: u64) -> bool {
+fn shown_cached(h: &Harness<'_, EffectwaraqApp>, comp: u64) -> bool {
     let app = h.state();
-    let key = effectcraft_ui_egui::frames::FrameKey { frame: 0, ..app.shown_series(ItemId(comp)) };
+    let key = effectwaraq_ui_egui::frames::FrameKey { frame: 0, ..app.shown_series(ItemId(comp)) };
     app.frames.is_cached(&key)
 }
 
@@ -32,8 +32,8 @@ fn an_edit_in_another_comp_keeps_the_cached_frames_and_undo_finds_them_again() {
     s.execute("layer.newSolid", json!({"color": "#3080ff"})).unwrap();
     let mut h = Harness::builder()
         .with_size(egui::vec2(1400.0, 900.0))
-        .with_context_setup(effectcraft_ui_egui::framework::install_headless)
-        .build_eframe(|_| EffectcraftApp::new(s));
+        .with_context_setup(effectwaraq_ui_egui::framework::install_headless)
+        .build_eframe(|_| EffectwaraqApp::new(s));
     settle(&mut h);
     assert!(shown_cached(&h, a), "A's frame rendered");
     // Edit B (open it, add a layer), then come back to A: its frame is still in RAM.
@@ -52,7 +52,7 @@ fn an_edit_in_another_comp_keeps_the_cached_frames_and_undo_finds_them_again() {
     assert_eq!(h.state().shown_series(ItemId(a)), before);
     assert!(shown_cached(&h, a), "undo finds the earlier frame");
     // B's frame is still there too.
-    assert!(h.state().frames.is_cached(&effectcraft_ui_egui::frames::FrameKey { frame: 0, ..b_frame }));
+    assert!(h.state().frames.is_cached(&effectwaraq_ui_egui::frames::FrameKey { frame: 0, ..b_frame }));
 }
 
 /// #284: the Timeline shows the cached frames as a green line under the work area bar, from
@@ -64,8 +64,8 @@ fn the_timeline_shows_the_cached_frames_in_green() {
     s.execute("layer.newSolid", json!({"color": "#3080ff"})).unwrap();
     let mut h = Harness::builder()
         .with_size(egui::vec2(1400.0, 900.0))
-        .with_context_setup(effectcraft_ui_egui::framework::install_headless)
-        .build_eframe(|_| EffectcraftApp::new(s));
+        .with_context_setup(effectwaraq_ui_egui::framework::install_headless)
+        .build_eframe(|_| EffectwaraqApp::new(s));
     settle(&mut h);
     h.run_steps(2);
     let green = h.state().tokens.cache_green;
@@ -100,13 +100,13 @@ fn prefetch_waits_while_edits_keep_coming() {
     let mut h = Harness::builder()
         .with_size(egui::vec2(1400.0, 900.0))
         .with_step_dt(0.05)
-        .with_context_setup(effectcraft_ui_egui::framework::install_headless)
-        .build_eframe(|_| EffectcraftApp::new(s));
+        .with_context_setup(effectwaraq_ui_egui::framework::install_headless)
+        .build_eframe(|_| EffectwaraqApp::new(s));
     // Prefetch waits for EDIT_QUIET on the app clock; a manual clock makes the pause
     // deterministic instead of depending on how long the test host took to run the steps.
     h.state_mut().use_manual_clock();
     settle(&mut h);
-    let frame = |h: &Harness<'_, EffectcraftApp>| {
+    let frame = |h: &Harness<'_, EffectwaraqApp>| {
         let app = h.state();
         let comp = app.session.project.comp(ItemId(c)).unwrap();
         comp.frame_rate.frame_at(app.session.time())
@@ -146,7 +146,7 @@ fn prefetch_waits_while_edits_keep_coming() {
 /// (333 → 0.333), whose render options hashed apart from the frames rendered at 0.3333….
 #[test]
 fn cached_frames_are_counted_at_one_third_resolution() {
-    use effectcraft_ui_egui::state::Resolution;
+    use effectwaraq_ui_egui::state::Resolution;
     for res in [Resolution::Third, Resolution::Custom(7)] {
         let mut s = Session::default();
         let c = s.execute("comp.new", json!({"name": "Third", "width": 64, "height": 36, "duration": 1})).unwrap()["comp"].as_u64().unwrap();
@@ -157,8 +157,8 @@ fn cached_frames_are_counted_at_one_third_resolution() {
         }
         let mut h = Harness::builder()
             .with_size(egui::vec2(1400.0, 900.0))
-            .with_context_setup(effectcraft_ui_egui::framework::install_headless)
-            .build_eframe(|_| EffectcraftApp::new(s));
+            .with_context_setup(effectwaraq_ui_egui::framework::install_headless)
+            .build_eframe(|_| EffectwaraqApp::new(s));
         settle(&mut h);
         let series = h.state().shown_series(ItemId(c));
         assert_eq!(series.scale, (res.scale(1.0, 1.0) * 1000.0).round() as u32, "{res:?}");

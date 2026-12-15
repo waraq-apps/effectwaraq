@@ -1,13 +1,13 @@
 //! Rasterisation of a parsed SVG into a premultiplied `f32` image (anti-aliased coverage from
-//! `effectcraft-path`; group opacity composites the group as a whole, as SVG specifies).
+//! `effectwaraq-path`; group opacity composites the group as a whole, as SVG specifies).
 //!
 //! Every render runs under a [`SurfaceBudget`]. Masks and pixel scans are restricted to the
 //! device-space [`Region`] an item can touch, so many small items on a large canvas are cheap;
 //! whole-canvas passes (offscreen groups) are charged to a render-wide pixel-work budget. When a
 //! budget refuses work the first refusal is recorded and surfaced by [`try_rasterize`].
 
-use effectcraft_geom::Mat3;
-use effectcraft_raster::{Image, Mask};
+use effectwaraq_geom::Mat3;
+use effectwaraq_raster::{Image, Mask};
 use kurbo::{Affine, Point, Shape as _};
 use rayon::prelude::*;
 
@@ -213,9 +213,9 @@ fn path_device_region(bbox: kurbo::Rect, m: Affine, stroke: Option<&crate::Strok
 
 /// Coverage of `path` under `m` over `region` only; the mask is `region`-sized, with its origin at
 /// the region's top-left.
-fn region_fill_coverage(path: &kurbo::BezPath, m: Affine, rule: effectcraft_path::FillRule, region: Region) -> Mask {
+fn region_fill_coverage(path: &kurbo::BezPath, m: Affine, rule: effectwaraq_path::FillRule, region: Region) -> Mask {
     let m = region.origin_shift() * m;
-    effectcraft_path::fill_coverage(std::slice::from_ref(path), &mat3(m), region.width(), region.height(), rule)
+    effectwaraq_path::fill_coverage(std::slice::from_ref(path), &mat3(m), region.width(), region.height(), rule)
 }
 
 /// Run `f(y, row_segment)` in parallel over the rows of `region`, where `row_segment` is the
@@ -896,8 +896,8 @@ fn clip_coverage(g: &Group, m: Affine, w: u32, h: u32, budget: &mut SurfaceBudge
     out.resize(pixels, 1.0f32);
     for (path, rule) in &g.clip {
         let rule = match rule {
-            FillRule::NonZero => effectcraft_path::FillRule::NonZero,
-            FillRule::EvenOdd => effectcraft_path::FillRule::EvenOdd,
+            FillRule::NonZero => effectwaraq_path::FillRule::NonZero,
+            FillRule::EvenOdd => effectwaraq_path::FillRule::EvenOdd,
         };
         let cov = region_fill_coverage(path, m, rule, region);
         out.par_iter_mut().zip(cov.data.par_iter()).for_each(|(o, c)| *o *= c);
@@ -1133,7 +1133,7 @@ fn draw_image(im: &crate::Image, m: Affine, opacity: f64, dst: &mut Image, budge
         return;
     }
     let Some(coverage_bytes) = budget.coverage(region.width(), region.height()) else { return };
-    let cov = region_fill_coverage(&quad, full, effectcraft_path::FillRule::NonZero, region);
+    let cov = region_fill_coverage(&quad, full, effectwaraq_path::FillRule::NonZero, region);
     let rw = region.width() as usize;
     let px = |x: usize, y: usize| -> Option<[f32; 4]> {
         let i = y.checked_mul(iw)?.checked_add(x)?.checked_mul(4)?;
@@ -1229,8 +1229,8 @@ fn draw_shape(s: &Shape, m: Affine, opacity: f64, dst: &mut Image, budget: &mut 
             !matches!(fill, Paint::Pattern(_)) || region.area().checked_mul(elements).is_some_and(|work| budget.charge_pattern_render_work(work));
         if coverage_allowed {
             let rule = match s.fill_rule {
-                FillRule::NonZero => effectcraft_path::FillRule::NonZero,
-                FillRule::EvenOdd => effectcraft_path::FillRule::EvenOdd,
+                FillRule::NonZero => effectwaraq_path::FillRule::NonZero,
+                FillRule::EvenOdd => effectwaraq_path::FillRule::EvenOdd,
             };
             let cov = region_fill_coverage(&path, m, rule, region);
             paint(dst, &cov, region, fill, (opacity * s.fill_opacity) as f32, m, bbox, budget);
@@ -1246,7 +1246,7 @@ fn draw_shape(s: &Shape, m: Affine, opacity: f64, dst: &mut Image, budget: &mut 
             !matches!(&st.paint, Paint::Pattern(_)) || region.area().checked_mul(elements).is_some_and(|work| budget.charge_pattern_render_work(work));
         if coverage_allowed {
             let style = st.style();
-            let cov = effectcraft_path::stroke_coverage(std::slice::from_ref(&path), &style, &mat3(region.origin_shift() * m), region.width(), region.height());
+            let cov = effectwaraq_path::stroke_coverage(std::slice::from_ref(&path), &style, &mat3(region.origin_shift() * m), region.width(), region.height());
             paint(dst, &cov, region, &st.paint, (opacity * st.opacity) as f32, m, bbox, budget);
         }
         budget.release_coverage(coverage_bytes);

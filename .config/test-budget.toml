@@ -14,135 +14,135 @@ report-only = true
 runtime-percent = 60
 runtime-seconds = 10
 
-[packages.effectcraft]
+[packages.effectwaraq]
 tests = 112
 seconds = 4.4
 
-[packages.effectcraft-aep]
+[packages.effectwaraq-aep]
 tests = 509
 seconds = 137.7
 
-[packages.effectcraft-automation]
+[packages.effectwaraq-automation]
 tests = 101
 seconds = 21.8
 
-[packages.effectcraft-cli]
+[packages.effectwaraq-cli]
 tests = 64
 seconds = 23.3
 
-[packages.effectcraft-color]
+[packages.effectwaraq-color]
 tests = 26
 seconds = 0.3
 
-[packages.effectcraft-effects]
+[packages.effectwaraq-effects]
 tests = 757
 seconds = 77.0
 
-[packages.effectcraft-engine]
+[packages.effectwaraq-engine]
 tests = 1412
 seconds = 293.4
 
-[packages.effectcraft-export]
+[packages.effectwaraq-export]
 tests = 181
 seconds = 65.6
 
-[packages.effectcraft-expr]
+[packages.effectwaraq-expr]
 tests = 176
 seconds = 55.1
 
-[packages.effectcraft-geom]
+[packages.effectwaraq-geom]
 tests = 12
 seconds = 0.2
 
-[packages.effectcraft-helper-host]
+[packages.effectwaraq-helper-host]
 tests = 30
 seconds = 7.3
 
-[packages.effectcraft-host]
+[packages.effectwaraq-host]
 tests = 94
 seconds = 20.6
 
-[packages.effectcraft-interchange]
+[packages.effectwaraq-interchange]
 tests = 29
 seconds = 1.2
 
-[packages.effectcraft-keyframe]
+[packages.effectwaraq-keyframe]
 tests = 60
 seconds = 0.8
 
-[packages.effectcraft-lottie]
+[packages.effectwaraq-lottie]
 tests = 33
 seconds = 1.4
 
-[packages.effectcraft-media]
+[packages.effectwaraq-media]
 tests = 344
 seconds = 16.1
 
-[packages.effectcraft-model]
+[packages.effectwaraq-model]
 tests = 46
 seconds = 55.2
 
-[packages.effectcraft-path]
+[packages.effectwaraq-path]
 tests = 71
 seconds = 2.9
 
-[packages.effectcraft-pdf]
+[packages.effectwaraq-pdf]
 tests = 162
 seconds = 34.9
 
-[packages.effectcraft-plugin]
+[packages.effectwaraq-plugin]
 tests = 9
 seconds = 2.1
 
-[packages.effectcraft-project]
+[packages.effectwaraq-project]
 tests = 79
 seconds = 1.9
 
-[packages.effectcraft-psd]
+[packages.effectwaraq-psd]
 tests = 107
 seconds = 8.4
 
-[packages.effectcraft-raster]
+[packages.effectwaraq-raster]
 tests = 67
 seconds = 1.8
 
-[packages.effectcraft-render]
+[packages.effectwaraq-render]
 tests = 497
 seconds = 59.0
 
-[packages.effectcraft-sam2]
+[packages.effectwaraq-sam2]
 tests = 72
 seconds = 10.7
 
-[packages.effectcraft-script]
+[packages.effectwaraq-script]
 tests = 179
 seconds = 44.6
 
-[packages.effectcraft-segment]
+[packages.effectwaraq-segment]
 tests = 38
 seconds = 2.5
 
-[packages.effectcraft-svg]
+[packages.effectwaraq-svg]
 tests = 89
 seconds = 23.8
 
-[packages.effectcraft-text]
+[packages.effectwaraq-text]
 tests = 98
 seconds = 2.4
 
-[packages.effectcraft-time]
+[packages.effectwaraq-time]
 tests = 25
 seconds = 0.3
 
-[packages.effectcraft-track]
+[packages.effectwaraq-track]
 tests = 116
 seconds = 101.8
 
-[packages.effectcraft-ui-egui]
+[packages.effectwaraq-ui-egui]
 tests = 1696
 seconds = 1546.8
 
-[packages.effectcraft-web]
+[packages.effectwaraq-web]
 tests = 17
 seconds = 0.2
 

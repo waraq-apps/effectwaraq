@@ -52,22 +52,22 @@ jobs:
       - uses: taiki-e/install-action@v2
         with:
           tool: nextest@0.9.150
-      - name: effectcraft-ui-egui tests
+      - name: effectwaraq-ui-egui tests
         # The runner has only a software GPU (WARP); these GPU checks fail there for reasons unrelated to the build.
         # The Arabic test draws its screens into ARABIC_SHOTS_DIR.
         env:
           ARABIC_SHOTS_DIR: ${{ github.workspace }}\arabic-shots
         run: >-
-          cargo nextest run --no-fail-fast -p effectcraft-ui-egui
+          cargo nextest run --no-fail-fast -p effectwaraq-ui-egui
           -E "not (test(/^display_gpu::/) | test(gpu_worker_routes)
           | test(=ui_env_light_gpu::environment_light_lights_the_scene_on_the_gpu)
           | test(=ui_gpu::the_viewer_exposes_32_bpc_frames_on_the_gpu) | test(=ui_web_job_gpu::render_queue_jobs_render_on_the_worker_gpu))"
       - name: engine menu, help and import tests
         if: ${{ !cancelled() }}
-        run: cargo test -p effectcraft-engine --lib -- menus links help aep_import
+        run: cargo test -p effectwaraq-engine --lib -- menus links help aep_import
       - name: licence lock tests
         if: ${{ !cancelled() }}
-        run: cargo test -p effectcraft --test owner_never_locked
+        run: cargo test -p effectwaraq --test owner_never_locked
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
@@ -107,15 +107,15 @@ jobs:
       - name: Build (release, static CRT)
         shell: pwsh
         env:
-          EFFECTCRAFT_BUILD_CHANNEL: stable
-          EFFECTCRAFT_REQUIRE_WINRES: "1"
-          EFFECTCRAFT_BUILD_SHA: ${{ github.sha }}
+          EFFECTWARAQ_BUILD_CHANNEL: stable
+          EFFECTWARAQ_REQUIRE_WINRES: "1"
+          EFFECTWARAQ_BUILD_SHA: ${{ github.sha }}
         run: |
           # No build machine paths in the programs.
           $cargoHome = if ($env:CARGO_HOME) { $env:CARGO_HOME } else { "$env:USERPROFILE\.cargo" }
           $env:CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS = "-C target-feature=+crt-static --remap-path-prefix=$cargoHome=deps --remap-path-prefix=$env:GITHUB_WORKSPACE=src"
-          $env:EFFECTCRAFT_BUILD_DATE = (Get-Date).ToUniversalTime().ToString('yyyy-MM-dd')
-          cargo build --release -p effectcraft -p effectcraft-cli --target x86_64-pc-windows-msvc
+          $env:EFFECTWARAQ_BUILD_DATE = (Get-Date).ToUniversalTime().ToString('yyyy-MM-dd')
+          cargo build --release -p effectwaraq -p effectwaraq-cli --target x86_64-pc-windows-msvc
           if ($LASTEXITCODE -ne 0) { throw "cargo build failed" }
       - name: Package portable zip
         id: pack
@@ -141,31 +141,31 @@ jobs:
             $pe = [BitConverter]::ToInt32($bytes, 0x3C)
             return @{ Machine = [BitConverter]::ToUInt16($bytes, $pe + 4); Subsystem = [BitConverter]::ToUInt16($bytes, $pe + 0x5C) }
           }
-          foreach ($check in @(@('effectcraft.exe', 2), @('effectcraft-cli.exe', 3))) {
+          foreach ($check in @(@('effectwaraq.exe', 2), @('effectwaraq-cli.exe', 3))) {
             $h = Get-PeHeader (Join-Path $Bin $check[0])
             if ($h.Machine -ne 0x8664) { throw "$($check[0]) is not x64" }
             if ($h.Subsystem -ne $check[1]) { throw "$($check[0]) has PE subsystem $($h.Subsystem), expected $($check[1])" }
           }
-          $info = (Get-Item (Join-Path $Bin 'effectcraft.exe')).VersionInfo
+          $info = (Get-Item (Join-Path $Bin 'effectwaraq.exe')).VersionInfo
           Write-Output "ProductName: $($info.ProductName)  FileDescription: $($info.FileDescription)"
           if ($info.ProductName -ne 'EffectWaraq') { throw "unexpected ProductName $($info.ProductName)" }
           $Name = "EffectWaraq-$Version-waraq.$N-windows-x64-portable"
           $Dir = Join-Path 'dist' $Name
           New-Item -ItemType Directory -Force -Path $Dir | Out-Null
-          Copy-Item (Join-Path $Bin 'effectcraft.exe') (Join-Path $Dir 'EffectWaraq.exe')
-          Copy-Item (Join-Path $Bin 'effectcraft-cli.exe') (Join-Path $Dir 'effectwaraq-cli.exe')
+          Copy-Item (Join-Path $Bin 'effectwaraq.exe') (Join-Path $Dir 'EffectWaraq.exe')
+          Copy-Item (Join-Path $Bin 'effectwaraq-cli.exe') (Join-Path $Dir 'effectwaraq-cli.exe')
           Copy-Item README.md $Dir
           # Licence texts, unchanged, in their own folder, with one combined plain-text file.
           $Licences = Join-Path $Dir 'licenses'
           New-Item -ItemType Directory -Force -Path $Licences | Out-Null
-          foreach ($f in 'LICENSE-MIT', 'LICENSE-APACHE', 'NOTICE', 'ATTRIBUTION.md', 'assets/fonts/OFL-IBMPlexSansArabic.txt') { Copy-Item $f $Licences }
-          $All = Join-Path $Licences 'THIRD-PARTY-NOTICES.txt'
-          foreach ($f in 'NOTICE', 'ATTRIBUTION.md', 'assets/fonts/OFL-IBMPlexSansArabic.txt') {
-            Add-Content -Path $All -Encoding utf8 -Value "`n===== $f =====`n"
-            Get-Content $f -Encoding utf8 | Add-Content -Path $All -Encoding utf8
-          }
+          foreach ($f in 'LICENSE-MIT', 'LICENSE-APACHE', 'NOTICE', 'NOTICE-ATTRIBUTION.md', 'assets/fonts/OFL-IBMPlexSansArabic.txt') { Copy-Item $f $Licences }
+          python packaging/waraq/third-party-notices.py (Join-Path $Licences 'THIRD-PARTY-NOTICES.txt')
+          if ($LASTEXITCODE -ne 0) { throw 'third-party notices failed' }
           # portable.txt beside the exe switches on portable mode (Data\ next to it).
           Copy-Item packaging/windows/portable.txt $Dir
+          # The word gate runs on the folder before it is zipped (licence texts in licenses\ are skipped).
+          # REPORT MODE for the first renamed build: the findings are printed, the run does not stop.
+          try { & ./packaging/waraq/word-gate.ps1 -Package $Dir } catch { Write-Warning "WORD GATE FAILED: $_" }
           $Zip = "dist\$Name.zip"
           Compress-Archive -Path $Dir -DestinationPath $Zip
           & (Join-Path $Dir 'effectwaraq-cli.exe') --version

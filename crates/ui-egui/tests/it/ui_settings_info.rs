@@ -1,20 +1,20 @@
 //! Settings remain a single transaction while GPU Information is open.
 use std::sync::Arc;
 
-use effectcraft_engine::{Session, config::MemoryConfig};
-use effectcraft_ui_egui::{Dialog, EffectcraftApp, menus};
+use effectwaraq_engine::{Session, config::MemoryConfig};
+use effectwaraq_ui_egui::{Dialog, EffectwaraqApp, menus};
 use egui::{Event, Key, Modifiers, PointerButton, Pos2, Rect, pos2, vec2};
 use egui_kittest::{Harness, kittest::Queryable as _};
 use serde_json::json;
 
-fn rect(h: &Harness<'_, EffectcraftApp>, id: &str) -> Rect {
+fn rect(h: &Harness<'_, EffectwaraqApp>, id: &str) -> Rect {
     let e = h.state().auto.find(id).unwrap_or_else(|| panic!("missing {id}"));
     let r = Rect::from_min_size(pos2(e.rect[0], e.rect[1]), vec2(e.rect[2], e.rect[3]));
     assert!(h.ctx.content_rect().contains_rect(r), "visible {id}: {r:?}");
     r
 }
 
-fn click(h: &mut Harness<'_, EffectcraftApp>, at: Pos2) {
+fn click(h: &mut Harness<'_, EffectwaraqApp>, at: Pos2) {
     h.event(Event::PointerMoved(at));
     h.step();
     h.event(Event::PointerButton { pos: at, button: PointerButton::Primary, pressed: true, modifiers: Modifiers::NONE });
@@ -39,8 +39,8 @@ fn check_info_transaction(via_escape: bool) {
     let original_brightness = session.prefs.appearance.brightness;
     let mut h = Harness::builder()
         .with_size(vec2(1600.0, 1000.0))
-        .with_context_setup(effectcraft_ui_egui::framework::install_headless)
-        .build_eframe(|_| EffectcraftApp::new(session));
+        .with_context_setup(effectwaraq_ui_egui::framework::install_headless)
+        .build_eframe(|_| EffectwaraqApp::new(session));
     h.run_steps(4);
     let ctx = h.ctx.clone();
     menus::invoke(h.state_mut(), &ctx, "app.settings", json!({"page":"appearance"})).unwrap();
@@ -130,8 +130,8 @@ fn gpu_information_names_the_adapter_and_why_the_gpu_is_off() {
     };
     let mut h = Harness::builder()
         .with_size(vec2(1600.0, 1000.0))
-        .with_context_setup(effectcraft_ui_egui::framework::install_headless)
-        .build_eframe(|_| EffectcraftApp::new(session));
+        .with_context_setup(effectwaraq_ui_egui::framework::install_headless)
+        .build_eframe(|_| EffectwaraqApp::new(session));
     h.run_steps(4);
     let ctx = h.ctx.clone();
     menus::invoke(h.state_mut(), &ctx, "app.gpuInfo", json!({})).unwrap();
@@ -148,8 +148,8 @@ fn gpu_information_dialog_stays_in_place() {
     session.execute("comp.new", json!({"width":32,"height":32,"duration":2})).unwrap();
     let mut h = Harness::builder()
         .with_size(vec2(1280.0, 720.0))
-        .with_context_setup(effectcraft_ui_egui::framework::install_headless)
-        .build_eframe(|_| EffectcraftApp::new(session));
+        .with_context_setup(effectwaraq_ui_egui::framework::install_headless)
+        .build_eframe(|_| EffectwaraqApp::new(session));
     h.run_steps(4);
     let ctx = h.ctx.clone();
     menus::invoke(h.state_mut(), &ctx, "app.settings", json!({"page":"previews"})).unwrap();
@@ -172,10 +172,10 @@ fn gpu_information_enter_presses_ok() {
     session.execute("comp.new", json!({"width":32,"height":32,"duration":2})).unwrap();
     let mut h = Harness::builder()
         .with_size(vec2(1600.0, 1000.0))
-        .with_context_setup(effectcraft_ui_egui::framework::install_headless)
-        .build_eframe(|_| EffectcraftApp::new(session));
+        .with_context_setup(effectwaraq_ui_egui::framework::install_headless)
+        .build_eframe(|_| EffectwaraqApp::new(session));
     h.run_steps(4);
-    let enter = |h: &mut Harness<'_, EffectcraftApp>| {
+    let enter = |h: &mut Harness<'_, EffectwaraqApp>| {
         for pressed in [true, false] {
             h.event(Event::Key { key: Key::Enter, physical_key: Some(Key::Enter), pressed, repeat: false, modifiers: Modifiers::NONE });
             h.step();

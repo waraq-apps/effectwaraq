@@ -201,7 +201,7 @@ fn fxd_point(@builtin(global_invocation_id) gid: vec3<u32>) {
         // Cryptomatte (aux = the finished plane, #3334: the selection's coverage in x; for the
         // Colors display, its finished pixel). u[0] = (op, display, matte only, matte only in
         // alpha). Matte Only is the matte in RGB over alpha 1, or in every channel for projects
-        // saved before #3127 (`effectcraft_effects::matte_only_px`). Outside the aux image the
+        // saved before #3127 (`effectwaraq_effects::matte_only_px`). Outside the aux image the
         // plane is 0: no matte, and Colors shows black over alpha 1.
         case 7u: {
             let m = q.x;

@@ -12,16 +12,16 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use effectcraft_project::{ItemId, Layer};
-use effectcraft_render::reads::{ReadFiles, ReadLog};
-use effectcraft_render::{EvalCtx, NoFootage, RenderOpts, Renderer};
-use effectcraft_time::Tick;
+use effectwaraq_project::{ItemId, Layer};
+use effectwaraq_render::reads::{ReadFiles, ReadLog};
+use effectwaraq_render::{EvalCtx, NoFootage, RenderOpts, Renderer};
+use effectwaraq_time::Tick;
 
 /// A rendered layer buffer: straight-from-the-renderer premultiplied pixels with the layer
 /// space → buffer pixel mapping.
 #[derive(Clone)]
 struct Sampled {
-    img: Arc<effectcraft_render::Image>,
+    img: Arc<effectwaraq_render::Image>,
     offset: [f64; 2],
     scale: f64,
 }
@@ -71,7 +71,7 @@ fn render(ctx: EvalCtx, comp: ItemId, layer: &Layer, post: bool, t: f64) -> Opti
         }
     }
     let _pop = Pop;
-    let footage: &dyn effectcraft_render::FootageSource = ctx.footage.unwrap_or(&NoFootage);
+    let footage: &dyn effectwaraq_render::FootageSource = ctx.footage.unwrap_or(&NoFootage);
     let log = ReadLog::new();
     let mut r = Renderer::new(ctx.project, footage, RenderOpts { motion_blur: false, ..Default::default() });
     r.expr = ctx.expr;

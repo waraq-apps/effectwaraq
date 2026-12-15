@@ -4,13 +4,13 @@
 
 use std::sync::Mutex;
 
-use effectcraft_project::render_queue::{
+use effectwaraq_project::render_queue::{
     AlphaMode, Channels, CurrentOrOff, EffectsMode, FrameSample, OutputFormat, OutputModule, RenderLog, RenderTiming, ResizeQuality, SwitchOverride, log_path,
 };
-use effectcraft_project::{BitDepth, Comp, Project};
-use effectcraft_raster::Image;
-use effectcraft_render::{Backend, LayerCache, RenderOpts, Renderer};
-use effectcraft_time::Tick;
+use effectwaraq_project::{BitDepth, Comp, Project};
+use effectwaraq_raster::Image;
+use effectwaraq_render::{Backend, LayerCache, RenderOpts, Renderer};
+use effectwaraq_time::Tick;
 use web_time::Instant;
 
 use crate::{Job, RenderQuality, out};
@@ -23,9 +23,9 @@ pub(crate) const GPU_INFLIGHT_DEFAULT: usize = 1;
 pub const GPU_INFLIGHT_MAX: usize = 3;
 /// Overrides Settings ▸ Memory & CPU ▸ GPU Frames Rendered at Once: a whole number of frames,
 /// at least 1.
-pub(crate) const GPU_INFLIGHT_ENV: &str = "EFFECTCRAFT_GPU_INFLIGHT";
+pub(crate) const GPU_INFLIGHT_ENV: &str = "EFFECTWARAQ_GPU_INFLIGHT";
 
-/// GPU frames in flight from the `EFFECTCRAFT_GPU_INFLIGHT` value: a positive whole number, or
+/// GPU frames in flight from the `EFFECTWARAQ_GPU_INFLIGHT` value: a positive whole number, or
 /// `None` (with a warning when a value was given) when it is unset, 0, negative, not a number
 /// or too large.
 pub(crate) fn gpu_inflight_env(var: Option<&str>) -> Option<usize> {
@@ -33,7 +33,7 @@ pub(crate) fn gpu_inflight_env(var: Option<&str>) -> Option<usize> {
     match v.trim().parse::<usize>() {
         Ok(n) if n >= 1 => Some(n),
         _ => {
-            log::warn!(target: "effectcraft_export", "{GPU_INFLIGHT_ENV}={v:?} is not a whole number of frames of at least 1: ignored");
+            log::warn!(target: "effectwaraq_export", "{GPU_INFLIGHT_ENV}={v:?} is not a whole number of frames of at least 1: ignored");
             None
         }
     }
@@ -43,7 +43,7 @@ pub(crate) fn gpu_inflight_env(var: Option<&str>) -> Option<usize> {
 /// frames as the budget has room for beyond the allocator's peak (which holds one frame's
 /// working memory) and what the caches may still grow by, 1 to [`GPU_INFLIGHT_MAX`]. Unknown
 /// memory: 1.
-pub fn auto_gpu_frames(m: Option<effectcraft_render::FrameMemory>) -> usize {
+pub fn auto_gpu_frames(m: Option<effectwaraq_render::FrameMemory>) -> usize {
     let Some(m) = m.filter(|m| m.budget > 0 && m.frame > 0 && m.peak > 0) else { return GPU_INFLIGHT_DEFAULT };
     let more = m.budget.saturating_sub(m.peak).saturating_sub(m.reserve) / m.frame;
     usize::try_from(more.saturating_add(1)).unwrap_or(GPU_INFLIGHT_MAX).clamp(1, GPU_INFLIGHT_MAX)
@@ -52,7 +52,7 @@ pub fn auto_gpu_frames(m: Option<effectcraft_render::FrameMemory>) -> usize {
 /// The GPU frames a job renders at once and why (for the render log): the environment's
 /// override, else the setting (`pref`, `None` = Auto), else Auto from `measured` (`None`: no
 /// GPU frame has rendered yet, so nothing is settled).
-pub(crate) fn resolve_gpu_frames(env: Option<&str>, pref: Option<usize>, measured: Option<Option<effectcraft_render::FrameMemory>>) -> Option<(usize, String)> {
+pub(crate) fn resolve_gpu_frames(env: Option<&str>, pref: Option<usize>, measured: Option<Option<effectwaraq_render::FrameMemory>>) -> Option<(usize, String)> {
     if let Some(n) = gpu_inflight_env(env) {
         return Some((n, format!("set by {GPU_INFLIGHT_ENV}")));
     }
@@ -80,7 +80,7 @@ pub(crate) fn resolve_gpu_frames(env: Option<&str>, pref: Option<usize>, measure
 /// Overrides the Render Queue's measured choice of compositor for GPU projects with an
 /// accelerator (#3335): `gpu` (no measurement, the GPU), `cpu` (Software Rendering) or
 /// `auto` (measure, the default).
-pub const RENDERER_ENV: &str = "EFFECTCRAFT_RQ_RENDERER";
+pub const RENDERER_ENV: &str = "EFFECTWARAQ_RQ_RENDERER";
 
 /// Frames the GPU renders, timed, when a job measures which compositor is faster (after one
 /// untimed warm-up frame each: layer cache misses, uploads, kernel builds).
@@ -97,11 +97,11 @@ const PROBE_MIN_JOB: u64 = 12;
 pub const CACHE_BUDGET: usize = 1 << 29;
 
 /// The faster compositor from measured milliseconds per frame (`None`: not measured, or the
-/// GPU stopped). As the viewer's Auto ([`effectcraft_render::AutoPick::MARGIN`]), the CPU wins
+/// GPU stopped). As the viewer's Auto ([`effectwaraq_render::AutoPick::MARGIN`]), the CPU wins
 /// only when clearly faster: ties and noise stay on the GPU.
 pub fn pick_renderer(gpu_ms: Option<f64>, cpu_ms: Option<f64>) -> crate::JobRenderer {
     match (gpu_ms, cpu_ms) {
-        (Some(g), Some(c)) if g.is_finite() && c.is_finite() && c < g * effectcraft_render::AutoPick::MARGIN => crate::JobRenderer::Cpu,
+        (Some(g), Some(c)) if g.is_finite() && c.is_finite() && c < g * effectwaraq_render::AutoPick::MARGIN => crate::JobRenderer::Cpu,
         (None, Some(_)) => crate::JobRenderer::Cpu,
         _ => crate::JobRenderer::Gpu,
     }
@@ -121,9 +121,9 @@ pub(crate) struct Choice {
 /// keep one frame per thread in flight as before. A heavy comp can need gigabytes of working
 /// memory per frame, so 16 threads at once can get the process OOM-killed; the headless CLI
 /// reads no `memory.*` preferences, so this is how a render there is held to fewer frames.
-pub(crate) const CPU_INFLIGHT_ENV: &str = "EFFECTCRAFT_CPU_INFLIGHT";
+pub(crate) const CPU_INFLIGHT_ENV: &str = "EFFECTWARAQ_CPU_INFLIGHT";
 
-/// CPU frames in flight from the `EFFECTCRAFT_CPU_INFLIGHT` value: `None` (no cap) when unset or
+/// CPU frames in flight from the `EFFECTWARAQ_CPU_INFLIGHT` value: `None` (no cap) when unset or
 /// blank, a positive whole number, or `None` with a warning when it is 0, negative, not a
 /// number or too large.
 pub(crate) fn cpu_inflight(var: Option<&str>) -> Option<usize> {
@@ -134,7 +134,7 @@ pub(crate) fn cpu_inflight(var: Option<&str>) -> Option<usize> {
     match v.trim().parse::<usize>() {
         Ok(n) if n >= 1 => Some(n),
         _ => {
-            log::warn!(target: "effectcraft_export", "{CPU_INFLIGHT_ENV}={v:?} is not a whole number of frames of at least 1: CPU frames are not capped");
+            log::warn!(target: "effectwaraq_export", "{CPU_INFLIGHT_ENV}={v:?} is not a whole number of frames of at least 1: CPU frames are not capped");
             None
         }
     }
@@ -388,9 +388,9 @@ impl<'a> Cx<'a> {
                 // (in the memory accountant's common budget: they give way with the other caches)
                 let budget = job.options.cache_budget.unwrap_or(CACHE_BUDGET);
                 let (gpu, cpu) = (std::sync::Arc::new(LayerCache::new(budget)), std::sync::Arc::new(LayerCache::new(budget)));
-                let accountant = effectcraft_render::memory::Accountant::global();
+                let accountant = effectwaraq_render::memory::Accountant::global();
                 for cache in [&gpu, &cpu] {
-                    let holder: std::sync::Arc<dyn effectcraft_render::memory::MemoryHolder> = cache.clone();
+                    let holder: std::sync::Arc<dyn effectwaraq_render::memory::MemoryHolder> = cache.clone();
                     accountant.register(&holder);
                 }
                 Caches::Own { gpu, cpu }
@@ -486,11 +486,11 @@ impl<'a> Cx<'a> {
             return Some(Choice { renderer: r, gpu_ms: None, cpu_ms: None, why: "as the queue item's first output module" });
         }
         match env.map(|v| v.trim().to_ascii_lowercase()).as_deref() {
-            Some("gpu") => fixed(crate::JobRenderer::Gpu, "set by EFFECTCRAFT_RQ_RENDERER"),
-            Some("cpu") => fixed(crate::JobRenderer::Cpu, "set by EFFECTCRAFT_RQ_RENDERER"),
+            Some("gpu") => fixed(crate::JobRenderer::Gpu, "set by EFFECTWARAQ_RQ_RENDERER"),
+            Some("cpu") => fixed(crate::JobRenderer::Cpu, "set by EFFECTWARAQ_RQ_RENDERER"),
             None | Some("" | "auto") => None,
             Some(v) => {
-                log::warn!(target: "effectcraft_export", "{RENDERER_ENV}={v:?} is not gpu, cpu or auto: measuring");
+                log::warn!(target: "effectwaraq_export", "{RENDERER_ENV}={v:?} is not gpu, cpu or auto: measuring");
                 None
             }
         }
@@ -513,7 +513,7 @@ impl<'a> Cx<'a> {
                 });
             }
         }
-        log::info!(target: "effectcraft_export", "{}: {}", self.job.options.label, self.describe(&c));
+        log::info!(target: "effectwaraq_export", "{}: {}", self.job.options.label, self.describe(&c));
     }
 
     /// [`describe_choice`] with the GPU adapter attached to a GPU project's job, so a log shows
@@ -571,7 +571,7 @@ impl<'a> Cx<'a> {
             nested_switches: self.job.nested_switches,
             draft_shadows: true,
             // OpenEXR keeps over-range values: no HDR compand / tone mapping on its frames.
-            skip_hdr_step: self.job.output.format == effectcraft_project::render_queue::OutputFormat::ExrSequence,
+            skip_hdr_step: self.job.output.format == effectwaraq_project::render_queue::OutputFormat::ExrSequence,
             proxy: s.proxy_use,
         };
         let mut r = Renderer::new(&self.project, self.job.footage, opts);
@@ -584,12 +584,12 @@ impl<'a> Cx<'a> {
     /// A frame at `t`, and whether the CPU rendered it because the GPU was lost meanwhile.
     async fn render_at(&self, t: Tick, on: crate::JobRenderer) -> (Image, bool) {
         // With deferred GPU readbacks (a browser worker) the frame renders in passes.
-        effectcraft_render::passes::comp_frame_noting_gpu_loss(&self.renderer_on(on), self.job.comp, t).await
+        effectwaraq_render::passes::comp_frame_noting_gpu_loss(&self.renderer_on(on), self.job.comp, t).await
     }
 
     /// Whether frames render in passes (an accelerator with deferred readbacks).
     pub fn deferred(&self) -> bool {
-        effectcraft_render::passes::is_deferred(self.job.accel)
+        effectwaraq_render::passes::is_deferred(self.job.accel)
     }
 
     /// Output frames `ks`, each mapped by `f` (encoding): rendered in parallel batches, or one
@@ -743,7 +743,7 @@ impl<'a> Cx<'a> {
                 let mut done = None;
                 let frames = pool.in_place_scope(|s| {
                     s.spawn(|_| done = Some(std::panic::catch_unwind(std::panic::AssertUnwindSafe(encode))));
-                    effectcraft_render::passes::block_on(frames)
+                    effectwaraq_render::passes::block_on(frames)
                 });
                 match done {
                     Some(Ok(a)) => Ok((a, frames)),
@@ -783,7 +783,7 @@ impl<'a> Cx<'a> {
         };
         let mut slot = self.gpu_frames.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         slot.get_or_insert_with(|| {
-            log::info!(target: "effectcraft_export", "{}: {n} GPU frame(s) at once ({why})", self.job.options.label);
+            log::info!(target: "effectwaraq_export", "{}: {n} GPU frame(s) at once ({why})", self.job.options.label);
             (n, why)
         })
         .0
@@ -794,7 +794,7 @@ impl<'a> Cx<'a> {
         Inflight { gpu: self.gpu_cap(), cpu: self.cpu_cap() }
     }
 
-    /// CPU frames in flight (#1615): `EFFECTCRAFT_CPU_INFLIGHT`, else Auto's
+    /// CPU frames in flight (#1615): `EFFECTWARAQ_CPU_INFLIGHT`, else Auto's
     /// ([`Cx::auto_cpu_frames`]) while the job renders on the CPU (it chose the CPU's
     /// compositor, or the GPU stopped for good). `None`: not capped.
     fn cpu_cap(&self) -> Option<usize> {
@@ -828,8 +828,8 @@ impl<'a> Cx<'a> {
             let (frame, free) = (mib(frame), mib(free));
             let label = &self.job.options.label;
             match n {
-                Some(n) => log::info!(target: "effectcraft_export", "{label}: {n} CPU frame(s) at once (Auto: {frame} per frame on the GPU, {free} free)"),
-                None => log::info!(target: "effectcraft_export", "{label}: CPU frames not capped (Auto: {frame} per frame on the GPU, {free} free)"),
+                Some(n) => log::info!(target: "effectwaraq_export", "{label}: {n} CPU frame(s) at once (Auto: {frame} per frame on the GPU, {free} free)"),
+                None => log::info!(target: "effectwaraq_export", "{label}: CPU frames not capped (Auto: {frame} per frame on the GPU, {free} free)"),
             }
             n
         })
@@ -843,7 +843,7 @@ impl<'a> Cx<'a> {
 
     /// [`Cx::frame`] on compositor `on`.
     fn frame_on(&self, comp: &Comp, i: u64, on: crate::JobRenderer) -> Image {
-        effectcraft_render::passes::block_on(self.frame_async_on(comp, i, on))
+        effectwaraq_render::passes::block_on(self.frame_async_on(comp, i, on))
     }
 
     /// [`Cx::frame`] as a future (deferred readbacks: the frame renders in passes).
@@ -883,7 +883,7 @@ impl<'a> Cx<'a> {
     }
 
     /// Output frame `i` as the H.264 export's 4:2:0 planes at `w`×`h`, rendered and converted
-    /// by the accelerator ([`effectcraft_render::Accelerator::comp_frame_yuv420`]). Only for
+    /// by the accelerator ([`effectwaraq_render::Accelerator::comp_frame_yuv420`]). Only for
     /// frames that need nothing done after the render (progressive, at the project's depth, no
     /// crop or resize, rendered at exactly `w`×`h`). `None`: render it with [`Cx::frame`].
     fn yuv420_frame(&self, comp: &Comp, i: u64, w: u32, h: u32, on: crate::JobRenderer) -> Option<Vec<u8>> {
@@ -960,7 +960,7 @@ impl<'a> Cx<'a> {
             return img;
         }
         match om.resize.quality {
-            ResizeQuality::Low => effectcraft_raster::warp::resample(&img, w, h),
+            ResizeQuality::Low => effectwaraq_raster::warp::resample(&img, w, h),
             ResizeQuality::High => bicubic(&img, w, h),
         }
     }
@@ -1122,10 +1122,10 @@ impl<'a> Cx<'a> {
 /// The render log's account of the encoder: every encoder here is built in and runs on the
 /// CPU (no hardware encoder is used), with the codec settings of the Output Module.
 pub(crate) fn describe_encoder(om: &OutputModule) -> String {
-    use effectcraft_project::render_queue::{ProResProfile, WebmVideoCodec};
+    use effectwaraq_project::render_queue::{ProResProfile, WebmVideoCodec};
     let rate = |om: &OutputModule| match om.codec.rate_control {
-        effectcraft_project::render_queue::RateControlMode::Bitrate => format!("{} kbps", om.bitrate_kbps),
-        effectcraft_project::render_queue::RateControlMode::Quality => format!("constant quality {}", om.codec.quality),
+        effectwaraq_project::render_queue::RateControlMode::Bitrate => format!("{} kbps", om.bitrate_kbps),
+        effectwaraq_project::render_queue::RateControlMode::Quality => format!("constant quality {}", om.codec.quality),
     };
     let mut label = om.format.label().to_string();
     let settings = match om.format {
@@ -1199,7 +1199,7 @@ pub(crate) fn crop(img: &Image, t: i32, l: i32, b: i32, r: i32) -> Image {
 fn bicubic(src: &Image, w: u32, h: u32) -> Image {
     // Shrinking a lot: bilinear with its box pre-filter first, then bicubic for the last step.
     if src.width > w * 2 && src.height > h * 2 {
-        let mid = effectcraft_raster::warp::resample(src, w * 2, h * 2);
+        let mid = effectwaraq_raster::warp::resample(src, w * 2, h * 2);
         return bicubic(&mid, w, h);
     }
     let mut out = Image::new(w, h);
@@ -1229,7 +1229,7 @@ fn premultiplied8(img: &Image, dither: bool) -> Vec<u8> {
         for c in 0..3 {
             let v = p[c].clamp(0.0, a);
             // Dither may round up past the rounded alpha; premultiplied colour never exceeds it.
-            out.push(if dither { effectcraft_raster::dither_u8(v, x, y).min(a8) } else { (v * 255.0 + 0.5) as u8 });
+            out.push(if dither { effectwaraq_raster::dither_u8(v, x, y).min(a8) } else { (v * 255.0 + 0.5) as u8 });
         }
         out.push(a8);
     }
@@ -1252,7 +1252,7 @@ mod tests {
     /// to 4444, and WebM with AV1 says AV1 (not VP9).
     #[test]
     fn the_encoder_description_names_what_is_written() {
-        use effectcraft_project::render_queue::{Channels, ProResProfile, WebmVideoCodec};
+        use effectwaraq_project::render_queue::{Channels, ProResProfile, WebmVideoCodec};
         let mut om = OutputModule { format: OutputFormat::ProRes, prores_profile: ProResProfile::Hq, channels: Channels::Rgb, ..OutputModule::default() };
         let hq = describe_encoder(&om);
         assert!(hq.contains(ProResProfile::Hq.label()) && !hq.contains("4444"), "{hq}");
@@ -1410,17 +1410,17 @@ mod tests {
 
     /// An accelerator that renders nothing itself (the tests only check whether frames are capped).
     struct NoAccel;
-    impl effectcraft_render::Accelerator for NoAccel {
+    impl effectwaraq_render::Accelerator for NoAccel {
         fn name(&self) -> String {
             "none".into()
         }
-        fn comp_frame(&self, _r: &Renderer, _comp: effectcraft_project::ItemId, _t: Tick) -> Option<Image> {
+        fn comp_frame(&self, _r: &Renderer, _comp: effectwaraq_project::ItemId, _t: Tick) -> Option<Image> {
             None
         }
         fn supports_effect(&self, _id: &str) -> bool {
             false
         }
-        fn effects(&self, _chain: &[effectcraft_render::FxStep], _buf: &effectcraft_effects::Buf, _levels: Option<f32>) -> Option<effectcraft_effects::Buf> {
+        fn effects(&self, _chain: &[effectwaraq_render::FxStep], _buf: &effectwaraq_effects::Buf, _levels: Option<f32>) -> Option<effectwaraq_effects::Buf> {
             None
         }
     }
@@ -1428,8 +1428,8 @@ mod tests {
     #[test]
     fn software_only_projects_are_not_capped() {
         // Review of #879: an accelerator alone capped Software Only projects, which render on the CPU.
-        use effectcraft_project::render_queue::{OutputFormat, OutputModule, RenderSettings};
-        use effectcraft_render::NoFootage;
+        use effectwaraq_project::render_queue::{OutputFormat, OutputModule, RenderSettings};
+        use effectwaraq_render::NoFootage;
         let (settings, output) = (RenderSettings::default(), OutputModule::for_format(OutputFormat::PngSequence));
         let accel = NoAccel;
         for (gpu, want) in [(false, None), (true, Some(GPU_INFLIGHT_DEFAULT))] {
@@ -1440,7 +1440,7 @@ mod tests {
                 footage: &NoFootage,
                 expr: None,
                 accel: Some(&accel),
-                comp: effectcraft_project::ItemId(0),
+                comp: effectwaraq_project::ItemId(0),
                 settings: &settings,
                 output: &output,
                 path: "/c/f_[#####].png",
@@ -1460,7 +1460,7 @@ mod tests {
             footage: &NoFootage,
             expr: None,
             accel: None,
-            comp: effectcraft_project::ItemId(0),
+            comp: effectwaraq_project::ItemId(0),
             settings: &settings,
             output: &output,
             path: "/c/f_[#####].png",
@@ -1479,8 +1479,8 @@ mod tests {
         if overridden(&[RENDERER_ENV]) {
             return;
         }
-        use effectcraft_project::render_queue::{OutputFormat, OutputModule, RenderSettings};
-        use effectcraft_render::NoFootage;
+        use effectwaraq_project::render_queue::{OutputFormat, OutputModule, RenderSettings};
+        use effectwaraq_render::NoFootage;
         let (settings, output) = (RenderSettings::default(), OutputModule::for_format(OutputFormat::PngSequence));
         let accel = NoAccel;
         let describe = |gpu: bool, with_accel: bool| {
@@ -1491,7 +1491,7 @@ mod tests {
                 footage: &NoFootage,
                 expr: None,
                 accel: if with_accel { Some(&accel) } else { None },
-                comp: effectcraft_project::ItemId(0),
+                comp: effectwaraq_project::ItemId(0),
                 settings: &settings,
                 output: &output,
                 path: "/c/f_[#####].png",
@@ -1514,7 +1514,7 @@ mod tests {
             footage: &NoFootage,
             expr: None,
             accel: Some(&accel),
-            comp: effectcraft_project::ItemId(0),
+            comp: effectwaraq_project::ItemId(0),
             settings: &settings,
             output: &output,
             path: "/c/f_[#####].png",
@@ -1536,11 +1536,11 @@ mod tests {
         lost: AtomicBool,
         gpu_until: Tick,
     }
-    impl effectcraft_render::Accelerator for LostWhileRendering {
+    impl effectwaraq_render::Accelerator for LostWhileRendering {
         fn name(&self) -> String {
             "lost".into()
         }
-        fn comp_frame(&self, _r: &Renderer, _comp: effectcraft_project::ItemId, t: Tick) -> Option<Image> {
+        fn comp_frame(&self, _r: &Renderer, _comp: effectwaraq_project::ItemId, t: Tick) -> Option<Image> {
             if t >= self.gpu_until {
                 self.lost.store(true, Ordering::Relaxed);
                 return None;
@@ -1556,7 +1556,7 @@ mod tests {
         fn supports_effect(&self, _id: &str) -> bool {
             false
         }
-        fn effects(&self, _chain: &[effectcraft_render::FxStep], _buf: &effectcraft_effects::Buf, _levels: Option<f32>) -> Option<effectcraft_effects::Buf> {
+        fn effects(&self, _chain: &[effectwaraq_render::FxStep], _buf: &effectwaraq_effects::Buf, _levels: Option<f32>) -> Option<effectwaraq_effects::Buf> {
             None
         }
         fn available(&self) -> bool {
@@ -1569,19 +1569,19 @@ mod tests {
     /// Two frames are in flight: frame 0 renders on the GPU while frame 1 loses the device.
     #[test]
     fn a_gpu_lost_after_the_start_is_reported_apart_from_the_initial_choice() {
-        use effectcraft_project::render_queue::{OutputFormat, OutputModule, RenderSettings};
+        use effectwaraq_project::render_queue::{OutputFormat, OutputModule, RenderSettings};
         let (settings, output) = (RenderSettings::default(), OutputModule::for_format(OutputFormat::PngSequence));
         let mut p = Project::default();
         p.settings.gpu_acceleration = true;
-        let comp = Comp::new(16, 8, effectcraft_time::FrameRate::FPS_25, Tick::from_seconds_f64(12.0 / 25.0));
-        let cid = p.add_item("Comp", effectcraft_color::Label::Sandstone, None, effectcraft_project::ItemKind::Comp(comp.into()));
+        let comp = Comp::new(16, 8, effectwaraq_time::FrameRate::FPS_25, Tick::from_seconds_f64(12.0 / 25.0));
+        let cid = p.add_item("Comp", effectwaraq_color::Label::Sandstone, None, effectwaraq_project::ItemKind::Comp(comp.into()));
         let sink: &crate::Sink = &|_: &str, _: Vec<u8>| {};
         let export = |renderer: Option<Backend>, gpu_until: Tick| {
             let accel = LostWhileRendering { lost: AtomicBool::new(false), gpu_until };
             let shared = Mutex::new(renderer);
             let job = Job {
                 project: &p,
-                footage: &effectcraft_render::NoFootage,
+                footage: &effectwaraq_render::NoFootage,
                 expr: None,
                 accel: Some(&accel),
                 comp: cid,
@@ -1614,8 +1614,8 @@ mod tests {
     fn a_one_off_exports_caches_take_the_budget_it_is_given() {
         // #3941: a one-off export's own caches had 512 MiB each whatever the memory budget; the
         // session's budget for an export's caches comes with the job now.
-        use effectcraft_project::render_queue::{OutputFormat, OutputModule, RenderSettings};
-        use effectcraft_render::NoFootage;
+        use effectwaraq_project::render_queue::{OutputFormat, OutputModule, RenderSettings};
+        use effectwaraq_render::NoFootage;
         let (settings, output) = (RenderSettings::default(), OutputModule::for_format(OutputFormat::PngSequence));
         let p = Project::default();
         for (given, want) in [(None, CACHE_BUDGET), (Some(1500 << 20), 1500 << 20)] {
@@ -1624,7 +1624,7 @@ mod tests {
                 footage: &NoFootage,
                 expr: None,
                 accel: None,
-                comp: effectcraft_project::ItemId(0),
+                comp: effectwaraq_project::ItemId(0),
                 settings: &settings,
                 output: &output,
                 path: "/c/f_[#####].png",
@@ -1646,18 +1646,18 @@ mod tests {
         if overridden(&[RENDERER_ENV]) {
             return;
         }
-        use effectcraft_project::render_queue::{OutputFormat, OutputModule, RenderSettings};
+        use effectwaraq_project::render_queue::{OutputFormat, OutputModule, RenderSettings};
         let (settings, output) = (RenderSettings::default(), OutputModule::for_format(OutputFormat::PngSequence));
         let mut p = Project::default();
         p.settings.gpu_acceleration = true;
-        let comp = Comp::new(16, 8, effectcraft_time::FrameRate::FPS_25, Tick::from_seconds_f64(1.0));
-        let cid = p.add_item("Comp", effectcraft_color::Label::Sandstone, None, effectcraft_project::ItemKind::Comp(comp.into()));
+        let comp = Comp::new(16, 8, effectwaraq_time::FrameRate::FPS_25, Tick::from_seconds_f64(1.0));
+        let cid = p.add_item("Comp", effectwaraq_color::Label::Sandstone, None, effectwaraq_project::ItemKind::Comp(comp.into()));
         let accel = NoAccel;
         for n in [1, 2] {
             let shared = Mutex::new(None);
             let job = Job {
                 project: &p,
-                footage: &effectcraft_render::NoFootage,
+                footage: &effectwaraq_render::NoFootage,
                 expr: None,
                 accel: Some(&accel),
                 comp: cid,
@@ -1685,17 +1685,17 @@ mod tests {
     fn a_job_that_chose_the_cpu_is_not_capped() {
         // #3335: the CPU's frame-parallel compositor is the point of choosing it; a GPU project
         // that measured the CPU faster must not keep rendering one frame at a time.
-        use effectcraft_project::render_queue::{OutputFormat, OutputModule, RenderSettings};
+        use effectwaraq_project::render_queue::{OutputFormat, OutputModule, RenderSettings};
         let (settings, output) = (RenderSettings::default(), OutputModule::for_format(OutputFormat::PngSequence));
         let accel = NoAccel;
         let mut p = Project::default();
         p.settings.gpu_acceleration = true;
         let job = Job {
             project: &p,
-            footage: &effectcraft_render::NoFootage,
+            footage: &effectwaraq_render::NoFootage,
             expr: None,
             accel: Some(&accel),
-            comp: effectcraft_project::ItemId(0),
+            comp: effectwaraq_project::ItemId(0),
             settings: &settings,
             output: &output,
             path: "/c/f_[#####].png",
@@ -1735,16 +1735,16 @@ mod tests {
         // #1615: a GPU project that measured the CPU faster rendered one frame per thread at
         // once, so a heavy comp ran out of RAM (an exit without an error, 0.23.1 on Windows).
         // Its frames now fit half the free memory at the GPU's measured size per frame.
-        use effectcraft_project::render_queue::{OutputFormat, OutputModule, RenderSettings};
+        use effectwaraq_project::render_queue::{OutputFormat, OutputModule, RenderSettings};
         if overridden(&[CPU_INFLIGHT_ENV, RENDERER_ENV]) {
             return;
         }
         let (settings, output) = (RenderSettings::default(), OutputModule::for_format(OutputFormat::PngSequence));
         let mut p = Project::default();
         p.settings.gpu_acceleration = true;
-        let comp = Comp::new(16, 8, effectcraft_time::FrameRate::FPS_25, Tick::from_seconds_f64(1.0));
-        let cid = p.add_item("Comp", effectcraft_color::Label::Sandstone, None, effectcraft_project::ItemKind::Comp(comp.into()));
-        let accel = MemAccel(effectcraft_render::FrameMemory { budget: 3 << 30, peak: 2 << 30, frame: 1 << 30, reserve: 0 });
+        let comp = Comp::new(16, 8, effectwaraq_time::FrameRate::FPS_25, Tick::from_seconds_f64(1.0));
+        let cid = p.add_item("Comp", effectwaraq_color::Label::Sandstone, None, effectwaraq_project::ItemKind::Comp(comp.into()));
+        let accel = MemAccel(effectwaraq_render::FrameMemory { budget: 3 << 30, peak: 2 << 30, frame: 1 << 30, reserve: 0 });
         let reads = AtomicUsize::new(0);
         let free = || {
             reads.fetch_add(1, Ordering::SeqCst);
@@ -1752,7 +1752,7 @@ mod tests {
         };
         let job = Job {
             project: &p,
-            footage: &effectcraft_render::NoFootage,
+            footage: &effectwaraq_render::NoFootage,
             expr: None,
             accel: Some(&accel),
             comp: cid,
@@ -1892,7 +1892,7 @@ mod tests {
     #[test]
     fn auto_gpu_frames_follow_the_memory_budget() {
         // #3335: Auto renders as many GPU frames at once as the budget has room for, 1 to 3.
-        use effectcraft_render::FrameMemory;
+        use effectwaraq_render::FrameMemory;
         const GIB: u64 = 1 << 30;
         let m = |budget: u64, peak: u64, frame: u64, reserve: u64| Some(FrameMemory { budget, peak, frame, reserve });
         // Unknown memory (no allocator report, no budget): one frame.
@@ -1916,7 +1916,7 @@ mod tests {
 
     #[test]
     fn gpu_frames_come_from_the_environment_the_setting_or_auto() {
-        use effectcraft_render::FrameMemory;
+        use effectwaraq_render::FrameMemory;
         let ample = Some(Some(FrameMemory { budget: 3 << 30, peak: 1 << 29, frame: 1 << 28, reserve: 1 << 28 }));
         let n = |env, pref, measured| resolve_gpu_frames(env, pref, measured).map(|(n, _)| n);
         // Auto: unsettled until a GPU frame rendered, then measured.
@@ -1937,21 +1937,21 @@ mod tests {
     }
 
     /// An accelerator reporting `memory` once asked (renders nothing itself).
-    struct MemAccel(effectcraft_render::FrameMemory);
-    impl effectcraft_render::Accelerator for MemAccel {
+    struct MemAccel(effectwaraq_render::FrameMemory);
+    impl effectwaraq_render::Accelerator for MemAccel {
         fn name(&self) -> String {
             "mem".into()
         }
-        fn comp_frame(&self, _r: &Renderer, _comp: effectcraft_project::ItemId, _t: Tick) -> Option<Image> {
+        fn comp_frame(&self, _r: &Renderer, _comp: effectwaraq_project::ItemId, _t: Tick) -> Option<Image> {
             None
         }
         fn supports_effect(&self, _id: &str) -> bool {
             false
         }
-        fn effects(&self, _chain: &[effectcraft_render::FxStep], _buf: &effectcraft_effects::Buf, _levels: Option<f32>) -> Option<effectcraft_effects::Buf> {
+        fn effects(&self, _chain: &[effectwaraq_render::FxStep], _buf: &effectwaraq_effects::Buf, _levels: Option<f32>) -> Option<effectwaraq_effects::Buf> {
             None
         }
-        fn frame_memory(&self) -> Option<effectcraft_render::FrameMemory> {
+        fn frame_memory(&self) -> Option<effectwaraq_render::FrameMemory> {
             Some(self.0)
         }
     }
@@ -1960,20 +1960,20 @@ mod tests {
     fn auto_gpu_frames_settle_after_the_first_gpu_frame() {
         // #3335: one GPU frame at a time until a frame measured the memory, then Auto's count
         // for the rest of the job; the setting skips the measurement.
-        use effectcraft_project::render_queue::{OutputFormat, OutputModule, RenderSettings};
+        use effectwaraq_project::render_queue::{OutputFormat, OutputModule, RenderSettings};
         if overridden(&[GPU_INFLIGHT_ENV, RENDERER_ENV]) {
             return;
         }
         let (settings, output) = (RenderSettings::default(), OutputModule::for_format(OutputFormat::PngSequence));
         let mut p = Project::default();
         p.settings.gpu_acceleration = true;
-        let comp = Comp::new(16, 8, effectcraft_time::FrameRate::FPS_25, Tick::from_seconds_f64(1.0));
-        let cid = p.add_item("Comp", effectcraft_color::Label::Sandstone, None, effectcraft_project::ItemKind::Comp(comp.into()));
-        let accel = MemAccel(effectcraft_render::FrameMemory { budget: 3 << 30, peak: 1 << 29, frame: 1 << 28, reserve: 0 });
+        let comp = Comp::new(16, 8, effectwaraq_time::FrameRate::FPS_25, Tick::from_seconds_f64(1.0));
+        let cid = p.add_item("Comp", effectwaraq_color::Label::Sandstone, None, effectwaraq_project::ItemKind::Comp(comp.into()));
+        let accel = MemAccel(effectwaraq_render::FrameMemory { budget: 3 << 30, peak: 1 << 29, frame: 1 << 28, reserve: 0 });
         for (pref, want) in [(None, 3), (Some(2), 2), (Some(1), 1)] {
             let job = Job {
                 project: &p,
-                footage: &effectcraft_render::NoFootage,
+                footage: &effectwaraq_render::NoFootage,
                 expr: None,
                 accel: Some(&accel),
                 comp: cid,
@@ -1997,12 +1997,12 @@ mod tests {
     #[test]
     fn layers_render_once_per_job() {
         // #413: a job rendered every layer of every frame from scratch (no layer cache).
-        use effectcraft_color::Label;
-        use effectcraft_keyframe::{Keyframe, Value};
-        use effectcraft_project::render_queue::{OutputFormat, OutputModule, RenderSettings};
-        use effectcraft_project::{ItemKind, LayerSource, Solid, build};
-        use effectcraft_render::NoFootage;
-        use effectcraft_time::FrameRate;
+        use effectwaraq_color::Label;
+        use effectwaraq_keyframe::{Keyframe, Value};
+        use effectwaraq_project::render_queue::{OutputFormat, OutputModule, RenderSettings};
+        use effectwaraq_project::{ItemKind, LayerSource, Solid, build};
+        use effectwaraq_render::NoFootage;
+        use effectwaraq_time::FrameRate;
         // A solid animated only in Transform: its pixels render once, then move.
         let mut p = Project::default();
         let mut comp = Comp::new(64, 48, FrameRate::FPS_25, Tick::from_seconds_f64(1.0));
@@ -2046,12 +2046,12 @@ mod tests {
 
     #[test]
     fn frames_render_beside_the_encoder() {
-        use effectcraft_project::render_queue::{OutputFormat, OutputModule, RenderSettings};
-        use effectcraft_render::NoFootage;
-        use effectcraft_time::FrameRate;
+        use effectwaraq_project::render_queue::{OutputFormat, OutputModule, RenderSettings};
+        use effectwaraq_render::NoFootage;
+        use effectwaraq_time::FrameRate;
         let mut p = Project::default();
         let comp = Comp::new(32, 16, FrameRate::FPS_25, Tick::from_seconds_f64(1.0));
-        let cid = p.add_item("Comp", effectcraft_color::Label::Sandstone, None, effectcraft_project::ItemKind::Comp(comp.into()));
+        let cid = p.add_item("Comp", effectwaraq_color::Label::Sandstone, None, effectwaraq_project::ItemKind::Comp(comp.into()));
         let (settings, output) = (RenderSettings::default(), OutputModule::for_format(OutputFormat::H264));
         let job = Job {
             project: &p,
@@ -2068,7 +2068,7 @@ mod tests {
         };
         let cx = Cx::new(&job);
         let comp = cx.comp().unwrap();
-        use effectcraft_render::passes::block_on;
+        use effectwaraq_render::passes::block_on;
         let want = block_on(cx.frames(comp, (0..6).collect(), |k, img| (k, img.width, img.height)));
         // On threads of their own, and taking turns (no threads): the same frames, in order.
         for beside in [Beside::shared(), &Beside(None)] {
@@ -2084,16 +2084,16 @@ mod tests {
     }
 
     /// Apply output-module geometry to a synthetic frame without rendering or writing files.
-    fn run_crop_resize(img: Image, output: &effectcraft_project::render_queue::OutputModule, scale: f64) -> Image {
-        use effectcraft_project::render_queue::RenderSettings;
+    fn run_crop_resize(img: Image, output: &effectwaraq_project::render_queue::OutputModule, scale: f64) -> Image {
+        use effectwaraq_project::render_queue::RenderSettings;
         let project = Project::default();
         let settings = RenderSettings { resolution: scale, ..Default::default() };
         let job = Job {
             project: &project,
-            footage: &effectcraft_render::NoFootage,
+            footage: &effectwaraq_render::NoFootage,
             expr: None,
             accel: None,
-            comp: effectcraft_project::ItemId(0),
+            comp: effectwaraq_project::ItemId(0),
             settings: &settings,
             output,
             path: "unused.png",
@@ -2107,7 +2107,7 @@ mod tests {
     /// Match predicted dimensions across crop, padding, ROI scale, aspect locks and resize qualities.
     #[test]
     fn crop_resize_dimensions_match_the_output_module() {
-        use effectcraft_project::render_queue::{Crop, OutputModule, Resize};
+        use effectwaraq_project::render_queue::{Crop, OutputModule, Resize};
         let edges = Crop { enabled: true, left: 2, right: 2, ..Default::default() };
         let padding = Crop { enabled: true, left: -2, bottom: -2, ..Default::default() };
         let roi = |rect| Crop { enabled: true, use_roi: true, roi: Some(rect), ..Default::default() };
@@ -2135,7 +2135,7 @@ mod tests {
     /// Exercise zero/empty inputs, collapsed crops and existing caps on extreme single-axis resizes.
     #[test]
     fn crop_resize_zero_and_extreme_sizes_stay_bounded() {
-        use effectcraft_project::render_queue::{Crop, OutputModule, Resize};
+        use effectwaraq_project::render_queue::{Crop, OutputModule, Resize};
         for quality in [ResizeQuality::Low, ResizeQuality::High] {
             for (size, crop, width, height, expected) in [
                 ((8, 6), Crop::default(), 0, 0, (1, 1)),

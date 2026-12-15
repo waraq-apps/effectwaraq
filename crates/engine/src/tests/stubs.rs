@@ -4,10 +4,10 @@
 
 use std::sync::{Arc, Mutex};
 
-use effectcraft_keyframe::Value as KV;
-use effectcraft_project::render_queue::{OutputFormat, PostRenderAction};
-use effectcraft_project::{FeatherFalloff, Footage, FootageKind, GroupKind, LayerId, LayerSource, MaskMotionBlur};
-use effectcraft_time::{FrameRate, Tick};
+use effectwaraq_keyframe::Value as KV;
+use effectwaraq_project::render_queue::{OutputFormat, PostRenderAction};
+use effectwaraq_project::{FeatherFalloff, Footage, FootageKind, GroupKind, LayerId, LayerSource, MaskMotionBlur};
+use effectwaraq_time::{FrameRate, Tick};
 use serde_json::json;
 
 use crate::{Event, ExportJob, ExportResult, Exporter, Importer, Session};
@@ -18,7 +18,7 @@ fn comp() -> Session {
     s
 }
 
-fn layer(s: &Session, id: u64) -> effectcraft_project::Layer {
+fn layer(s: &Session, id: u64) -> effectwaraq_project::Layer {
     s.active_comp().unwrap().layer(LayerId(id)).unwrap().clone()
 }
 
@@ -30,7 +30,7 @@ fn masked(s: &mut Session) -> (u64, u64) {
     (l, m)
 }
 
-fn mask_path(s: &Session, l: u64, m: u64) -> effectcraft_keyframe::ShapePath {
+fn mask_path(s: &Session, l: u64, m: u64) -> effectwaraq_keyframe::ShapePath {
     let ly = layer(s, l);
     let g = ly.masks().unwrap().find_group(m).unwrap();
     g.get("path").unwrap().value.as_path().unwrap().clone()
@@ -197,13 +197,13 @@ fn camera_from_view_and_view_layout() {
     assert!(s.execute("camera.fromView", json!({})).is_err(), "needs a 3D view");
     s.execute("view.3d.custom2", json!({})).unwrap();
     let cid = s.active_comp_id().unwrap();
-    let vc = s.state.views3d[&cid].cam(effectcraft_render::three_d::View3D::Custom2, 400.0, 300.0);
+    let vc = s.state.views3d[&cid].cam(effectwaraq_render::three_d::View3D::Custom2, 400.0, 300.0);
     let r = s.execute("camera.fromView", json!({})).unwrap();
     let cam = layer(&s, r["layer"].as_u64().unwrap());
     assert!(cam.is_camera());
     let pos = cam.props.prop("transform/position").unwrap().value.as_vec3();
     assert!((0..3).all(|i| (pos[i] - vc.eye[i]).abs() < 1e-6), "{pos:?} {:?}", vc.eye);
-    assert_eq!(s.state.views3d[&cid].current, effectcraft_render::three_d::View3D::ActiveCamera);
+    assert_eq!(s.state.views3d[&cid].current, effectwaraq_render::three_d::View3D::ActiveCamera);
     s.execute("edit.undo", json!({})).unwrap();
     assert!(!s.active_comp().unwrap().layers.iter().any(|l| l.is_camera()));
     assert!(s.execute("view.layout", json!({"views": 3})).is_err());
@@ -262,7 +262,7 @@ fn rq() -> (Session, Arc<MockExporter>) {
 /// where it means "the current drive" to the OS but resolves against the home folder's drive in
 /// the render queue, so a test cannot know which drive to expect.
 pub(crate) fn tmp_out(rel: &str) -> String {
-    let base = std::env::temp_dir().join("effectcraft-rq-tests");
+    let base = std::env::temp_dir().join("effectwaraq-rq-tests");
     rel.split('/').fold(base, |p, part| p.join(part)).to_string_lossy().into_owned()
 }
 
@@ -315,7 +315,7 @@ fn pre_render_imports_and_replaces() {
     let l = &s.project.comp(outer).unwrap().layers[0];
     let LayerSource::Footage { item } = l.source else { panic!("not replaced: {:?}", l.source) };
     assert!(
-        matches!(&s.project.item(item).unwrap().kind, effectcraft_project::ItemKind::Footage(f) if std::path::Path::new(&f.path) == std::path::PathBuf::from(tmp_out("pre/inner.mov")))
+        matches!(&s.project.item(item).unwrap().kind, effectwaraq_project::ItemKind::Footage(f) if std::path::Path::new(&f.path) == std::path::PathBuf::from(tmp_out("pre/inner.mov")))
     );
     s.execute("edit.undo", json!({})).unwrap();
     assert!(matches!(s.project.comp(outer).unwrap().layers[0].source, LayerSource::Comp { .. }));
@@ -333,7 +333,7 @@ fn post_render_actions_import_and_set_proxy() {
     s.execute("renderQueue.render", json!({})).unwrap();
     assert_eq!(s.project.items.len(), items_before + 1);
     assert!(s.project.items.values().any(
-        |i| matches!(&i.kind, effectcraft_project::ItemKind::Footage(f) if std::path::Path::new(&f.path) == std::path::PathBuf::from(tmp_out("post/a.mov")))
+        |i| matches!(&i.kind, effectwaraq_project::ItemKind::Footage(f) if std::path::Path::new(&f.path) == std::path::PathBuf::from(tmp_out("post/a.mov")))
     ));
     // Set Proxy: the comp gets the render as its proxy.
     let b = s.execute("renderQueue.add", json!({"output": tmp_out("post/b.mov")})).unwrap();
@@ -386,7 +386,7 @@ fn templates_save_apply_default_and_persist() {
     assert_eq!(r["renderSettingsSummary"], "DV Settings");
     assert_eq!(r["outputModuleSummary"], "High Quality");
     assert!(r["outputPath"].as_str().unwrap().ends_with("a.mov"), "{r}");
-    let p = effectcraft_project::Project::from_json(&s.project.to_json()).unwrap();
+    let p = effectwaraq_project::Project::from_json(&s.project.to_json()).unwrap();
     assert_eq!(p.render_templates, s.project.render_templates);
     assert_eq!(p.render_queue, s.project.render_queue);
     s.execute("renderQueue.deleteTemplate", json!({"kind": "outputModule", "name": "Small PNG"})).unwrap();
@@ -456,7 +456,7 @@ fn implemented_stubs_are_enabled_and_workspaces_are_frontend() {
 /// The first path item in a shape layer's Contents, at any depth: (uid, match_id). A new shape
 /// layer nests it in a group ("Rectangle 1" ▸ "Rectangle Path 1"), as After Effects does.
 fn first_shape(s: &Session, l: u64) -> (u64, String) {
-    fn walk(g: &effectcraft_project::PropGroup) -> Option<(u64, String)> {
+    fn walk(g: &effectwaraq_project::PropGroup) -> Option<(u64, String)> {
         if ["rect", "ellipse", "star", "path"].contains(&g.match_id.as_str()) {
             return Some((g.uid, g.match_id.clone()));
         }
@@ -465,7 +465,7 @@ fn first_shape(s: &Session, l: u64) -> (u64, String) {
     walk(layer(s, l).props.sub("contents").unwrap()).unwrap()
 }
 
-fn shape_path_of(s: &Session, l: u64, uid: u64) -> effectcraft_keyframe::ShapePath {
+fn shape_path_of(s: &Session, l: u64, uid: u64) -> effectwaraq_keyframe::ShapePath {
     let ly = layer(s, l);
     let g = ly.props.sub("contents").unwrap().find_group(uid).unwrap();
     let _ = &g;
@@ -581,7 +581,7 @@ fn convert_to_bezier_honours_per_corner_roundness() {
     let (new_uid, now) = first_shape(&s, l);
     assert_eq!(now, "path");
     let path = shape_path_of(&s, l, new_uid);
-    let expected = effectcraft_path::from_kurbo(&effectcraft_path::rect_radii([120.0, 80.0], [0.0, 0.0], [20.0, 0.0, 10.0, 0.0])).into_iter().next().unwrap();
+    let expected = effectwaraq_path::from_kurbo(&effectwaraq_path::rect_radii([120.0, 80.0], [0.0, 0.0], [20.0, 0.0, 10.0, 0.0])).into_iter().next().unwrap();
     assert_eq!(path, expected, "the converted path has the per-corner geometry");
 }
 
@@ -590,12 +590,12 @@ fn convert_to_bezier_honours_per_corner_roundness() {
 #[test]
 fn convert_to_bezier_evaluates_corner_expressions() {
     struct Corners;
-    impl effectcraft_render::ExprHost for Corners {
+    impl effectwaraq_render::ExprHost for Corners {
         fn eval(
             &self,
-            _: &effectcraft_render::EvalCtx,
-            _: &effectcraft_project::Layer,
-            prop: &effectcraft_project::Property,
+            _: &effectwaraq_render::EvalCtx,
+            _: &effectwaraq_project::Layer,
+            prop: &effectwaraq_project::Property,
             value: &KV,
         ) -> std::result::Result<KV, String> {
             Ok(match prop.match_id.as_str() {
@@ -621,14 +621,14 @@ fn convert_to_bezier_evaluates_corner_expressions() {
     let (new_uid, now) = first_shape(&s, l);
     assert_eq!(now, "path");
     let path = shape_path_of(&s, l, new_uid);
-    let expected = effectcraft_path::from_kurbo(&effectcraft_path::rect_radii([120.0, 80.0], [0.0, 0.0], [20.0, 0.0, 0.0, 0.0])).into_iter().next().unwrap();
+    let expected = effectwaraq_path::from_kurbo(&effectwaraq_path::rect_radii([120.0, 80.0], [0.0, 0.0], [20.0, 0.0, 0.0, 0.0])).into_iter().next().unwrap();
     assert_eq!(path, expected, "the expression-evaluated corner is converted");
 }
 
 /// The uid of the first shape item with `match_id` in a shape layer's Contents.
 fn shape_item(s: &Session, l: u64, match_id: &str) -> u64 {
     /// Depth-first search of a property group tree for the uid of the first group with the given match id.
-    fn walk(g: &effectcraft_project::PropGroup, id: &str) -> Option<u64> {
+    fn walk(g: &effectwaraq_project::PropGroup, id: &str) -> Option<u64> {
         if g.match_id == id {
             return Some(g.uid);
         }
@@ -1060,7 +1060,7 @@ fn free_transform_drag_undoes_in_one_step() {
     assert_eq!(mask_path(&s, l, m), after, "redo restores the whole drag");
 }
 
-fn bounds(p: &effectcraft_keyframe::ShapePath) -> ([f64; 2], [f64; 2]) {
+fn bounds(p: &effectwaraq_keyframe::ShapePath) -> ([f64; 2], [f64; 2]) {
     let lo = p.vertices.iter().fold([f64::MAX; 2], |a, v| [a[0].min(v[0]), a[1].min(v[1])]);
     let hi = p.vertices.iter().fold([f64::MIN; 2], |a, v| [a[0].max(v[0]), a[1].max(v[1])]);
     (lo, hi)
@@ -1130,7 +1130,7 @@ fn set_roundness_refuses_an_ellipse_and_keeps_feather_points_and_keys_in_step() 
     // A feather point on the top side survives a rounded-to-rounded edit, still on the top side.
     let m = add(&mut s, "rounded", [100, 100, 200, 100], json!({"roundness": 30}));
     s.execute("mask.featherPoint.add", json!({"layer": l, "mask": m, "point": [200, 90]})).unwrap();
-    let on_top = |p: &effectcraft_keyframe::ShapePath| {
+    let on_top = |p: &effectwaraq_keyframe::ShapePath| {
         let f = &p.feather[0];
         let n = p.vertices.len();
         p.vertices[f.segment % n][1] == 100.0 && p.vertices[(f.segment + 1) % n][1] == 100.0

@@ -3,9 +3,9 @@
 //! ids) at positions within tolerance, from scratch and when advancing / seeking from GPU
 //! checkpoints.
 
-use effectcraft_effects::psim::{EngineDesc, ParticleSim, ParticleSystem, SimParticle, SimRequest};
-use effectcraft_effects::{EffectCtx, EffectEnv, EffectHost, LayerPixels, Params};
-use effectcraft_keyframe::Value;
+use effectwaraq_effects::psim::{EngineDesc, ParticleSim, ParticleSystem, SimParticle, SimRequest};
+use effectwaraq_effects::{EffectCtx, EffectEnv, EffectHost, LayerPixels, Params};
+use effectwaraq_keyframe::Value;
 
 use crate::Gpu;
 use crate::tests::{gpu, n};
@@ -58,9 +58,9 @@ impl EffectHost for MovingProducer {
 }
 
 pub(crate) fn params(id: &str, vals: &[(&str, Value)]) -> Params {
-    let spec = effectcraft_effects::find(id).unwrap();
+    let spec = effectwaraq_effects::find(id).unwrap();
     let size = [320.0, 240.0];
-    let mut p = Params { values: spec.params.iter().map(|ps| (ps.id.to_string(), effectcraft_effects::default_value(ps, size))).collect() };
+    let mut p = Params { values: spec.params.iter().map(|ps| (ps.id.to_string(), effectwaraq_effects::default_value(ps, size))).collect() };
     for (k, v) in vals {
         assert!(p.values.contains_key(*k), "{id}: no {k}");
         p.values.insert(k.to_string(), v.clone());
@@ -72,7 +72,7 @@ pub(crate) fn params(id: &str, vals: &[(&str, Value)]) -> Params {
 fn states(id: &str, p: &Params, t: f64, host: &Host) -> (Vec<SimParticle>, Vec<SimParticle>) {
     let ctx = |env| EffectCtx { params: p, time: t, layer_size: [320.0, 240.0], seed: 5, adjustment: false, env };
     let run =
-        |c: &EffectCtx| if id == "ec.sim.particleplayground" { effectcraft_effects::playground_state(c) } else { effectcraft_effects::particle_state(id, c) };
+        |c: &EffectCtx| if id == "ec.sim.particleplayground" { effectwaraq_effects::playground_state(c) } else { effectwaraq_effects::particle_state(id, c) };
     let cpu = run(&ctx(EffectEnv::default())).expect("cpu state");
     let gpu = run(&ctx(EffectEnv { host: Some(host), ..Default::default() })).expect("gpu state");
     (cpu, gpu)
@@ -150,7 +150,7 @@ impl EffectHost for Keyed {
 fn keyed_state(id: &str, p: &Params, t: f64, host: &Keyed) -> Vec<SimParticle> {
     let env = EffectEnv { host: Some(host), ..Default::default() };
     let ctx = EffectCtx { params: p, time: t, layer_size: [320.0, 240.0], seed: 5, adjustment: false, env };
-    effectcraft_effects::particle_state(id, &ctx).unwrap()
+    effectwaraq_effects::particle_state(id, &ctx).unwrap()
 }
 
 /// 3 a second from 0 to 0.5 s.
@@ -252,9 +252,9 @@ fn moving_producers_match_the_cpu_on_the_gpu() {
         let cpu_host = MovingProducer { gpu: None, index: 0, start_x: 20.0 };
         let gpu_host = MovingProducer { gpu: Some(g), index: 0, start_x: 20.0 };
         let ctx = |env| EffectCtx { params: &p, time: 1.0, layer_size: [320.0, 240.0], seed: 31, adjustment: false, env };
-        let cpu = effectcraft_effects::particle_state(id, &ctx(EffectEnv { host: Some(&cpu_host), ..Default::default() })).unwrap();
+        let cpu = effectwaraq_effects::particle_state(id, &ctx(EffectEnv { host: Some(&cpu_host), ..Default::default() })).unwrap();
         let before = crate::particles::DISPATCHES.load(std::sync::atomic::Ordering::Relaxed);
-        let gpu = effectcraft_effects::particle_state(id, &ctx(EffectEnv { host: Some(&gpu_host), ..Default::default() })).unwrap();
+        let gpu = effectwaraq_effects::particle_state(id, &ctx(EffectEnv { host: Some(&gpu_host), ..Default::default() })).unwrap();
         assert!(crate::particles::DISPATCHES.load(std::sync::atomic::Ordering::Relaxed) > before, "{id}: simulated on the GPU");
         agree(&format!("{id} moving producer"), &cpu, &gpu, 1e-4, cpu.len() / 100 + 1);
     }
@@ -275,12 +275,12 @@ fn moving_producers_match_the_cpu_on_the_gpu() {
     let cpu_host = MovingProducer { gpu: None, index: 0, start_x: 20.0 };
     let gpu_host = MovingProducer { gpu: Some(g), index: 0, start_x: 20.0 };
     let ctx = |env| EffectCtx { params: &p, time: 1.0, layer_size: [320.0, 240.0], seed: 32, adjustment: false, env };
-    let cpu = effectcraft_effects::playground_state(&ctx(EffectEnv { host: Some(&cpu_host), ..Default::default() })).unwrap();
+    let cpu = effectwaraq_effects::playground_state(&ctx(EffectEnv { host: Some(&cpu_host), ..Default::default() })).unwrap();
     let before = crate::particles::DISPATCHES.load(std::sync::atomic::Ordering::Relaxed);
-    let gpu = effectcraft_effects::playground_state(&ctx(EffectEnv { host: Some(&gpu_host), ..Default::default() })).unwrap();
+    let gpu = effectwaraq_effects::playground_state(&ctx(EffectEnv { host: Some(&gpu_host), ..Default::default() })).unwrap();
     assert!(crate::particles::DISPATCHES.load(std::sync::atomic::Ordering::Relaxed) > before, "particle playground: simulated on the GPU");
     agree("particle playground moving producer", &cpu, &gpu, 1e-4, cpu.len() / 100 + 1);
-    let births = effectcraft_effects::psim::births(60.0, 60, 60_000).unwrap();
+    let births = effectwaraq_effects::psim::births(60.0, 60, 60_000).unwrap();
     for q in &gpu {
         let birth = births[q.id as usize] as f32;
         assert!((q.p[0] - (20.0 + birth)).abs() < 1e-4, "particle {} at {:?}, expected {}", q.id, q.p, 20.0 + birth);
@@ -346,8 +346,8 @@ fn playground_cannon_matches_the_cpu_and_checkpoints_reuse() {
 /// the composited frames agree with the CPU render.
 #[test]
 fn particle_effects_render_like_the_cpu() {
-    use effectcraft_project::BitDepth;
-    use effectcraft_time::Tick;
+    use effectwaraq_project::BitDepth;
+    use effectwaraq_time::Tick;
 
     use crate::tests::{Scene, check, compare_at, opts};
     for (id, vals) in [

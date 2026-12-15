@@ -4,7 +4,7 @@
 use std::collections::HashMap;
 
 use crate::{AepFile, Chunk};
-use effectcraft_project::{ItemId, LayerId};
+use effectwaraq_project::{ItemId, LayerId};
 
 use crate::export::keys::fill_key_list;
 use crate::export::plan::{CompPlan, Entry, ItemPlan, KeyPlan, LayerPlan, LayerSrc, ProjectPlan, PropKind, PropPlan, SolidPlan, natural_key};
@@ -823,10 +823,10 @@ mod tests {
     use super::*;
     use std::sync::Arc;
 
-    use effectcraft_color::Label;
-    use effectcraft_keyframe::{Keyframe, Value};
-    use effectcraft_project::{Comp, Expression, ItemKind, LayerSource, Project, Property, Solid, build};
-    use effectcraft_time::{FrameRate, TICKS_PER_SECOND, Tick};
+    use effectwaraq_color::Label;
+    use effectwaraq_keyframe::{Keyframe, Value};
+    use effectwaraq_project::{Comp, Expression, ItemKind, LayerSource, Project, Property, Solid, build};
+    use effectwaraq_time::{FrameRate, TICKS_PER_SECOND, Tick};
 
     /// Seconds as ticks.
     fn secs(s: f64) -> Tick {
@@ -834,7 +834,7 @@ mod tests {
     }
 
     /// Adds a layer to `comp`, changed by `edit` first.
-    fn add_layer(p: &mut Project, comp: ItemId, name: &str, source: LayerSource, edit: impl FnOnce(&mut effectcraft_project::Layer)) {
+    fn add_layer(p: &mut Project, comp: ItemId, name: &str, source: LayerSource, edit: impl FnOnce(&mut effectwaraq_project::Layer)) {
         let mut c = p.comp(comp).cloned().expect("comp");
         let mut l = build::layer(p, &c, name, source, (640, 360), None);
         l.name = name.to_string();

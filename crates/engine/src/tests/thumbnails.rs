@@ -2,7 +2,7 @@
 //! an edit elsewhere keeps a comp's thumbnail, an edit of the comp, another time or size, and a
 //! footage reload give it a new key.
 
-use effectcraft_time::Tick;
+use effectwaraq_time::Tick;
 use serde_json::json;
 
 use crate::Session;
@@ -25,7 +25,7 @@ fn thumbnail_keys_follow_the_content() {
     assert_ne!(key(&s), k0, "an edit of the comp gives a new key");
     // A reload: files may have changed without the project knowing.
     let before = key(&s);
-    s.forget_decoded(&effectcraft_project::Footage::default());
+    s.forget_decoded(&effectwaraq_project::Footage::default());
     assert_ne!(key(&s), before, "a reload gives a new key");
 }
 
@@ -35,10 +35,10 @@ fn thumbnail_keys_follow_the_content() {
 fn reload_footage_gives_thumbnails_a_new_key() {
     struct Probe;
     impl crate::Importer for Probe {
-        fn probe(&self, path: &str) -> Result<effectcraft_project::Footage, String> {
-            Ok(effectcraft_project::Footage {
+        fn probe(&self, path: &str) -> Result<effectwaraq_project::Footage, String> {
+            Ok(effectwaraq_project::Footage {
                 path: path.into(),
-                kind: effectcraft_project::FootageKind::Still,
+                kind: effectwaraq_project::FootageKind::Still,
                 width: 1,
                 height: 1,
                 has_video: true,
@@ -51,15 +51,15 @@ fn reload_footage_gives_thumbnails_a_new_key() {
     let file = dir.join("a.png");
     std::fs::write(&file, b"aa").unwrap();
     let mut s = Session { importer: Some(std::sync::Arc::new(Probe)), ..Default::default() };
-    let f = effectcraft_project::Footage {
+    let f = effectwaraq_project::Footage {
         path: file.to_string_lossy().to_string(),
-        kind: effectcraft_project::FootageKind::Still,
+        kind: effectwaraq_project::FootageKind::Still,
         width: 1,
         height: 1,
         has_video: true,
         ..Default::default()
     };
-    let id = s.edit("add", None, |p, _| Ok(p.add_item("a", effectcraft_color::Label::None, None, effectcraft_project::ItemKind::Footage(f)))).unwrap();
+    let id = s.edit("add", None, |p, _| Ok(p.add_item("a", effectwaraq_color::Label::None, None, effectwaraq_project::ItemKind::Footage(f)))).unwrap();
     let before = s.thumbnail_key(id, Tick::ZERO, 192).unwrap();
     s.execute_checked("file.reloadFootage", json!({"item": id.0})).unwrap();
     assert_ne!(s.thumbnail_key(id, Tick::ZERO, 192).unwrap(), before);

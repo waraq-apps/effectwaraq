@@ -3,24 +3,24 @@
 //! to, so the deletion and the insert must share one undo step.
 
 use super::*;
-use effectcraft_engine::Session;
-use effectcraft_engine::commands::text_edit::TextEdit;
+use effectwaraq_engine::Session;
+use effectwaraq_engine::commands::text_edit::TextEdit;
 use serde_json::json;
 
-fn editor(text: &str, anchor: usize, caret: usize) -> (EffectcraftApp, LayerId) {
+fn editor(text: &str, anchor: usize, caret: usize) -> (EffectwaraqApp, LayerId) {
     let mut s = Session::default();
     s.execute("comp.new", json!({"name": "IME", "width": 160, "height": 90, "duration": 1})).unwrap();
     let layer = s.execute("layer.newText", json!({"text": text})).unwrap()["layer"].as_u64().unwrap();
     let lid = LayerId(layer);
     s.state.text_edit = Some(TextEdit { layer: lid, anchor, caret, ..Default::default() });
-    (EffectcraftApp::new(s), lid)
+    (EffectwaraqApp::new(s), lid)
 }
 
-fn doc_text(app: &EffectcraftApp, lid: LayerId) -> String {
+fn doc_text(app: &EffectwaraqApp, lid: LayerId) -> String {
     layer_doc(&app.session, lid).map(|d| d.text).unwrap_or_default()
 }
 
-fn feed(app: &mut EffectcraftApp, events: Vec<egui::Event>) {
+fn feed(app: &mut EffectwaraqApp, events: Vec<egui::Event>) {
     let ctx = egui::Context::default();
     crate::framework::install_headless(&ctx);
     let raw = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(320.0, 180.0))), events, ..Default::default() };
@@ -74,7 +74,7 @@ impl ImePass {
 
     /// Run one `Context` frame. `overlay` is false for a pass in which the viewer (and so
     /// the edit overlay) never drew; `discard` forces a second pass of the same frame.
-    fn frame(&mut self, app: &mut EffectcraftApp, events: Vec<egui::Event>, overlay: bool, discard: bool) -> Option<egui::output::IMEOutput> {
+    fn frame(&mut self, app: &mut EffectwaraqApp, events: Vec<egui::Event>, overlay: bool, discard: bool) -> Option<egui::output::IMEOutput> {
         let ctx = self.ctx.clone();
         let rect = self.rect;
         let viewport = self.viewport;
@@ -104,9 +104,9 @@ impl ImePass {
 }
 
 /// One native floating window holding the Timeline's group and then the Viewer's.
-fn two_group_window() -> craft_behavior::dock::Floating<PanelKind> {
-    let groups = vec![craft_behavior::dock::Group::new(vec![PanelKind::Timeline], 0), craft_behavior::dock::Group::new(vec![PanelKind::Viewer(1)], 0)];
-    craft_behavior::dock::Floating::stack(1, groups, egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(320.0, 360.0))).expect("two groups make a window")
+fn two_group_window() -> waraq_behavior::dock::Floating<PanelKind> {
+    let groups = vec![waraq_behavior::dock::Group::new(vec![PanelKind::Timeline], 0), waraq_behavior::dock::Group::new(vec![PanelKind::Viewer(1)], 0)];
+    waraq_behavior::dock::Floating::stack(1, groups, egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(320.0, 360.0))).expect("two groups make a window")
 }
 
 impl ImePass {
@@ -115,8 +115,8 @@ impl ImePass {
     /// body. Returns the descriptor and the preedit the pass ended with.
     fn window(
         &mut self,
-        app: &mut EffectcraftApp,
-        window: &craft_behavior::dock::Floating<PanelKind>,
+        app: &mut EffectwaraqApp,
+        window: &waraq_behavior::dock::Floating<PanelKind>,
         events: Vec<egui::Event>,
         viewer_first: bool,
         every: bool,
@@ -614,8 +614,8 @@ fn two_viewports_keep_independent_ime_contexts() {
     assert_eq!(again.context_generation, one.context_generation, "the second viewport did not disturb the first");
 }
 
-/// Draw one real `EffectcraftApp::draw` pass, so `draw`'s all-exit finalizer runs.
-fn draw_app_pass(app: &mut EffectcraftApp, ctx: &egui::Context, frame: &eframe::Frame, events: Vec<egui::Event>) -> egui::FullOutput {
+/// Draw one real `EffectwaraqApp::draw` pass, so `draw`'s all-exit finalizer runs.
+fn draw_app_pass(app: &mut EffectwaraqApp, ctx: &egui::Context, frame: &eframe::Frame, events: Vec<egui::Event>) -> egui::FullOutput {
     let raw = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1200.0, 800.0))), events, ..Default::default() };
     let mut out = ctx.run_ui(raw, |ui| app.draw(ui, frame));
     out.textures_delta.clear();
@@ -629,7 +629,7 @@ fn draw_app_pass(app: &mut EffectcraftApp, ctx: &egui::Context, frame: &eframe::
 /// is published by the same `output.ime` writer that an unrelated field would use.
 fn stock_pass(
     pass: &mut ImePass,
-    app: &mut EffectcraftApp,
+    app: &mut EffectwaraqApp,
     events: Vec<egui::Event>,
     stock: &mut String,
     custom_focus: bool,
@@ -638,7 +638,7 @@ fn stock_pass(
     let viewport = pass.viewport;
     let custom = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(160.0, 90.0));
     let stock_rect = egui::Rect::from_min_size(egui::pos2(180.0, 30.0), egui::vec2(120.0, 24.0));
-    let stock_id = egui::Id::unique("effectcraft-ime-test-stock");
+    let stock_id = egui::Id::unique("effectwaraq-ime-test-stock");
     let mut viewports = egui::ViewportIdMap::default();
     viewports.insert(viewport, egui::ViewportInfo::default());
     let raw = egui::RawInput { viewport_id: viewport, viewports, screen_rect: Some(pass.rect), events, ..Default::default() };

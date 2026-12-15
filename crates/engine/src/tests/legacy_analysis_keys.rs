@@ -1,10 +1,10 @@
 //! Warp Stabilizer and 3D Camera Tracker analyses saved by an earlier release keep matching
 //! their footage after an edit that doesn't change it (#3456), and a real change still clears them.
 
-use effectcraft_effects::camera_tracker::{SOLVE, TRACKS, TRACKS_KEY};
-use effectcraft_effects::warp_stab::{ANALYSIS, ANALYSIS_KEY};
-use effectcraft_keyframe::Value;
-use effectcraft_project::{ItemId, LayerId};
+use effectwaraq_effects::camera_tracker::{SOLVE, TRACKS, TRACKS_KEY};
+use effectwaraq_effects::warp_stab::{ANALYSIS, ANALYSIS_KEY};
+use effectwaraq_keyframe::Value;
+use effectwaraq_project::{ItemId, LayerId};
 use serde_json::json;
 
 use super::{COMP, open};
@@ -46,7 +46,7 @@ fn analyses_saved_by_0_22_survive_edits_that_keep_their_frames() {
         assert_ne!(key, &crate::analysis::frames_key::signature(&s.project, COMP, layer));
     }
 
-    // Adding to the render queue edits the project, as `effectcraft-cli render` does.
+    // Adding to the render queue edits the project, as `effectwaraq-cli render` does.
     s.execute_checked("renderQueue.add", json!({"comp": COMP.0, "format": "png", "output": "frame.png"})).unwrap();
     assert_eq!(saved(&s), before);
     s.execute_checked("edit.undo", json!({})).unwrap();
@@ -70,7 +70,7 @@ fn analyses_saved_by_0_22_survive_edits_that_keep_their_frames() {
     assert_eq!(saved(&s), before);
     // Footage framed as a placed page has other frames too, though 0.22 had no such field.
     s.edit("place page", None, |p, _| {
-        if let Some(effectcraft_project::ItemKind::Footage(f)) = p.item_mut(FOOTAGE).map(|i| &mut i.kind) {
+        if let Some(effectwaraq_project::ItemKind::Footage(f)) = p.item_mut(FOOTAGE).map(|i| &mut i.kind) {
             f.placed_page = true;
         }
         Ok(())
@@ -103,7 +103,7 @@ fn camera_tracker_solves_again_from_tracks_saved_by_0_22() {
 /// not change it (or every saved analysis is dropped again).
 #[test]
 fn footage_signature_text_is_pinned() {
-    use effectcraft_project::{Footage, FootageKind};
+    use effectwaraq_project::{Footage, FootageKind};
     let f = Footage {
         path: "clip.mp4".into(),
         kind: FootageKind::Video,

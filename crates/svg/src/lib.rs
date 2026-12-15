@@ -14,8 +14,8 @@ mod raster;
 use std::{collections::HashMap, sync::Arc};
 
 pub use color::parse_color;
-use craft_svg::doc_style::{self, PaintRef, ResolvedPaint, Style, UrlPaint, viewbox, viewbox_transform};
-pub use craft_svg::doc_style::{Cap, FillRule, Join};
+use waraq_svg::doc_style::{self, PaintRef, ResolvedPaint, Style, UrlPaint, viewbox, viewbox_transform};
+pub use waraq_svg::doc_style::{Cap, FillRule, Join};
 pub use kurbo::{Affine, BezPath};
 pub use pathdata::parse_path_data;
 pub use raster::{RasterError, blend_pixel, rasterize, rasterize_with, try_rasterize, try_rasterize_with};
@@ -37,9 +37,9 @@ impl std::fmt::Display for Error {
 
 impl std::error::Error for Error {}
 
-/// Quick sniff: the first element is `<svg` (`craft_svg::sniff::is_svg`).
+/// Quick sniff: the first element is `<svg` (`waraq_svg::sniff::is_svg`).
 pub fn looks_like_svg(bytes: &[u8]) -> bool {
-    craft_svg::sniff::is_svg(bytes)
+    waraq_svg::sniff::is_svg(bytes)
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -122,18 +122,18 @@ pub struct Stroke {
 }
 
 impl Stroke {
-    fn style(&self) -> effectcraft_path::StrokeStyle {
-        effectcraft_path::StrokeStyle {
+    fn style(&self) -> effectwaraq_path::StrokeStyle {
+        effectwaraq_path::StrokeStyle {
             width: self.width,
             cap: match self.cap {
-                Cap::Butt => effectcraft_path::Cap::Butt,
-                Cap::Round => effectcraft_path::Cap::Round,
-                Cap::Square => effectcraft_path::Cap::Square,
+                Cap::Butt => effectwaraq_path::Cap::Butt,
+                Cap::Round => effectwaraq_path::Cap::Round,
+                Cap::Square => effectwaraq_path::Cap::Square,
             },
             join: match self.join {
-                Join::Miter => effectcraft_path::Join::Miter,
-                Join::Round => effectcraft_path::Join::Round,
-                Join::Bevel => effectcraft_path::Join::Bevel,
+                Join::Miter => effectwaraq_path::Join::Miter,
+                Join::Round => effectwaraq_path::Join::Round,
+                Join::Bevel => effectwaraq_path::Join::Bevel,
             },
             miter: self.miter,
             dash: self.dash.clone(),
@@ -358,11 +358,11 @@ impl Doc {
 // styles
 
 #[cfg(test)]
-use craft_svg::simple_css::{MAX_CSS_DECLARATIONS, MAX_CSS_SELECTORS};
-use craft_svg::simple_css::{MAX_CSS_WORK, StyleSheet};
+use waraq_svg::simple_css::{MAX_CSS_DECLARATIONS, MAX_CSS_SELECTORS};
+use waraq_svg::simple_css::{MAX_CSS_WORK, StyleSheet};
 
 fn parse_css(text: &str, sheet: &mut StyleSheet) -> Result<(), Error> {
-    craft_svg::simple_css::parse(text, sheet).map_err(|error| Error::Xml(error.to_string()))
+    waraq_svg::simple_css::parse(text, sheet).map_err(|error| Error::Xml(error.to_string()))
 }
 
 struct Parser<'a, 'i> {
@@ -1186,7 +1186,7 @@ fn pattern_render_complexity(nodes: &[Node]) -> usize {
 }
 
 /// Parse a `transform` list.
-pub use craft_svg::transform_compat::parse_transform;
+pub use waraq_svg::transform_compat::parse_transform;
 
 /// The most elements an import converts, `<use>` copies included, unless the file itself has
 /// more than half as many (#1236).
@@ -1216,7 +1216,7 @@ pub fn parse(bytes: &[u8]) -> Result<Doc, Error> {
     let text = String::from_utf8_lossy(bytes);
     let text = text.trim_start_matches('\u{feff}');
     // Shared preflight: entity expansion, attribute work, nesting depth, and bounded DTD/node parsing (#2129).
-    let xml = craft_svg::preflight::parse_text(text, &craft_svg::preflight::Limits::default()).map_err(|e| Error::Xml(e.to_string()))?;
+    let xml = waraq_svg::preflight::parse_text(text, &waraq_svg::preflight::Limits::default()).map_err(|e| Error::Xml(e.to_string()))?;
     let root = xml.root_element();
     if root.tag_name().name() != "svg" {
         return Err(Error::NotSvg);

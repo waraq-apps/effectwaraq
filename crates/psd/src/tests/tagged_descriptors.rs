@@ -1,5 +1,5 @@
 use super::*;
-use craft_psd::descriptor::{Descriptor as Shared, UnicodeString, Value};
+use waraq_psd::descriptor::{Descriptor as Shared, UnicodeString, Value};
 
 fn bytes(key: [u8; 4], d: Shared, version: u32) -> Vec<u8> {
     let mut b = version.to_be_bytes().repeat(if key == *b"lfx2" { 2 } else { 1 });
@@ -84,8 +84,8 @@ fn tagged_descriptor_raw_fixture_and_limits_do_not_depend_on_shared_writer() {
         }
         let end = raw.len();
         raw[end - 4..].copy_from_slice(&100_001u32.to_be_bytes());
-        let block = craft_psd::tagged::TaggedBlock::new(key, raw.clone());
-        assert!(matches!(block.descriptor_prefix_recovering_versions_with_limits(descriptor::PARSE_LIMITS), Some(Err(craft_psd::PsdError::LimitExceeded(_)))));
+        let block = waraq_psd::tagged::TaggedBlock::new(key, raw.clone());
+        assert!(matches!(block.descriptor_prefix_recovering_versions_with_limits(descriptor::PARSE_LIMITS), Some(Err(waraq_psd::PsdError::LimitExceeded(_)))));
         let good = bytes(key, value(key), 16);
         assert_eq!(state(vec![(key, good.clone()), (key, raw)]), state(vec![(key, good)]));
     }

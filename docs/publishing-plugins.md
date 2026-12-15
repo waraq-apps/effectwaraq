@@ -28,7 +28,7 @@ If you only want to use plug-ins, skip to [For users](#for-users).
 in plain Rust with no dependencies. Copy it into a new folder (and a new Git repository):
 
 ```sh
-cp -r effectcraft/examples/plugins/posterize-bands my-effect
+cp -r effectwaraq/examples/plugins/posterize-bands my-effect
 cd my-effect
 rm -rf target
 git init
@@ -142,7 +142,7 @@ file you attached to the release (download it again if in doubt).
 ## 7. Write the catalog entry
 
 The catalog is one `index.json` in the
-`storytold/effectcraft-plugins` repository.
+`waraq-apps/effectwaraq-plugins` repository.
 A starting point for that repository (an example entry, a JSON Schema and the checks run on
 every pull request) is in [`examples/plugin-catalog`](../examples/plugin-catalog).
 
@@ -233,7 +233,7 @@ with `/`: a file URL that holds a `\` or a percent-encoded `/` or `\`, or names 
 Use a separate settings folder, so the test doesn't touch your real installation:
 
 ```sh
-export EFFECTCRAFT_CONFIG_DIR="$PWD/ec-test"           # PowerShell: $env:EFFECTCRAFT_CONFIG_DIR = "$PWD\ec-test"
+export EFFECTWARAQ_CONFIG_DIR="$PWD/ec-test"           # PowerShell: $env:EFFECTWARAQ_CONFIG_DIR = "$PWD\ec-test"
 effectwaraq-cli exec library.refresh '{"catalog": "file:///home/me/glow-rings/index.json", "wait": true}'
 effectwaraq-cli exec library.list
 effectwaraq-cli exec library.preview '{"id": "io.github.yourname.glow-rings", "wait": true}'
@@ -250,7 +250,7 @@ effectwaraq-cli exec library.install '{"id": "io.github.yourname.glow-rings", "w
 * `library.install` installs it into the test settings folder and loads it.
 
 To look at the preview in the app, start the desktop app with the control channel
-(`effectcraft --control 9877`, with the same `EFFECTCRAFT_CONFIG_DIR` if you set one), point it at
+(`effectwaraq --control 9877`, with the same `EFFECTWARAQ_CONFIG_DIR` if you set one), point it at
 your catalog, then open Settings ▸ Plug-in Library and press Preview on your package:
 
 ```sh
@@ -261,7 +261,7 @@ The Refresh button in the app goes back to the community catalog.
 
 ## 9. Open a pull request to the catalog
 
-1. Fork `storytold/effectcraft-plugins`.
+1. Fork `waraq-apps/effectwaraq-plugins`.
 2. Add your package to `packages` in `index.json`. Keep the file's formatting.
 3. Open a pull request. Say what the effect does and link the release. A screenshot or a short
    video helps the review.
@@ -336,10 +336,10 @@ Packages are installed in the `Plug-ins/Library` folder of the settings folder:
 |---|---|
 | macOS | `~/Library/Application Support/EffectWaraq` |
 | Windows | `%APPDATA%\EffectWaraq` |
-| Linux | `$XDG_CONFIG_HOME/effectcraft` or `~/.config/effectcraft` |
+| Linux | `$XDG_CONFIG_HOME/effectwaraq` or `~/.config/effectwaraq` |
 | Portable (a `portable.txt` beside the executable) | `EffectWaraqData` beside the executable |
 
-`EFFECTCRAFT_CONFIG_DIR` overrides it. In `Plug-ins/Library`:
+`EFFECTWARAQ_CONFIG_DIR` overrides it. In `Plug-ins/Library`:
 
 * `<id>/<version>/<id>.wasm`: each installed module.
 * `installed.json`: what is installed, with the SHA-256 each module was installed with. At start-up

@@ -1,8 +1,8 @@
 //! Essential Graphics Font and uniform Scale controls, Composition ▸ Open in Essential Graphics.
 
-use effectcraft_keyframe::Value as KV;
-use effectcraft_project::essential::{self, ControlType};
-use effectcraft_time::Tick;
+use effectwaraq_keyframe::Value as KV;
+use effectwaraq_project::essential::{self, ControlType};
+use effectwaraq_time::Tick;
 use serde_json::json;
 
 use crate::{Event, Session};
@@ -59,7 +59,7 @@ fn font_and_scale_controls_override_per_instance() {
     assert_eq!(i["controls"][2]["value"][0], 50.0);
     assert_eq!(i["controls"][2]["value"][1], 50.0);
     // What the instance renders: the overridden text with the overridden font, scaled.
-    let layer = s.active_comp().unwrap().layer(effectcraft_project::LayerId(inst)).unwrap().clone();
+    let layer = s.active_comp().unwrap().layer(effectwaraq_project::LayerId(inst)).unwrap().clone();
     let over: Vec<essential::Override> = {
         let g = essential::group(&layer).unwrap();
         let mut v = vec![];
@@ -71,7 +71,7 @@ fn font_and_scale_controls_override_per_instance() {
         v
     };
     let p = essential::with_overrides(&s.project, title, &over).unwrap();
-    let src = p.comp(title).unwrap().layer(effectcraft_project::LayerId(text)).unwrap();
+    let src = p.comp(title).unwrap().layer(effectwaraq_project::LayerId(text)).unwrap();
     match src.props.prop("text/sourceText").map(|x| &x.value) {
         Some(KV::Text(d)) => assert_eq!((d.text.as_str(), d.font.as_str(), d.size), ("Bye", "Serif Test", 40.0)),
         o => panic!("{o:?}"),
@@ -79,7 +79,7 @@ fn font_and_scale_controls_override_per_instance() {
     // Push to Comp with only the font: the source keeps its own text.
     s.execute("essential.revert", json!({"layer": inst, "control": t})).unwrap();
     s.execute("essential.pushToComp", json!({"layer": inst, "control": f})).unwrap();
-    let srcl = s.project.comp(title).unwrap().layer(effectcraft_project::LayerId(text)).unwrap();
+    let srcl = s.project.comp(title).unwrap().layer(effectwaraq_project::LayerId(text)).unwrap();
     match srcl.props.prop("text/sourceText").map(|x| &x.value) {
         Some(KV::Text(d)) => assert_eq!((d.text.as_str(), d.font.as_str()), ("Hello", "Serif Test")),
         o => panic!("{o:?}"),
@@ -112,19 +112,19 @@ fn instance_keyframes_reach_the_comp_so_expressions_can_look_ahead() {
     let text = s.execute("layer.newText", json!({"text": "Hi"})).unwrap()["layer"].as_u64().unwrap();
     let ctl = s.execute("essential.addProperty", json!({"layer": text, "path": "transform/opacity"})).unwrap()["controls"][0].as_u64().unwrap();
     let keys = vec![
-        effectcraft_keyframe::Keyframe::new(effectcraft_time::Tick::ZERO, KV::Scalar(0.0)),
-        effectcraft_keyframe::Keyframe::new(effectcraft_time::Tick::from_seconds_f64(1.0), KV::Scalar(100.0)),
+        effectwaraq_keyframe::Keyframe::new(effectwaraq_time::Tick::ZERO, KV::Scalar(0.0)),
+        effectwaraq_keyframe::Keyframe::new(effectwaraq_time::Tick::from_seconds_f64(1.0), KV::Scalar(100.0)),
     ];
     let over = [essential::Override { control: ctl, value: KV::Scalar(25.0), keys: keys.clone() }];
     let p = essential::with_overrides(&s.project, inner, &over).unwrap();
-    let pr = p.comp(inner).unwrap().layer(effectcraft_project::LayerId(text)).unwrap().props.prop("transform/opacity").unwrap();
+    let pr = p.comp(inner).unwrap().layer(effectwaraq_project::LayerId(text)).unwrap().props.prop("transform/opacity").unwrap();
     assert_eq!(pr.keys, keys);
     assert_eq!(pr.value, KV::Scalar(25.0));
 }
 
 #[test]
 fn keys_set_on_an_instance_are_passed_to_the_nested_comp_render() {
-    use effectcraft_project::LayerId;
+    use effectwaraq_project::LayerId;
     let mut s = Session::default();
     s.execute("comp.new", json!({"name": "Inner", "width": 32, "height": 32, "frameRate": 30, "duration": 2})).unwrap();
     let inner = s.active_comp_id().unwrap();
@@ -141,8 +141,8 @@ fn keys_set_on_an_instance_are_passed_to_the_nested_comp_render() {
     let nested_opacity = |s: &Session| {
         let comp = s.project.comp(scene).unwrap();
         let layer = comp.layer(LayerId(inst)).unwrap();
-        let ctx = effectcraft_render::EvalCtx::new(&s.project, scene, comp, Tick::from_seconds_f64(0.25));
-        let over = effectcraft_render::essential_overrides(&ctx, layer);
+        let ctx = effectwaraq_render::EvalCtx::new(&s.project, scene, comp, Tick::from_seconds_f64(0.25));
+        let over = effectwaraq_render::essential_overrides(&ctx, layer);
         let p = essential::with_overrides(&s.project, inner, &over).unwrap();
         p.comp(inner).unwrap().layer(LayerId(solid)).unwrap().props.prop("transform/opacity").unwrap().clone()
     };
@@ -159,8 +159,8 @@ fn keys_set_on_an_instance_are_passed_to_the_nested_comp_render() {
 /// Inner comp with two opacity-exposed solids (the second linked to the first's control), an
 /// instance of it in Scene keyed 0 -> 100 over 0..1 s. `timing` sets each solid's start (s) and
 /// stretch (%). Returns the pieces the checks below need.
-fn keyed_instance(timing: [(f64, f64); 2]) -> (Session, effectcraft_project::ItemId, effectcraft_project::ItemId, [u64; 2], u64) {
-    use effectcraft_project::LayerId;
+fn keyed_instance(timing: [(f64, f64); 2]) -> (Session, effectwaraq_project::ItemId, effectwaraq_project::ItemId, [u64; 2], u64) {
+    use effectwaraq_project::LayerId;
     let mut s = Session::default();
     s.execute("comp.new", json!({"name": "Inner", "width": 32, "height": 32, "frameRate": 30, "duration": 4})).unwrap();
     let inner = s.active_comp_id().unwrap();
@@ -186,22 +186,22 @@ fn keyed_instance(timing: [(f64, f64); 2]) -> (Session, effectcraft_project::Ite
 /// overridden property itself (its keys are what `numKeys` / `valueAtTime` read).
 fn rendered(
     s: &Session,
-    scene: effectcraft_project::ItemId,
-    inner: effectcraft_project::ItemId,
+    scene: effectwaraq_project::ItemId,
+    inner: effectwaraq_project::ItemId,
     inst: u64,
     solid: u64,
     t: f64,
-) -> (f64, effectcraft_project::Property) {
-    use effectcraft_project::LayerId;
+) -> (f64, effectwaraq_project::Property) {
+    use effectwaraq_project::LayerId;
     let comp = s.project.comp(scene).unwrap();
     let layer = comp.layer(LayerId(inst)).unwrap();
-    let ctx = effectcraft_render::EvalCtx::new(&s.project, scene, comp, Tick::from_seconds_f64(t));
-    let over = effectcraft_render::essential_overrides(&ctx, layer);
+    let ctx = effectwaraq_render::EvalCtx::new(&s.project, scene, comp, Tick::from_seconds_f64(t));
+    let over = effectwaraq_render::essential_overrides(&ctx, layer);
     let p = essential::with_overrides(&s.project, inner, &over).unwrap();
     let ic = p.comp(inner).unwrap();
     let il = ic.layer(LayerId(solid)).unwrap();
     let pr = il.props.prop("transform/opacity").unwrap().clone();
-    let ictx = effectcraft_render::EvalCtx::new(&p, inner, ic, Tick::from_seconds_f64(t));
+    let ictx = effectwaraq_render::EvalCtx::new(&p, inner, ic, Tick::from_seconds_f64(t));
     (ictx.value(il, &pr).as_f64(), pr)
 }
 
@@ -280,12 +280,12 @@ fn collapsed_instance_merges_text_and_font_overrides() {
     s.execute("essential.set", json!({"layer": inst, "control": body, "value": "Bye"})).unwrap();
     s.execute("essential.set", json!({"layer": inst, "control": font, "value": {"font": "Serif Test", "size": 40}})).unwrap();
     // Evaluate the nested text in the collapsed instance's context, as the renderer does.
-    let r = effectcraft_render::Renderer::new(&s.project, &*s.footage, crate::render::RenderOpts::default());
-    let ctx = effectcraft_render::EvalCtx::new(&s.project, main, s.project.comp(main).unwrap(), Tick::ZERO);
-    let layer = ctx.comp.layer(effectcraft_project::LayerId(inst)).unwrap();
+    let r = effectwaraq_render::Renderer::new(&s.project, &*s.footage, crate::render::RenderOpts::default());
+    let ctx = effectwaraq_render::EvalCtx::new(&s.project, main, s.project.comp(main).unwrap(), Tick::ZERO);
+    let layer = ctx.comp.layer(effectwaraq_project::LayerId(inst)).unwrap();
     let collapsed = r.collapsed(&ctx, layer).expect("the instance collapses");
     let (_, nctx) = r.collapse_into(&ctx, layer, &collapsed, 1.0).expect("a nested context");
-    let src = nctx.comp.layer(effectcraft_project::LayerId(text)).unwrap();
+    let src = nctx.comp.layer(effectwaraq_project::LayerId(text)).unwrap();
     match nctx.value(src, src.props.prop("text/sourceText").unwrap()) {
         KV::Text(d) => assert_eq!((d.text.as_str(), d.font.as_str(), d.size), ("Bye", "Serif Test", 40.0)),
         o => panic!("{o:?}"),
@@ -298,7 +298,7 @@ fn instance_keys_stay_out_of_a_layer_that_blends_frames() {
     {
         let comp = std::sync::Arc::make_mut(&mut s.project).comp_mut(scene).unwrap();
         comp.enable_frame_blending = true;
-        comp.layer_mut(effectcraft_project::LayerId(inst)).unwrap().switches.frame_blend = effectcraft_project::FrameBlend::FrameMix;
+        comp.layer_mut(effectwaraq_project::LayerId(inst)).unwrap().switches.frame_blend = effectwaraq_project::FrameBlend::FrameMix;
     }
     // Frame Mix renders the nested comp at two other times, so only the instance's current value goes in.
     let (v, pr) = rendered(&s, scene, inner, inst, a, 0.25);
@@ -327,13 +327,13 @@ fn collapsed_parent_override_replaces_the_nested_instance_keys() {
     let inst = s.execute("layer.addItem", json!({"item": mid.0, "time": 0.0})).unwrap()["layer"].as_u64().unwrap();
     s.execute("layer.setSwitch", json!({"layers": [inst], "switch": "collapse", "value": true})).unwrap();
     s.execute("essential.set", json!({"layer": inst, "control": ctl, "value": 80.0})).unwrap();
-    let r = effectcraft_render::Renderer::new(&s.project, &*s.footage, crate::render::RenderOpts::default());
-    let ctx = effectcraft_render::EvalCtx::new(&s.project, top, s.project.comp(top).unwrap(), Tick::from_seconds_f64(0.25));
-    let layer = ctx.comp.layer(effectcraft_project::LayerId(inst)).unwrap();
+    let r = effectwaraq_render::Renderer::new(&s.project, &*s.footage, crate::render::RenderOpts::default());
+    let ctx = effectwaraq_render::EvalCtx::new(&s.project, top, s.project.comp(top).unwrap(), Tick::from_seconds_f64(0.25));
+    let layer = ctx.comp.layer(effectwaraq_project::LayerId(inst)).unwrap();
     let collapsed = r.collapsed(&ctx, layer).expect("the instance collapses");
     let (_, nctx) = r.collapse_into(&ctx, layer, &collapsed, 1.0).expect("a nested context");
-    let nl = nctx.comp.layer(effectcraft_project::LayerId(nested)).unwrap();
-    let over = effectcraft_render::essential_overrides(&nctx, nl);
+    let nl = nctx.comp.layer(effectwaraq_project::LayerId(nested)).unwrap();
+    let over = effectwaraq_render::essential_overrides(&nctx, nl);
     assert_eq!(over.len(), 1);
     assert!((over[0].value.as_f64() - 80.0).abs() < 1e-6, "value {:?}", over[0].value);
     assert!(over[0].keys.is_empty(), "the nested instance's own keys are stale");
@@ -342,7 +342,7 @@ fn collapsed_parent_override_replaces_the_nested_instance_keys() {
 /// Top → Mid → Inner, with a keyed Essential override on the Top instance. The Inner target is
 /// `target`; the Mid instance is `nested`. `time_remap` makes the nested source time differ from
 /// the Mid instance's layer time.
-fn collapsed_parent_scene(time_remap: bool) -> (Session, effectcraft_project::ItemId, effectcraft_project::ItemId, u64, u64, u64) {
+fn collapsed_parent_scene(time_remap: bool) -> (Session, effectwaraq_project::ItemId, effectwaraq_project::ItemId, u64, u64, u64) {
     let mut s = Session::default();
     s.execute("comp.new", json!({"name": "Inner", "width": 32, "height": 32, "frameRate": 30, "duration": 4})).unwrap();
     let target = s.execute("layer.newSolid", json!({"name": "A", "color": "#ffffff"})).unwrap()["layer"].as_u64().unwrap();
@@ -374,7 +374,7 @@ fn collapsed_parent_scene(time_remap: bool) -> (Session, effectcraft_project::It
 /// parent's, so the nested target can still sample the producer at its birth times.
 #[test]
 fn a_collapsed_parent_keeps_its_override_history_for_the_nested_instance() {
-    use effectcraft_project::LayerId;
+    use effectwaraq_project::LayerId;
 
     let (mut s, top, inner, target, nested, inst) = collapsed_parent_scene(false);
     // The Inner target starts late and is stretched: the parent's source-time keys must be moved
@@ -385,13 +385,13 @@ fn a_collapsed_parent_keeps_its_override_history_for_the_nested_instance() {
         layer.stretch = 125.0;
     }
 
-    let r = effectcraft_render::Renderer::new(&s.project, &*s.footage, crate::render::RenderOpts::default());
-    let ctx = effectcraft_render::EvalCtx::new(&s.project, top, s.project.comp(top).unwrap(), Tick::from_seconds_f64(0.25));
+    let r = effectwaraq_render::Renderer::new(&s.project, &*s.footage, crate::render::RenderOpts::default());
+    let ctx = effectwaraq_render::EvalCtx::new(&s.project, top, s.project.comp(top).unwrap(), Tick::from_seconds_f64(0.25));
     let layer = ctx.comp.layer(LayerId(inst)).unwrap();
     let collapsed = r.collapsed(&ctx, layer).expect("the instance collapses");
     let (_, nctx) = r.collapse_into(&ctx, layer, &collapsed, 1.0).expect("a nested context");
     let nl = nctx.comp.layer(LayerId(nested)).unwrap();
-    let over = effectcraft_render::essential_overrides(&nctx, nl);
+    let over = effectwaraq_render::essential_overrides(&nctx, nl);
     assert_eq!(over.len(), 1);
     assert!((over[0].value.as_f64() - 30.0).abs() < 1e-6, "value {:?}", over[0].value);
     assert_eq!(over[0].keys.len(), 2, "the parent's history reaches the nested target");
@@ -418,23 +418,23 @@ fn a_collapsed_parent_keeps_its_override_history_for_the_nested_instance() {
 /// as it does on the flattened path. Both paths use the same current value.
 #[test]
 fn a_remapped_nested_instance_drops_inherited_history_consistently() {
-    use effectcraft_project::LayerId;
+    use effectwaraq_project::LayerId;
 
     let (s, top, inner, target, nested, inst) = collapsed_parent_scene(true);
-    let r = effectcraft_render::Renderer::new(&s.project, &*s.footage, crate::render::RenderOpts::default());
-    let ctx = effectcraft_render::EvalCtx::new(&s.project, top, s.project.comp(top).unwrap(), Tick::from_seconds_f64(0.25));
+    let r = effectwaraq_render::Renderer::new(&s.project, &*s.footage, crate::render::RenderOpts::default());
+    let ctx = effectwaraq_render::EvalCtx::new(&s.project, top, s.project.comp(top).unwrap(), Tick::from_seconds_f64(0.25));
     let layer = ctx.comp.layer(LayerId(inst)).unwrap();
     let collapsed = r.collapsed(&ctx, layer).expect("the instance collapses");
     let (_, nctx) = r.collapse_into(&ctx, layer, &collapsed, 1.0).expect("a nested context");
     let nl = nctx.comp.layer(LayerId(nested)).unwrap();
-    let over = effectcraft_render::essential_overrides(&nctx, nl);
+    let over = effectwaraq_render::essential_overrides(&nctx, nl);
     assert_eq!(over.len(), 1);
     assert!(over[0].keys.is_empty(), "the remapped source has no usable inherited history");
 
     let flat = essential::with_overrides(&s.project, inner, &over).unwrap();
     let flat_target = flat.comp(inner).unwrap().layer(LayerId(target)).unwrap();
     let flat_prop = flat_target.props.prop("transform/opacity").unwrap();
-    let flat_ctx = effectcraft_render::EvalCtx::new(&flat, inner, flat.comp(inner).unwrap(), Tick::from_seconds_f64(0.25));
+    let flat_ctx = effectwaraq_render::EvalCtx::new(&flat, inner, flat.comp(inner).unwrap(), Tick::from_seconds_f64(0.25));
     let flat_value = flat_ctx.value(flat_target, flat_prop);
 
     let nested_collapsed = r.collapsed(&nctx, nl).expect("the nested instance collapses");

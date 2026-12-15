@@ -1,18 +1,18 @@
 //! H.264, HEVC and AV1 MP4s describe the frames the render path made (#2879): the `colr` box, read
-//! back with FilmCraft's demuxer, and the bitstream's own colour description (the SPS VUI, AV1's
+//! back with FilmWaraq's demuxer, and the bitstream's own colour description (the SPS VUI, AV1's
 //! `color_config`), which ffprobe reports for the first frame of the bare elementary stream when
 //! ffmpeg can copy it out and decode it.
 
 use std::path::Path;
 use std::process::Command;
 
-use craft_media::isobmff::{ColorInfo, TrackKind};
-use effectcraft_color::Label;
-use effectcraft_export::render_queue::{OutputFormat, OutputModule, RenderSettings, TimeSpan};
-use effectcraft_export::{Job, export};
-use effectcraft_project::{ColorSpace, Comp, ItemKind, LayerSource, Project, Solid, build};
-use effectcraft_render::NoFootage;
-use effectcraft_time::{FrameRate, Tick};
+use waraq_media::isobmff::{ColorInfo, TrackKind};
+use effectwaraq_color::Label;
+use effectwaraq_export::render_queue::{OutputFormat, OutputModule, RenderSettings, TimeSpan};
+use effectwaraq_export::{Job, export};
+use effectwaraq_project::{ColorSpace, Comp, ItemKind, LayerSource, Project, Solid, build};
+use effectwaraq_render::NoFootage;
+use effectwaraq_time::{FrameRate, Tick};
 
 /// (name, Output color space, H.273 primaries / transfer / matrix, the same as ffprobe names them)
 const ROWS: &[(&str, Option<ColorSpace>, [u16; 3], [&str; 3])] = &[
@@ -81,7 +81,7 @@ fn mp4_tags_describe_the_frames() {
             render(output, format, &path);
 
             let bytes = std::fs::read(&path).expect("read movie");
-            let mp4 = craft_media::isobmff::open(bytes.as_slice()).expect("demux");
+            let mp4 = waraq_media::isobmff::open(bytes.as_slice()).expect("demux");
             let track = mp4.tracks.iter().find(|t| t.kind == TrackKind::Video).expect("video track");
             let colr = track.entries[0].video.as_ref().and_then(|v| v.color.clone());
             assert_eq!(colr, Some(ColorInfo::Nclx { primaries, transfer, matrix, full_range: false }), "{codec} {name}: colr");

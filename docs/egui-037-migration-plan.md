@@ -2,7 +2,7 @@
 
 Current landing status, 2026-10-25: the working tree includes main `991904888a20b7da72b2a4880b21c7d912154736` and pins egui `6d518fc799681571963842f95b55a6b68431b15a`, winit `a517b3846ee8457d84ee4975110bfda6797c44dc` and shared UI `25da1314d443171b4adeaad2cd9454b273f35c6f`. The final IME adapter uses ordered native reset request identifiers and `ImeResetCompleted`; the earlier tombstone-only description below is historical.
 
-Full current-source CI `egui037-effectcraft-current-main-ci-20261025-0231` recorded 3,961 passing tests, 14 failures and 31 ignored across 88 test summaries. All 14 failures are GPU tests: their names and diagnostic blocks match the frozen pre-migration `eb51087` baseline exactly after removing thread process numbers. Formatting, strict lint, layering, assets and the 32-crate WASM check completed. The 596-test UI regression suite passes. This is not a green full-CI result or hardware-GPU qualification. Native IME, visible final-source workflows and paired performance remain open.
+Full current-source CI `egui037-effectwaraq-current-main-ci-20261025-0231` recorded 3,961 passing tests, 14 failures and 31 ignored across 88 test summaries. All 14 failures are GPU tests: their names and diagnostic blocks match the frozen pre-migration `eb51087` baseline exactly after removing thread process numbers. Formatting, strict lint, layering, assets and the 32-crate WASM check completed. The 596-test UI regression suite passes. This is not a green full-CI result or hardware-GPU qualification. Native IME, visible final-source workflows and paired performance remain open.
 
 The repository's green-only commit gate remains unmet by the GPU results; the reviewed worktree and complete evidence are retained for human review. No push, publication or merge is authorized by this status.
 
@@ -11,12 +11,12 @@ Historical implementation and research record follows. Its older pins, test coun
 Status: implementation in progress, 2026-10-24. The dependency/API port, IME context adapter,
 screenshots, accessibility, font coverage and text-edit repairs are present in the dirty migration
 worktree. The parent-managed local run
-`egui037-effectcraft-candidate-20261024-upstream-tests-09` recorded **820 passed, 14 ignored**:
-`effectcraft-ui-egui --lib` 297 passed / 3 ignored, `--test it` 521 passed / 11 ignored and
-`--test ui_accessibility` 2 passed; `cargo clippy -p effectcraft-ui-egui --lib --tests -- -D warnings`
-exited 0. That run covers `effectcraft-ui-egui` only; the engine suite, full `cargo xtask ci`, wasm,
+`egui037-effectwaraq-candidate-20261024-upstream-tests-09` recorded **820 passed, 14 ignored**:
+`effectwaraq-ui-egui --lib` 297 passed / 3 ignored, `--test it` 521 passed / 11 ignored and
+`--test ui_accessibility` 2 passed; `cargo clippy -p effectwaraq-ui-egui --lib --tests -- -D warnings`
+exited 0. That run covers `effectwaraq-ui-egui` only; the engine suite, full `cargo xtask ci`, wasm,
 native GUI and real-platform IME were not rerun for this revision. Evidence:
-`/home/codex/work/ssd2/task-evidence/egui037-effectcraft-candidate-20261023/task-jobs/egui037-effectcraft-candidate-20261024-upstream-tests-09/output.log`.
+`/home/codex/work/ssd2/task-evidence/egui037-effectwaraq-candidate-20261023/task-jobs/egui037-effectwaraq-candidate-20261024-upstream-tests-09/output.log`.
 The custom viewer text editor now has an explicit per-viewport IME composition lifecycle instead
 of a frame-number suppression window: an active composition is owned by the edit session's
 layer/session identity, and a target switch or editor end turns it into a tombstone. An empty
@@ -54,7 +54,7 @@ independent review; no new test, native-IME or final dependency-graph acceptance
 Every future push or new pull request still needs a fresh, explicit human approval of the exact
 commit range and its validation; this document is not publication evidence.
 
-Scope: `storytold/effectcraft` only (this checkout). Shared work in `storytold/craft-libs`
+Scope: `waraq-apps/effectwaraq` only (this checkout). Shared work in `storytold/waraq-libs`
 (PR 199 and the CL-2 capture helper), the suite egui fork and the suite winit fork are dependencies
 with their own plans; this document records what EffectWaraq needs from them, not what they should
 do. Sibling apps, their plans and their dependency bumps are out of scope.
@@ -72,7 +72,7 @@ This plan deliberately separates:
 
 | Item | Value |
 | --- | --- |
-| EffectWaraq implementation checkout | `/home/codex/work/CraftApps/egui037-migration-20261022/effectcraft-implementation` |
+| EffectWaraq implementation checkout | `/home/codex/work/WaraqApps/egui037-migration-20261022/effectwaraq-implementation` |
 | Current EffectWaraq worktree | HEAD `049070d65c66a73f322b496b22521816e0018f14`; dirty migration worktree. The lock and manifests still use the local integration patch, not final immutable pins. |
 | EffectWaraq historical planning baseline | `9581b53c3f8945683252af0eb5fac79e0e43aed4` (`Release 0.16.0`, 2026-10-22), retained for baseline comparisons only |
 | Branch | `codex/egui-037-plan-20261022` |
@@ -80,22 +80,22 @@ This plan deliberately separates:
 | Lockfile | `Cargo.lock`, lock format 4 |
 | MSRV / edition | Rust 1.95, edition 2024 (`Cargo.toml:7-12`) |
 | Target upstream release | egui tag `0.37.0`, peeled commit `841a328ba2dd8f6996beb7189ebb7fc00e668a2a` (tagged 2026-10-15) |
-| Candidate suite egui (comparison input only) | `aiongg/craft/0.37` = `a4f9a17f64a6bae61350fb85804c9df0d9865916` (2026-10-21, E1–E21). Read-only source for this plan; **not a publication pin**. |
-| Candidate suite winit (comparison input only) | `aiongg/craft/0.30.13-lang` = `8b35388bd719e8cc86a95971ba0bc026c9a8f058` (winit 0.30.13 + W1–W15, W17–W27). Read-only source; **not a publication pin**. |
+| Candidate suite egui (comparison input only) | `aiongg/waraq/0.37` = `a4f9a17f64a6bae61350fb85804c9df0d9865916` (2026-10-21, E1–E21). Read-only source for this plan; **not a publication pin**. |
+| Candidate suite winit (comparison input only) | `aiongg/waraq/0.30.13-lang` = `8b35388bd719e8cc86a95971ba0bc026c9a8f058` (winit 0.30.13 + W1–W15, W17–W27). Read-only source; **not a publication pin**. |
 | Production egui pin | **pending approved fork implementation**: the final reviewed and published `storytold/egui` P8 SHA containing E1–E21, P2b async W15P routing, P7 held-key pairing, P7b/E21b, P7c's selected `#8763`/`#8748` fixes and the justified `#8731`/`#8736` performance fixes if measurements require them. All egui-family crates must come from that one revision. |
 | Production winit pin | **pending approved fork implementation**: the completed, final reviewed `storytold/winit` SHA containing W1–W27, W15P and the W27 lifecycle fixes. |
-| Final dependency unit | one immutable set recorded together: the complete storytold egui P8 SHA + storytold winit SHA + craft-ui SHA with CL-1 and CL-2F, proved by a clean `--locked` fetch. This is the consumer's first and only compatibility landing: no stock-0.37 or intermediate fork production stage. |
-| Suite shared UI dependency | `craft-ui` from `storytold/craft-libs`, reconciled merged-PR base `3832c47ef68a0e6214f2c1e85f3526b6adcb686e` (current shared-library implementation base). Historical planning rev `5c874d51eeb3de70e735c8ce87a59a7dedd47675` is superseded; the final publication pin is the reviewed immutable SHA containing CL-1 and CL-2F. |
-| Shared PR history | `storytold/craft-libs#199` is merged at `3832c47ef68a0e6214f2c1e85f3526b6adcb686e`. Historical port hunks `8614e4a04fae516fba16c22b31ff1008cb6be10b` and README `1764bca`, applied to old `main` `49190884278f16c9a9f5823d7698a8ffb5deb062`, are superseded. Never merge `b68de8c`/`ec8840a` as trees. |
-| Separate language PR | `storytold/craft-libs#198` (fork E5/E9/E12–E21, winit W17–W27) |
+| Final dependency unit | one immutable set recorded together: the complete storytold egui P8 SHA + storytold winit SHA + waraq-ui SHA with CL-1 and CL-2F, proved by a clean `--locked` fetch. This is the consumer's first and only compatibility landing: no stock-0.37 or intermediate fork production stage. |
+| Suite shared UI dependency | `waraq-ui` from `storytold/waraq-libs`, reconciled merged-PR base `3832c47ef68a0e6214f2c1e85f3526b6adcb686e` (current shared-library implementation base). Historical planning rev `5c874d51eeb3de70e735c8ce87a59a7dedd47675` is superseded; the final publication pin is the reviewed immutable SHA containing CL-1 and CL-2F. |
+| Shared PR history | `storytold/waraq-libs#199` is merged at `3832c47ef68a0e6214f2c1e85f3526b6adcb686e`. Historical port hunks `8614e4a04fae516fba16c22b31ff1008cb6be10b` and README `1764bca`, applied to old `main` `49190884278f16c9a9f5823d7698a8ffb5deb062`, are superseded. Never merge `b68de8c`/`ec8840a` as trees. |
+| Separate language PR | `storytold/waraq-libs#198` (fork E5/E9/E12–E21, winit W17–W27) |
 
 All pins must be full commit SHAs. Branch names are not publication pins. The `aiongg` SHAs above
 are source-inspection inputs for this review; the lock file in a publication branch must name only
-the final storytold revisions (plus the existing unrelated craft-libs PDF pin).
+the final storytold revisions (plus the existing unrelated waraq-libs PDF pin).
 
 ### 1.2 Baseline dependency set (historical `9581b53c`; from `Cargo.lock` and manifests)
 
-The implementation worktree now resolves the egui family at `0.37.0` and `craft-ui` at
+The implementation worktree now resolves the egui family at `0.37.0` and `waraq-ui` at
 `3832c47ef68a0e6214f2c1e85f3526b6adcb686e` through `local-integration-config.toml`; the current
 `Cargo.lock` entries therefore have no registry `source` for those patched crates. That local
 configuration is review evidence, not an immutable publication pin.
@@ -108,20 +108,20 @@ configuration is review evidence, not an immutable publication pin.
 | `egui-wgpu` / `egui-winit` | `0.36.2` | transitive, one each |
 | `kittest` | `0.4.0` | transitive of `egui_kittest` |
 | `accesskit` / `accesskit_winit` | `0.24.1` / `0.32.2` | transitive |
-| `winit` | `0.30.13` crates.io, checksum `a6755fa5…` | `apps/effectcraft/Cargo.toml:23` (`"0.30"`, default features off) and transitive |
+| `winit` | `0.30.13` crates.io, checksum `a6755fa5…` | `apps/effectwaraq/Cargo.toml:23` (`"0.30"`, default features off) and transitive |
 | `wgpu` | `30.0.1` | `Cargo.toml:101` |
-| `craft-ui` | baseline `0.1.0` git `storytold/craft-libs` rev `5c874d51…`; implementation resolves local `craft-libs-implementation` at `3832c47…` | `Cargo.toml:107` plus `local-integration-config.toml` |
-| `craft-pdf` | git `storytold/craft-libs` rev `ca50d63b…` | `Cargo.toml:15` |
-| `craft-docpath` | git `storytold/craft-libs` rev `82a24b00…` | `Cargo.toml:16` |
-| `hayro-syntax` patch | git `storytold/craft-libs` rev `ca50d63b…`, `=0.7.2` | `Cargo.toml:213-214` |
-| `wasm-bindgen` | `0.2.129` (exact crate and CLI), `apps/effectcraft-web/Cargo.toml:34` and `xtask/src/main.rs:254` | web only |
-| filmcraft crates | git rev `2c5ba7a7…` | `Cargo.toml:76-95` |
+| `waraq-ui` | baseline `0.1.0` git `storytold/waraq-libs` rev `5c874d51…`; implementation resolves local `waraq-libs-implementation` at `3832c47…` | `Cargo.toml:107` plus `local-integration-config.toml` |
+| `waraq-pdf` | git `storytold/waraq-libs` rev `ca50d63b…` | `Cargo.toml:15` |
+| `waraq-docpath` | git `storytold/waraq-libs` rev `82a24b00…` | `Cargo.toml:16` |
+| `hayro-syntax` patch | git `storytold/waraq-libs` rev `ca50d63b…`, `=0.7.2` | `Cargo.toml:213-214` |
+| `wasm-bindgen` | `0.2.129` (exact crate and CLI), `apps/effectwaraq-web/Cargo.toml:34` and `xtask/src/main.rs:254` | web only |
+| filmwaraq crates | git rev `2c5ba7a7…` | `Cargo.toml:76-95` |
 
 There is exactly one egui family in the baseline. The target must preserve that invariant (see §6).
 
 Manifest audit: 38 `Cargo.toml` files (root, 32 `crates/*`, 3 `apps/*`, `xtask`, and the standalone
-plugin). Only `crates/ui-egui`, `apps/effectcraft`, `apps/effectcraft-web` and (through
-`effectcraft-ui-egui`) `apps/effectcraft-cli` use the egui family. `examples/plugins/posterize-bands`
+plugin). Only `crates/ui-egui`, `apps/effectwaraq`, `apps/effectwaraq-web` and (through
+`effectwaraq-ui-egui`) `apps/effectwaraq-cli` use the egui family. `examples/plugins/posterize-bands`
 has its own workspace/lock and no egui. There are no vendored crates and no `[patch]` on the egui
 family in the baseline; the only patch is `hayro-syntax`.
 
@@ -129,11 +129,11 @@ family in the baseline; the only patch is `hayro-syntax`.
 
 | Target | Kind | egui-family surface |
 | --- | --- | --- |
-| `effectcraft` (`apps/effectcraft`) | native binary | `eframe` with `default_fonts`, `wgpu`, `accesskit`, `links`, `wayland`, `x11` (`apps/effectcraft/Cargo.toml:18`); direct `winit`; native `Desktop` app (`apps/effectcraft/src/main.rs:426-456`) |
-| `effectcraft-web` (`apps/effectcraft-web`) | `cdylib` + `rlib`, wasm32 | `eframe` web runner (`app.rs:88-122`, `start()` at `app.rs:185`); `eframe` features `default_fonts`, `wgpu` |
-| `effectcraft-ui-egui` (`crates/ui-egui`) | library (swappable frontend) | the real UI, control channel, docking, viewer, timeline, kittest dev-dep `eframe` + `wgpu` (`crates/ui-egui/Cargo.toml:24-41`) |
-| `effectwaraq-cli` | binary + MCP server | depends on `effectcraft-ui-egui` for `bench --ops` (`apps/effectcraft-cli/Cargo.toml:19`) |
-| `effectcraft-ui-egui --example snapshot` | example | headless kittest+wgpu screenshots (`crates/ui-egui/examples/snapshot.rs`) |
+| `effectwaraq` (`apps/effectwaraq`) | native binary | `eframe` with `default_fonts`, `wgpu`, `accesskit`, `links`, `wayland`, `x11` (`apps/effectwaraq/Cargo.toml:18`); direct `winit`; native `Desktop` app (`apps/effectwaraq/src/main.rs:426-456`) |
+| `effectwaraq-web` (`apps/effectwaraq-web`) | `cdylib` + `rlib`, wasm32 | `eframe` web runner (`app.rs:88-122`, `start()` at `app.rs:185`); `eframe` features `default_fonts`, `wgpu` |
+| `effectwaraq-ui-egui` (`crates/ui-egui`) | library (swappable frontend) | the real UI, control channel, docking, viewer, timeline, kittest dev-dep `eframe` + `wgpu` (`crates/ui-egui/Cargo.toml:24-41`) |
+| `effectwaraq-cli` | binary + MCP server | depends on `effectwaraq-ui-egui` for `bench --ops` (`apps/effectwaraq-cli/Cargo.toml:19`) |
+| `effectwaraq-ui-egui --example snapshot` | example | headless kittest+wgpu screenshots (`crates/ui-egui/examples/snapshot.rs`) |
 | `xtask` | tool | `ci`, `wasm`, `web`, `assets`, `layers` (`xtask/src/main.rs:409-428`) |
 | `examples/plugins/posterize-bands` | separate nested workspace | no egui dependency; its own `Cargo.lock`; untouched |
 
@@ -152,16 +152,16 @@ Platform cfgs that the migration must respect:
 - `cargo xtask ci` = `cargo fmt --check`; `cargo clippy --workspace --all-targets --release -- -D warnings`;
   `cargo test --workspace --release`; PDF dependency check; `layers`; `assets`; `wasm`
   (`xtask/src/main.rs:409-418`).
-- `cargo xtask wasm` checks every L0–L4 crate plus `effectcraft-ui-egui` and `effectcraft-web`
+- `cargo xtask wasm` checks every L0–L4 crate plus `effectwaraq-ui-egui` and `effectwaraq-web`
   for `wasm32-unknown-unknown` (`xtask/src/main.rs:235-252`).
 - UI tests: 81 files in `crates/ui-egui/tests`, driven by `egui_kittest::Harness`
   (`build_eframe`, `run_steps`, synthetic `Event`s, automation-registry rects, AccessKit queries).
   `ui_gpu.rs` runs the viewer on egui-wgpu's device; `ui_agent_audit.rs` audits commands and
   automation coverage; `viewer_geometry.rs` has an opt-in visual matrix
-  (`CRAFT_UI_VISUAL_DIR`).
-- Web: `cargo xtask web --serve 8765`, then `node apps/effectcraft-web/tests/smoke.mjs`,
+  (`WARAQ_UI_VISUAL_DIR`).
+- Web: `cargo xtask web --serve 8765`, then `node apps/effectwaraq-web/tests/smoke.mjs`,
   `workers.mjs`, `page.mjs`, `storage.mjs` (`docs/web.md:412-445`).
-- Performance: `effectwaraq-cli bench --ops --json` (`apps/effectcraft-cli/src/main.rs:885-925`),
+- Performance: `effectwaraq-cli bench --ops --json` (`apps/effectwaraq-cli/src/main.rs:885-925`),
   `cargo xtask bench` (`xtask/src/bench.rs`), and the headless `ui_egui::bench::Driver`
   (`crates/ui-egui/src/bench.rs:13-108`).
 
@@ -172,16 +172,16 @@ must not enter the plan:
 
 - **`App::logic` / `App::ui` and `Context::run_ui` are not new in 0.37.** They already exist in
   0.36.2 (`egui-0.36.2/crates/eframe/src/epi.rs:167,182`; `egui-0.36.2/crates/egui/src/context.rs:794`),
-  and EffectWaraq already uses them (`crates/ui-egui/src/lib.rs:1852-1935`, `apps/effectcraft/src/main.rs:426-456`,
-  `apps/effectcraft-web/src/app.rs:88-122`). The migration is **not** a wholesale update-to-ui rewrite.
+  and EffectWaraq already uses them (`crates/ui-egui/src/lib.rs:1852-1935`, `apps/effectwaraq/src/main.rs:426-456`,
+  `apps/effectwaraq-web/src/app.rs:88-122`). The migration is **not** a wholesale update-to-ui rewrite.
 - **`Context::run_logic` is not a substitute for a pass.** It does not interpret time or events;
   `run_logic` only refreshes viewport state (`egui-0.37.0/crates/egui/src/context.rs:1190-1218`).
   Calling it cannot initialise fonts or consume input.
 
 ### 2.1 Compile-visible API changes (the historical audit is a clue, not acceptance)
 
-The 2026-10-22 audit (`/home/codex/work/ssd2/task-evidence/egui037-audit-20261022/{fork,stock}/effectcraft.errors`)
-compiled only `effectcraft-ui-egui` (lib and lib test), against a historical fork revision and
+The 2026-10-22 audit (`/home/codex/work/ssd2/task-evidence/egui037-audit-20261022/{fork,stock}/effectwaraq.errors`)
+compiled only `effectwaraq-ui-egui` (lib and lib test), against a historical fork revision and
 machine-local path patches. It reported the same 15 errors in fork and stock mode, with 602
 (stock) / 603 (fork) warnings; the difference is warning counts only. Those errors are consistent with the upstream 0.37 sources read here:
 
@@ -222,7 +222,7 @@ Two known classes are already visible by inspection:
 - `ui_agent_audit.rs:73` reads `WidgetInfo.typ`; it becomes `.role`.
 
 There is **no** `PointerSource` in the target fork: `Event::PointerButton` keeps the 0.36 shape
-(`aiongg/craft/0.37:crates/egui/src/data/input/event.rs:106-118`). The audit error at
+(`aiongg/waraq/0.37:crates/egui/src/data/input/event.rs:106-118`). The audit error at
 `control.rs:371` was the wheel event, not the pointer button.
 
 ### 2.2 Role mapping used by this migration
@@ -250,9 +250,9 @@ These are the app-specific risks, each with a source anchor and a planned assert
 1. **`default_fonts` is no longer a default feature of `egui`/`epaint`.** eframe still enables it by
    default, but EffectWaraq disables eframe defaults and re-enables only
    `default_fonts`, `wgpu`, `accesskit`, `links`, `wayland`, `x11`
-   (`crates/ui-egui/Cargo.toml:25`, `apps/effectcraft/Cargo.toml:18`). The app relies on
+   (`crates/ui-egui/Cargo.toml:25`, `apps/effectwaraq/Cargo.toml:18`). The app relies on
    `FontDefinitions::default()` at `theme.rs:334`; the feature must stay explicitly enabled on the
-   `egui` dependency, not only through eframe, so `cargo check -p effectcraft-ui-egui` and test
+   `egui` dependency, not only through eframe, so `cargo check -p effectwaraq-ui-egui` and test
    builds are deterministic. (`#8583`; `egui-0.37.0/crates/egui/Cargo.toml:40-46`.)
 2. **The bundled emoji fonts are no longer in `FontDefinitions::default()`.** In 0.36.2 the default
    definitions include `NotoEmoji-Regular` and `emoji-icon-font` unconditionally
@@ -335,36 +335,36 @@ These are the app-specific risks, each with a source anchor and a planned assert
     - `Context::set_repaint_observer` and `RepaintCause` (`context.rs:2290-2296`, `283-300`).
 14. **Known upstream regressions at 0.37.0** (reported upstream; not measured by this task):
     - `#8731`: plain-text tessellation ≈61% more instructions (`tessellate_text` per-vertex colour
-      check). The candidate comparison revision is unpatched: `aiongg/craft/0.37:crates/epaint/src/tessellator.rs:2295-2341`
+      check). The candidate comparison revision is unpatched: `aiongg/waraq/0.37:crates/epaint/src/tessellator.rs:2295-2341`
       still has the conditional inside the vertex loop.
     - `#8736`: egui-wgpu pipeline creation is ~40 ms slower on Windows/DX12 (FXC) because of
       `wrap_texel_coord`.
     Both are measured acceptance gates in §9 and, if over threshold, must be fixed in the final
     P8 egui revision before P1 is frozen. P5 reports/retests; it does not change the pin.
 
-## 3. Fork, winit and craft-libs integration decisions
+## 3. Fork, winit and waraq-libs integration decisions
 
 ### 3.1 What EffectWaraq actually needs from the suite fork
 
 EffectWaraq has no `vendor/` directory and no local egui patch. Its only `[patch.crates-io]` entry is
-`hayro-syntax`, inherited from the craft-libs PDF stack (`Cargo.toml:213-214`); it is unrelated to
+`hayro-syntax`, inherited from the waraq-libs PDF stack (`Cargo.toml:213-214`); it is unrelated to
 egui and must stay.
 
 The production dependency is the complete reviewed and published storytold egui **P8** revision,
 not the personal `aiongg` branches used as comparison input here. P8 carries E1–E21, P2b async
 W15P routing, P7 held-key pairing, P7b/E21b outgoing IME surrounding text (§5.5), P7c's selected
 `#8763`/`#8748` fixes and the justified `#8731`/`#8736` performance fixes. The completed final
-winit SHA carries W1–W27, W15P and the W27 lifecycle fixes. The two forks and `craft-ui` CL-1 +
+winit SHA carries W1–W27, W15P and the W27 lifecycle fixes. The two forks and `waraq-ui` CL-1 +
 CL-2F are approved as one immutable unit at P1; P4 adds extended native/language coverage without
 a second compatibility graph (§10). There is no stock or intermediate-fork production stage;
 stock 0.37.0 is a measurement control only.
 
 | Fork patch | EffectWaraq use | Decision |
 | --- | --- | --- |
-| E1 `viewport_hooks` | not used (craft-tablet only) | keep in fork; no app change |
+| E1 `viewport_hooks` | not used (waraq-tablet only) | keep in fork; no app change |
 | E2+E3 surface fit / wgpu error scopes | protects windows whose surface exceeds the adapter limit and reports configure/renderer failures; relevant to the app's "never crash" rule and its device-loss handling | **keep, benefit**; verify with a required-adapter `ui_gpu.rs` run and a device-loss test |
 | E4 Wayland clipboard/PRIMARY | the app edits text in project rows, timeline fields, expression fields, Script UI and settings; Hyprland serves one data device per client | **keep**; requires winit W15 plus the new **W15P** PRIMARY path (§5.5/§8.7) |
-| E5/E12/E13/E16 bidi and grapheme editing | UI labels and stock `TextEdit`s only; **text layers use `effectcraft-text`, not epaint** | **keep**; do not claim it fixes text layers |
+| E5/E12/E13/E16 bidi and grapheme editing | UI labels and stock `TextEdit`s only; **text layers use `effectwaraq-text`, not epaint** | **keep**; do not claim it fixes text layers |
 | E6 IME focus | stock `TextEdit`s | keep |
 | E7/E19 letter keys on non-Latin layouts | shortcuts (`menus::parse_shortcut`, `handle_shortcuts`); requires winit W25 | **keep**; manual platform test |
 | E8 `TextEdit` glyph clipping | stock fields (Thai/Vietnamese/Arabic marks) | keep |
@@ -372,7 +372,7 @@ stock 0.37.0 is a measurement control only.
 | E10 web named keys / Latin codes | web keyboard behaviour | keep; no app change |
 | E11 vello_cpu multithreading | not used | keep in fork |
 | E14 `FontTweak::fallback_align` | the app installs system fallback faces (`theme.rs:388-430`) | keep; **optional follow-up** to set it for CJK/Indic fallbacks, with screenshot proof |
-| E15 `LineBreaker` | text layers use `effectcraft-text`; not adopted | keep in fork |
+| E15 `LineBreaker` | text layers use `effectwaraq-text`; not adopted | keep in fork |
 | E17/E18 `Context::set_language` / `Frame::set_ui_language` | screen-reader language and UI shaping language (the app has an interface language setting, `i18n::language`) | **adopt in the language stage** (fork-only; see §5.9) |
 | E20 widget text language | goes with E17 | adopt with E17 |
 | E21 `ImeEvent::DeleteSurroundingBytes` | the app has a **custom** viewer text editor that consumes IME events itself (`viewer_text.rs:397-508`) | **adopt in the IME stage**; stock 0.37 only has char-based `DeleteSurrounding` |
@@ -388,7 +388,7 @@ use contains it. EffectWaraq must not add a second copy of any of these fixes lo
 
 | Patch | Why EffectWaraq needs it | Gate |
 | --- | --- | --- |
-| W1 mixed-DPI rect | window placement and monitor hit tests (`apps/effectcraft/src/window.rs`) | Windows mixed-DPI manual test |
+| W1 mixed-DPI rect | window placement and monitor hit tests (`apps/effectwaraq/src/window.rs`) | Windows mixed-DPI manual test |
 | W2/W5/W20/W21 X11 IME | the app's editable fields and expression editor | X11 IME under Xvfb+WM (qualified parts only; §8.7) |
 | W3/W18/W19/W22/W24/W26/W27 IME | the custom text editor and stock fields; W26/W27 are required by E21 and by E21b/P7b | macOS press-and-hold/dictation, Wayland text-input-v3, Windows IME |
 | **W15P** (new) | winit-owned Wayland PRIMARY on the existing connection/event queue, per-seat manager/device/source/offer from SCTK 0.19.2; no second regular data device | wlroots/Hyprland, KWin and Mutter capability matrix (§8.7) |
@@ -410,31 +410,31 @@ W15 needs bounded, cancelable transfers with a 2 s total monotonic deadline and 
 byte budget; the egui adapter must not block the UI and must cancel stale pastes after
 focus/target/generation changes.
 
-### 3.3 craft-libs PR 199, CL-2 and language PR 198
+### 3.3 waraq-libs PR 199, CL-2 and language PR 198
 
 - PR 199 is **merged** at `3832c47ef68a0e6214f2c1e85f3526b6adcb686e`, the current reconciled
   shared-library implementation base. Do not merge its historical head `b68de8c5` (a stale tree
-  relative to current `main`, missing `craft-platform` and reverting security/settings/docking/
+  relative to current `main`, missing `waraq-platform` and reverting security/settings/docking/
   printer fixes) or audit merge `ec8840a` (stale lock, egui 0.36.2) as trees. The historical API
   port `8614e4a` and README `1764bca` on old `main` `4919088` are superseded by the merged base.
-- EffectWaraq pins `craft-ui` to the **reviewed CL-1 merge/rebase SHA on craft-libs `main` after the
+- EffectWaraq pins `waraq-ui` to the **reviewed CL-1 merge/rebase SHA on waraq-libs `main` after the
   port**, not to the PR head. That revision must keep its egui dependency on registry `0.37` so
   EffectWaraq's `[patch.crates-io]` (not a git URL patch) can redirect it.
 - **CL-2 capture completion helper.** The shared plan's selected design is a bounded, cancelable
   per-request completion slot with a weak callback reference, aggregate image-byte and request
   limits, and an explicit viewport wake-up after the slot lock is released. EffectWaraq is one of
-  the eleven existing craft-ui consumers, so it pins **CL-1 + CL-2F in the same atomic dependency
-  stage** as P1; only the DesignCraft/GridCraft pilots use the reviewed provisional CL-2 revision,
+  the eleven existing waraq-ui consumers, so it pins **CL-1 + CL-2F in the same atomic dependency
+  stage** as P1; only the DesignWaraq/GridWaraq pilots use the reviewed provisional CL-2 revision,
   and their adapters are reviewed before CL-2F freezes the API. Any consumer with an incompatible
-  existing craft-ui bump must reconcile it in that same stage. EffectWaraq does not pin the
+  existing waraq-ui bump must reconcile it in that same stage. EffectWaraq does not pin the
   provisional revision. **No app-local result channel** and no generic UI compatibility layer.
   EffectWaraq keeps its own request ids, paths, crop, deadlines and reply JSON.
-- `craft-ui`'s production API used here (`docking::{Action, Zone, Placement, resolve_drop, zone_rect, drop_zone}`,
+- `waraq-ui`'s production API used here (`docking::{Action, Zone, Placement, resolve_drop, zone_rect, drop_zone}`,
   `layout::{split_rect, SplitAxis, SplitSize, ResizeHandle, ResizeHandleStyle}`) is unchanged by
   the port; the additive `printing::tick` is not used by EffectWaraq.
 - PR 198 / the fork language work is adopted only where §3.1 says so. The app keeps its own
   catalogs (`i18n.rs`, `i18n/ui.rs`, `i18n/effects.rs`) and its own text engine; it does not adopt
-  craft-text line breaking or a shared translation layer.
+  waraq-text line breaking or a shared translation layer.
 - Blocking: CL-1 and CL-2F must land before the EffectWaraq dependency-pin PR can be reviewed
   honestly. Until then, implementation may use a local pinned SHA only for development, never in a
   publication branch, and never a machine-local path patch.
@@ -443,7 +443,7 @@ focus/target/generation changes.
 
 ### 4.1 Current split (already on 0.36.2, must be preserved and completed)
 
-Today `EffectcraftApp::logic` does GPU-failure application, language/theme/font install, FPS, control
+Today `EffectwaraqApp::logic` does GPU-failure application, language/theme/font install, FPS, control
 drain, screenshot scheduling/collection (`lib.rs:1870-1903`), while `ui` calls `frame()` which does
 **polls, playback, events, autosave, prefs, window title, close guard and the whole paint**
 (`lib.rs:1905-1935`, `lib.rs:1614-1723`).
@@ -494,7 +494,7 @@ Consequences, all pre-existing in 0.36.2:
 Introduce one explicit app tick and one draw pass; do not add a generic `Context` bridge:
 
 ```rust
-// EffectcraftApp
+// EffectwaraqApp
 now: f64,          // monotonic app clock value for this tick, used for deadlines
 focused: bool,     // last known focus, refreshed from viewport info
 last_input_at: f64,
@@ -574,7 +574,7 @@ layers); panels receive the existing `&mut Ui`. `show_viewport_immediate` stays 
   ```
   `tick` stores `self.now = now` before using it. Tests inject `AppClock::manual()` and advance it;
   a regression must show that a stale `ctx.input(|i| i.time)` cannot satisfy a deadline. Native and
-  web use the same `web_time::Instant` source; `EffectcraftApp::now()` exposes the last value so
+  web use the same `web_time::Instant` source; `EffectwaraqApp::now()` exposes the last value so
   `WebApp::logic` can pass it to `persist::snapshot` (§8.6).
 - Focus comes from the fresh viewport copy with a visible-pass fallback:
   ```rust
@@ -639,12 +639,12 @@ pass). Rules:
 
 Root `Cargo.toml` (final publication form; placeholders are filled only after the reviewed forks
 exist). P1 waits for the complete reviewed/published storytold egui P8 (E1–E21, P2b, P7, P7b/E21b,
-P7c and any justified perf fix), the completed winit (W1–W27, W15P, W27 lifecycle) and craft-ui
+P7c and any justified perf fix), the completed winit (W1–W27, W15P, W27 lifecycle) and waraq-ui
 CL-1 + CL-2F. It includes the custom-editor IME payload adapter atomically. Stock 0.37.0 and
 aiongg candidates remain comparison controls, never intermediate production stages.
 
 ```toml
-craft-ui = { version = "0.1.0", git = "https://github.com/storytold/craft-libs", rev = "<reviewed main SHA including CL-1 and CL-2F>", features = ["serde"] }
+waraq-ui = { version = "0.1.0", git = "https://github.com/storytold/waraq-libs", rev = "<reviewed main SHA including CL-1 and CL-2F>", features = ["serde"] }
 egui = { version = "0.37", default-features = false, features = ["default_fonts", "monochrome_emoji_fonts"] }
 eframe = { version = "0.37", default-features = false }
 egui_kittest = { version = "0.37" }
@@ -656,7 +656,7 @@ eframe = { git = "https://github.com/storytold/egui", rev = "<same egui SHA>" }
 egui-winit = { git = "https://github.com/storytold/egui", rev = "<same egui SHA>" }
 egui-wgpu = { git = "https://github.com/storytold/egui", rev = "<same egui SHA>" }
 egui_kittest = { git = "https://github.com/storytold/egui", rev = "<same egui SHA>" }
-hayro-syntax = { git = "https://github.com/storytold/craft-libs", rev = "ca50d63b773c99f96e75c77ce5a1d21e7c9cda0d", version = "=0.7.2" } # keep
+hayro-syntax = { git = "https://github.com/storytold/waraq-libs", rev = "ca50d63b773c99f96e75c77ce5a1d21e7c9cda0d", version = "=0.7.2" } # keep
 ```
 
 `epaint`, `epaint_default_fonts`, `ecolor` and `emath` are path dependencies of the git egui crates
@@ -665,8 +665,8 @@ not appear in a publication lock.
 
 Notes:
 
-- `craft-ui` is a git dependency from `craft-libs`; redirecting it with
-  `[patch."https://github.com/storytold/craft-libs"]` is only acceptable for development, never in a
+- `waraq-ui` is a git dependency from `waraq-libs`; redirecting it with
+  `[patch."https://github.com/storytold/waraq-libs"]` is only acceptable for development, never in a
   publication branch. The publication form is the real `rev`.
 - Do not patch `egui_plot`, `egui_dock`, `egui_extras` (unused) or `egui_system_font_provider`
   (unused while `system_fonts` is off).
@@ -674,8 +674,8 @@ Notes:
   **not** propagate; the consumer patch above is mandatory.
 - Feature additions in the app manifests:
   - `crates/ui-egui/Cargo.toml:25`: `eframe` features += `clipboard`.
-  - `apps/effectcraft/Cargo.toml:18`: `eframe` features += `clipboard`.
-  - `apps/effectcraft-web/Cargo.toml:30`: keep `default_fonts`, `wgpu` (web has no OS clipboard
+  - `apps/effectwaraq/Cargo.toml:18`: `eframe` features += `clipboard`.
+  - `apps/effectwaraq-web/Cargo.toml:30`: keep `default_fonts`, `wgpu` (web has no OS clipboard
     feature; browser clipboard events are separate).
   - `egui_kittest` dev features: `eframe`, `wgpu`, plus `snapshot` only if §8.4's pixel goldens are
     adopted. `egui_kittest` depends on `egui` with `default-features = false`; only kittest's own
@@ -685,14 +685,14 @@ Notes:
     fonts. If a test root resolves `egui` independently, it must enable the font features itself
     or install controlled fonts, and the actual graph is checked per production/test root.
   - `monochrome_emoji_fonts` is enabled at the workspace `egui` dependency so `✔`/`▣` survive
-    (§2.3.2). It propagates into `effectcraft-web`; record the raw and compressed WASM size change
+    (§2.3.2). It propagates into `effectwaraq-web`; record the raw and compressed WASM size change
     and either accept it with a budget or introduce a native-only `ui-egui` emoji-fonts feature
     after measuring (§9).
   - `system_fonts` stays **off** initially: the app already installs language-driven system
     fallbacks (`theme.rs:388-430`) and scans fonts for its menus; enabling eframe's fontique
     provider would add startup cost (`#8512`) and make rendering machine-dependent. Revisit as a
     separate product change for colour emoji.
-- `winit` direct dependency in `apps/effectcraft/Cargo.toml:23` must match the patched fork (it
+- `winit` direct dependency in `apps/effectwaraq/Cargo.toml:23` must match the patched fork (it
   does: `0.30`).
 - Lock/duplicate checks after every pin change:
   ```sh
@@ -785,8 +785,8 @@ Naming work for kittest's accessibility check:
   (`widgets.rs:53-160`), the color field/slider (`color_picker.rs`), the error bar prev/next
   buttons (`expr_bar.rs:59-70`), and the floating-panel resize grip (`dock_ui.rs:367`). Do not
   blanket-wrap `ui.interact`: a node without a real name/role is worse than no node.
-  The helper stays private to `effectcraft-ui-egui`; there is one consumer (this app), so it is not
-  proposed for `craft-ui` and is not a generic compatibility layer.
+  The helper stays private to `effectwaraq-ui-egui`; there is one consumer (this app), so it is not
+  proposed for `waraq-ui` and is not a generic compatibility layer.
 
 Accessibility assertions (§8.4) must include roles, `selected`, enabled state, names, and the
 AccessKit language once §5.9 lands. The app's `ui_agent_audit.rs` (automation coverage) stays
@@ -807,7 +807,7 @@ highest-value custom controls), not a claim of screen-reader parity.
 - `widgets.rs:329`: `TextEdit::vertical_align(Align::Center)` → `TextEdit::align(Align2::LEFT_CENTER)`
   (the old call only changed the vertical component; the horizontal default was LEFT).
 - Update the comment at `theme.rs:354-360` ("egui … has no bidirectional layout"): the suite fork
-  shapes RTL runs, but text layers still use `effectcraft-text` and are unaffected. Add a UI-label
+  shapes RTL runs, but text layers still use `effectwaraq-text` and are unaffected. Add a UI-label
   RTL test (Arabic/Hebrew `Label`/menu text has visual-right-to-left run order) and keep the
   text-layer RTL test in `crates/text/src/layout.rs:1419` as the text-engine contract.
 - Keep `system_fonts` off. If colour emoji is wanted later, it is a separate change with a startup
@@ -902,7 +902,7 @@ highest-value custom controls), not a claim of screen-reader parity.
     tested there. The payload is scoped to the viewport that owns the focused editor (floating
     panel windows and the main window cannot share state).
   - **Atomic compatibility.** `IMEOutput` loses `Copy` when the payload is owned. The P8 fork SHA,
-    all egui-family crates, the `craft-ui` revision and EffectWaraq's single `IMEOutput` literal
+    all egui-family crates, the `waraq-ui` revision and EffectWaraq's single `IMEOutput` literal
     (`viewer_text.rs:568`; there are no destructures in this repo) must change in one dependency
     unit. Do not land a mixed stock/fork lock, and do not claim a stock-0.37 app build after this
     stage: the literal would not compile against stock `IMEOutput` (§11.13).
@@ -916,7 +916,7 @@ highest-value custom controls), not a claim of screen-reader parity.
     conversion remains a separate W26 path; this does not claim new macOS surrounding-text APIs.
 - Clipboard: `eframe/clipboard` feature (§5.1). `ctx.copy_text`/`output.commands` paths at
   `lib.rs:1600-1612`, `lib.rs:1946-1953`, `viewer_text.rs:413-430`, `menus.rs:1867-1906` and the macOS
-  `Hooks::clipboard_text` (`lib.rs:159-160`, `apps/effectcraft/src/main.rs:326`) stay unchanged.
+  `Hooks::clipboard_text` (`lib.rs:159-160`, `apps/effectwaraq/src/main.rs:326`) stay unchanged.
 - **PRIMARY (E4 + W15P) is a native gate, not one manual row.** Upstream 0.37 fills PRIMARY from
   `Label`/`TextEdit` selections and pastes on middle click (`#8428`); the reviewed fork replaces
   the arboard fallback with a winit-owned PRIMARY path on the existing Wayland
@@ -948,7 +948,7 @@ highest-value custom controls), not a claim of screen-reader parity.
   selected fix in the P8 revision, not an app workaround.
 - `menu_keys.rs:84`: scope id (see §5.2). `menu_keys` also uses `ui.is_sizing_pass()` for popup
   sizing (already); keep and test that a sizing pass does not invoke a command twice.
-- Dock: the layout and drawing are app-owned (`dock.rs`, `dock_ui.rs`); only `craft_ui::docking`
+- Dock: the layout and drawing are app-owned (`dock.rs`, `dock_ui.rs`); only `waraq_ui::docking`
   actions are shared. Preserve panel order/nesting, clip rects, split sizes and IDs. 0.37's
   "Panel/Scene clip rect respects parent" (`#8562`) needs a clip test for a maximized panel and an
   embedded (web) floating panel.
@@ -1052,7 +1052,7 @@ struct PendingShot {
   `ui_gpu.rs` GPU-vs-CPU tolerance (at most 0.3% of pixels differ by more than 1/255, worst channel
   difference ≤4) stays.
 - **A skipped GPU test is not evidence.** `ui_gpu.rs` returns early when
-  `effectcraft_gpu::Gpu::headless()` finds no adapter (`tests/ui_gpu.rs:44-47`) or when egui-wgpu's
+  `effectwaraq_gpu::Gpu::headless()` finds no adapter (`tests/ui_gpu.rs:44-47`) or when egui-wgpu's
   GL device has WebGL2 limits (`tests/ui_gpu.rs:62-65`). For the GPU acceptance row run with a
   required adapter, assert `gpu_adapter().is_some()`, and record adapter/backend/driver and the
   exact test invocation. The planning host exposes an i915 render node (`/dev/dri/renderD128`) with
@@ -1065,7 +1065,7 @@ struct PendingShot {
 
 ### 5.9 Language and screen readers (fork-only stage)
 
-When `craft-libs#198`'s fork APIs are accepted:
+When `waraq-libs#198`'s fork APIs are accepted:
 
 - In the app tick, after `i18n::set_current(language)`, call
   `ctx.set_language(Some(language.to_string()))` (fork E17) and, where an `eframe::Frame` is
@@ -1074,7 +1074,7 @@ When `craft-libs#198`'s fork APIs are accepted:
 - Assert `ctx.language()` follows the interface language, the AccessKit root node carries the
   language, and a `TextEdit`'s text is shaped with the UI language (CJK glyph choice where fonts
   are installed). Tests that need the fork API are marked fork-required in their module docs.
-- Keep the app LTR (`Style::right_to_left` unset). Text-layer RTL remains `effectcraft-text`'s
+- Keep the app LTR (`Style::right_to_left` unset). Text-layer RTL remains `effectwaraq-text`'s
   contract; UI-label bidi is epaint's.
 - The E17/E18 policy sub-stage is optional and separately revertable. The production app already
   requires the final fork and E21b from P1; a stock-0.37 control uses a separate minimal adapter
@@ -1085,8 +1085,8 @@ When `craft-libs#198`'s fork APIs are accepted:
 Intended graph (final reviewed storytold revisions; names shown for structure):
 
 ```text
-effectcraft / effectcraft-web / effectwaraq-cli
-  -> effectcraft-ui-egui -> craft-ui (craft-libs rev with CL-1 + CL-2F)
+effectwaraq / effectwaraq-web / effectwaraq-cli
+  -> effectwaraq-ui-egui -> waraq-ui (waraq-libs rev with CL-1 + CL-2F)
                           -> egui 0.37.0 (git <final storytold egui P8 SHA, incl E21b/P7c>)
                              -> epaint, epaint_default_fonts, ecolor, emath (same git rev)
                              -> eframe, egui-wgpu, egui-winit (same git rev)
@@ -1100,26 +1100,26 @@ effectcraft / effectcraft-web / effectwaraq-cli
 - Publication: EffectWaraq is an application, so a git egui/winit dependency is acceptable in its
   lock, but no branch names, no `path` patches and no machine-local checkout may appear in a
   publication branch. The `aiongg` candidate SHAs are comparison inputs and must not appear in a
-  publication lock. `craft-libs` consumers keep their own patches; the app's `[patch.crates-io]`
+  publication lock. `waraq-libs` consumers keep their own patches; the app's `[patch.crates-io]`
   is the supported place for the suite fork.
 - A clean checkout must fetch every final approved revision and pass `cargo check --locked` and
   `cargo test --locked` without local overrides; record that proof with the lock.
-- Rollback: keep the exact baseline lock (egui family 0.36.2, craft-ui `5c874d51`, winit registry
+- Rollback: keep the exact baseline lock (egui family 0.36.2, waraq-ui `5c874d51`, winit registry
   0.30.13) in the task evidence. The project file format, command ids, undo model, workspace-state
   **version 1** and the GPU compositor are unchanged by this migration, so rollback is a revert of
   the pin/refactor commits, with no data migration. Do not persist any 0.37-only preference until
   the final stage, so an older build ignores nothing it cannot read.
 - `examples/plugins/posterize-bands` is a separate workspace with its own lock and no egui; do not
-  edit it. `craft-pdf`/`hayro-syntax` and the filmcraft pins are unrelated and stay.
+  edit it. `waraq-pdf`/`hayro-syntax` and the filmwaraq pins are unrelated and stay.
 - There are no vendored crates in this repository (`vendor/` absent); the only patch is the
-  craft-libs `hayro-syntax` entry. Do not delete it, and do not "clean up" the commented filmcraft
+  waraq-libs `hayro-syntax` entry. Do not delete it, and do not "clean up" the commented filmwaraq
   path patch by enabling it.
 
 ## 7. Command, undo, save/reopen contracts
 
 Nothing in the egui bump may change these:
 
-- Every gesture still routes through `effectcraft_engine::Session::execute` or `menus::invoke`
+- Every gesture still routes through `effectwaraq_engine::Session::execute` or `menus::invoke`
   (`lib.rs:1-6`, `control.rs:1-19`); UI-local state must not become the source of truth.
 - One gesture = one undo step: existing tests such as `ui_viewer.rs:2263` (fit/zoom),
   `ui_viewer.rs:2306` (rotate), `ui_project_delete.rs`, `ui_timeline_trim.rs` and `ui_keyframes.rs`
@@ -1147,7 +1147,7 @@ Nothing in the egui bump may change these:
 Every stage runs the repository gates (through the server job workflow, never directly from the
 planning task): `cargo fmt --check`, `cargo clippy --workspace --all-targets --release -- -D warnings`,
 `cargo test --workspace --release`, `cargo xtask layers`, `cargo xtask assets`, `cargo xtask wasm`,
-plus `node apps/effectcraft-web/tests/{workers,page,storage}.mjs` (no build needed).
+plus `node apps/effectwaraq-web/tests/{workers,page,storage}.mjs` (no build needed).
 On every dependency stage also run `cargo check --locked`, `cargo test --locked`,
 `cargo tree -d`, the family/winit inverse trees and the wasm-target `wasm-bindgen` tree on a clean
 checkout. `cargo xtask ci` is the final gate.
@@ -1267,7 +1267,7 @@ input → next `run_ui`, and it must not replay input events from `tick`. Use `A
 
 ### 8.5 Save/reopen and command/undo workflows
 
-- UI edit → save `.ecproj` → reopen in a fresh `EffectcraftApp` → project JSON equal and viewer
+- UI edit → save `.ecproj` → reopen in a fresh `EffectwaraqApp` → project JSON equal and viewer
   pixels equal; undo/redo across the save still works.
 - Dock/floating/panel-window layout → save workspace → restart → restored; maximize/restore and
   split sizes unchanged.
@@ -1277,12 +1277,12 @@ input → next `run_ui`, and it must not replay input events from `tick`. Use `A
 ### 8.6 Web workflow
 
 - `cargo xtask wasm` (all L0–L4 + ui-egui + web) and `cargo xtask web --serve 8765`.
-- `node apps/effectcraft-web/tests/smoke.mjs --url http://127.0.0.1:8765/ --out <evidence>`:
+- `node apps/effectwaraq-web/tests/smoke.mjs --url http://127.0.0.1:8765/ --out <evidence>`:
   WebGPU/GPU-compositor path, viewer, `render.frame`, Render Queue downloads, background worker
   event-loop gaps (<400 ms), AudioContext, save/reopen, persistence across reload, offline service
   worker. Also `workers.mjs`, `page.mjs`, `storage.mjs`.
 - Browser screenshots come from CDP (`smoke.mjs:113`), independent of the egui screenshot API; add
-  a page-side check only for the in-app `window.effectcraft.request("ui.screenshot", …)` reply shape
+  a page-side check only for the in-app `window.effectwaraq.request("ui.screenshot", …)` reply shape
   when the tab is visible. A hidden web tab cannot paint (logic-only passes carry no clipped
   primitives), so `ui.screenshot` on web is a visible-tab feature; record it.
 - Web is a separate feature set: no OS clipboard/PRIMARY, no system fonts, embedded viewports.
@@ -1305,9 +1305,9 @@ input → next `run_ui`, and it must not replay input events from `tick`. Use `A
 | Linux headless wgpu (this server) | `ui_gpu.rs` with a **required** adapter on the i915 render node (`/dev/dri/renderD128`, no display session): assert `gpu_adapter().is_some()`, record adapter/backend/driver and the exact command. This qualifies a headless GPU-compositor run only, not native presentation. |
 | Linux X11 | Native window under **Xvfb + a real window manager** (e.g. openbox) **+ an X11 input method** (e.g. ibus/fcitx): screenshot, save/reopen, floating panel window, focus/menu/close/auto-save, clipboard and PRIMARY between windows, X11 IME (Vietnamese/Japanese) with editor/undo checks. Record Xvfb/WM/IME versions and that the session is virtual and not composited. This can qualify the X11 parts; it cannot qualify a physical GPU or Wayland. |
 | Linux Wayland | Requires a real compositor; unresolved unless a managed environment is provided. Run the E4/W15P PRIMARY **native capability matrix** on wlroots/Hyprland, KWin and Mutter: protocol availability, keyboard focus, keyboard and pointer-selection serial freshness, owner/seat change, empty/absent offers, self-paste, slow/canceled transfer, password exclusion, unchanged-selection reclaim, and no second regular data device (protocol trace). Also trace text-input-v3 current-epoch mismatched `Done` (incoming applied once, outgoing deferred), stale-epoch discard, and disable/enable on owner/support changes. Record unsupported capabilities honestly; do not substitute X11/arboard results. |
-| Windows (`craft-windows` clone, separate task) | real native build/test, GUI launch, screenshots, menu/close/auto-save, clipboard, IME, DX12 pipeline startup timing, mixed-DPI window placement, and a held Ctrl+Z release after a layout switch; Basic Render Driver is software and must be reported as such. |
+| Windows (`waraq-windows` clone, separate task) | real native build/test, GUI launch, screenshots, menu/close/auto-save, clipboard, IME, DX12 pipeline startup timing, mixed-DPI window placement, and a held Ctrl+Z release after a layout switch; Basic Render Driver is software and must be reported as such. |
 | macOS | **unresolved gate** unless real hardware evidence is provided: press-and-hold/dictation and surrounding-text NSRange (`W26`), Command-key shortcuts, traffic-light/titlebar placement, screenshots while occluded. |
-| FreeBSD / Nix / Windows ARM64 | CI workflows are reusable `craft-common-actions`; run after the pin lands and report only what the runners provide (FreeBSD nightly, ARM64 MSI on schedule). |
+| FreeBSD / Nix / Windows ARM64 | CI workflows are reusable `waraq-common-actions`; run after the pin lands and report only what the runners provide (FreeBSD nightly, ARM64 MSI on schedule). |
 
 Headless kittest is not evidence for native focus, IME, file pickers, clipboard, PRIMARY or GPU
 presentation. Physical-GPU and Wayland rows remain explicit unresolved gates until measured.
@@ -1335,7 +1335,7 @@ the number of **final** paint passes and discarded passes (`Context::will_discar
 `draw`), texture-upload bytes per frame from `FullOutput.textures_delta`, logic-only tick time,
 startup-to-first-frame and font-install/load time, and an optional counting global allocator in
 `effectwaraq-cli` for `bench --ops` (byte counts per operation). Record raw and compressed
-`effectcraft-web` `.wasm` sizes. `Measure` gains `samples`, `median`, `p95`, `p99`, `cpu_ms`;
+`effectwaraq-web` `.wasm` sizes. `Measure` gains `samples`, `median`, `p95`, `p99`, `cpu_ms`;
 existing names and JSON fields stay. Then run the **B0-instrumented** baseline: commit `9581b53c`
 + the instrumentation patch, with its patch SHA and the 0.36.2 lock recorded. The baseline identity
 is B0-instrumented `9581b53c`, not the bare commit. The same instrumentation is applied to the
@@ -1364,7 +1364,7 @@ candidate so both sides are measured identically.
 ### 9.3 Environment and protocol
 
 Record: CPU/GPU model, RAM, OS, driver, display scale, window size, renderer backend, release
-profile, exact commit/SHA/lock/craft-ui/egui/winit revisions, font set, fixture project SHA, and
+profile, exact commit/SHA/lock/waraq-ui/egui/winit revisions, font set, fixture project SHA, and
 load average. Every row uses **≥10 warmups** and **≥30 timed iterations** for steady operations,
 **≥20 fresh processes** for startup, and **≥1,000 actual final paint passes** for a frame
 distribution. Report the exact frame counts, discarded passes, dropped frames, audio underruns, raw
@@ -1399,10 +1399,10 @@ thresholds are proposals to be validated by paired runs on recorded hardware.
 Dependency DAG: `B0 → P1 → P2 → P3 → P4 → P5`. P1 waits for the complete reviewed/published
 storytold egui **P8** (E1–E21, P2b async W15P routing, P7 held-key pairing, P7b/E21b, P7c's
 selected `#8763`/`#8748` fixes and any justified `#8731`/`#8736` perf fix), the completed winit
-(W1–W27, W15P, W27 lifecycle), and craft-libs CL-1 and CL-2F after its DesignCraft/GridCraft
+(W1–W27, W15P, W27 lifecycle), and waraq-libs CL-1 and CL-2F after its DesignWaraq/GridWaraq
 pilots. P1 includes the compatible `IMEOutput` producer and all required fork API adaptations.
 There is no stock or intermediate-fork production stage. If a consumer already has an
-incompatible craft-ui/egui bump, it must be reconciled in this same atomic stage. P4 adds native
+incompatible waraq-ui/egui bump, it must be reconciled in this same atomic stage. P4 adds native
 language/platform evidence and optional language UI policy; reverting it never removes the P1
 compatibility adapter. P5 is measurement/docs only and requires final platform and performance
 acceptance.
@@ -1410,7 +1410,7 @@ acceptance.
 | Stage | Scope | Validation | Rollback |
 | --- | --- | --- | --- |
 | **B0** | Bench instrumentation only: samples/percentiles, final/discarded pass counters, logic-only tick, repaint observer, texture-byte counter, font-startup and WASM sizes, optional allocator; baseline run on B0-instrumented `9581b53c` (record patch SHA and lock) | `bench --ops --json` raw evidence; no behaviour change; gates | revert commit; baseline evidence retained |
-| **P1** | Final reviewed storytold dependency pins (complete egui P8: E1–E21 + P2b + P7 + P7b/E21b + P7c `#8763`/`#8748` + justified perf fixes; completed winit W1–W27 + W15P and W27 lifecycle fixes; craft-ui with CL-1 + CL-2F), including the viewer_text surrounding-text adapter and compatible `IMEOutput` literal, feature `clipboard`, `default_fonts` + `monochrome_emoji_fonts`; mechanical API migration (IDs, roles, `Ui::scope_id`, `Atom`/`IdSalt`, font bytes, `TextEdit::align`, `MouseWheelSource`, screenshot callback via the CL-2F slot, test `Event`s); **actual strict kittest accessibility names and glyph fixes** until all tests pass with `check_accessibility: true` and missing-glyph `Panic`, with `allow_missing_glyphs` only on the two named script tests. No `with_accessibility_check(false)` anywhere. | `cargo xtask ci`; `cargo check/test --locked`; `cargo tree -d`; one-family/one-winit and wasm-target checks; all tests compile and pass | revert P1: restores the 0.36.2 lock; no data changes |
+| **P1** | Final reviewed storytold dependency pins (complete egui P8: E1–E21 + P2b + P7 + P7b/E21b + P7c `#8763`/`#8748` + justified perf fixes; completed winit W1–W27 + W15P and W27 lifecycle fixes; waraq-ui with CL-1 + CL-2F), including the viewer_text surrounding-text adapter and compatible `IMEOutput` literal, feature `clipboard`, `default_fonts` + `monochrome_emoji_fonts`; mechanical API migration (IDs, roles, `Ui::scope_id`, `Atom`/`IdSalt`, font bytes, `TextEdit::align`, `MouseWheelSource`, screenshot callback via the CL-2F slot, test `Event`s); **actual strict kittest accessibility names and glyph fixes** until all tests pass with `check_accessibility: true` and missing-glyph `Panic`, with `allow_missing_glyphs` only on the two named script tests. No `with_accessibility_check(false)` anywhere. | `cargo xtask ci`; `cargo check/test --locked`; `cargo tree -d`; one-family/one-winit and wasm-target checks; all tests compile and pass | revert P1: restores the 0.36.2 lock; no data changes |
 | **P2** | Lifecycle: `tick`/`draw` split, injected app clock, focus, polls/playback/audio/project and workspace-layout autosave/events in tick, hidden `RequestPaintWhileHidden` (including queued screenshots, settling and playback/child viewports), synthetic-input generation guard, input-waiter ordering after draw, close guard, screenshot scheduling ownership | §8.3 tests; native hidden/minimized manual check; benchmark logic-only/idle | revert P2: returns work to `ui`; behaviour-only, no data |
 | **P3** | Accessibility completion (custom roles/names), glyph coverage, extended light/dark × 1.0/2.0 visual harness, geometry/pixel tests, style/visual adjustments if the tests show unintended movement | §8.4 tests, `cargo xtask assets` (only if PNG goldens), a required-adapter `ui_gpu.rs` run | revert P3: tests and names only (except any visual fix, which is isolated) |
 | **P4** | Extended language/platform qualification: `set_language`/`set_ui_language` policy where applicable, RTL UI-label tests, PRIMARY native capability matrix, clipboard/non-Latin shortcut and native IME rows. E21b/`IMEOutput` compatibility is already part of P1. | fork-required tests and native matrix using the same coherent dependency unit | revert P4 policy/test additions; retain P1 final pins and required adapters |
@@ -1442,11 +1442,11 @@ git grep -n 'with_accessibility_check(false)' -- crates apps # must be empty
    E1–E21 + P2b + P7 + P7b/E21b + P7c's selected `#8763`/`#8748` fixes + any justified
    `#8731`/`#8736` fix, and a completed storytold winit SHA with W1–W27 + W15P and the W27
    lifecycle fixes. Both must be reachable, immutable and fetchable with `--locked`.
-2. **craft-libs PR 199 base.** The implementation starts from merged PR 199 at
+2. **waraq-libs PR 199 base.** The implementation starts from merged PR 199 at
    `3832c47ef68a0e6214f2c1e85f3526b6adcb686e`; historical `8614e4a`/`1764bca` on old `main`
    `4919088` and the stale `b68de8c`/`ec8840a` trees must not be merged. The final immutable
-   craft-ui revision must keep registry `egui 0.37` and include CL-1 plus CL-2F.
-3. **CL-2F.** EffectWaraq requires the approved craft-ui slot helper at the CL-2F freeze in the
+   waraq-ui revision must keep registry `egui 0.37` and include CL-1 plus CL-2F.
+3. **CL-2F.** EffectWaraq requires the approved waraq-ui slot helper at the CL-2F freeze in the
    same atomic stage as P1; only the Design/Grid pilots use the provisional CL-2 revision. If
    CL-2F slips, P1 cannot claim screenshot completion done; no app-local channel or unbounded
    queue is an acceptable substitute.
@@ -1467,7 +1467,7 @@ git grep -n 'with_accessibility_check(false)' -- crates apps # must be empty
    light/dark × 1.0/2.0 set.
 9. **macOS evidence.** No macOS hardware is available to this task; the macOS gate (IME/NSRange,
    Command keys, title bar, hidden screenshots) remains unresolved until real evidence exists.
-10. **Windows evidence.** Requires a `craft-windows` clone and the task workflow; the Basic Render
+10. **Windows evidence.** Requires a `waraq-windows` clone and the task workflow; the Basic Render
     Driver is software and cannot stand in for a real GPU result.
 11. **Linux Wayland/PRIMARY and physical GPU.** The planning host has no display session (only an
     i915 render node), so a headless wgpu adapter run is possible but Wayland/PRIMARY/real
@@ -1517,7 +1517,7 @@ git grep -n 'with_accessibility_check(false)' -- crates apps # must be empty
   worker feature. The review's Linux "no display means no X11 evidence" is narrowed to the parts
   that genuinely need a real compositor/physical GPU; Xvfb + WM + IME can qualify X11 focus,
   clipboard/PRIMARY and X11 IME behaviour.
-- The pinned fork, winit, craft-libs and PR 199 can move before implementation; every plan stage
+- The pinned fork, winit, waraq-libs and PR 199 can move before implementation; every plan stage
   records the exact SHAs it was reviewed against.
 
 
@@ -1525,9 +1525,9 @@ git grep -n 'with_accessibility_check(false)' -- crates apps # must be empty
 
 The user clarified that reviewed plans remain local and implementation proceeds before publication. The earlier requirement to publish/land this plan first is superseded; pushes and PR publication still require explicit approval.
 
-Canonical `storytold/effectcraft` `main` now resolves to `f6ef1a790625657259f449f3f4f0773d7df449bb`. The owned checkout was fast-forwarded to this revision. Earlier baseline SHAs and line anchors above are retained as historical review evidence; use this new revision and its exact lockfile for current-main integration and paired measurements. The original refs remain reachable.
+Canonical `waraq-apps/effectwaraq` `main` now resolves to `f6ef1a790625657259f449f3f4f0773d7df449bb`. The owned checkout was fast-forwarded to this revision. Earlier baseline SHAs and line anchors above are retained as historical review evidence; use this new revision and its exact lockfile for current-main integration and paired measurements. The original refs remain reachable.
 
-Preserve queue4096/click1–512/drag<=2048 validation and refusal-without-mutation test; these limits differ from FilmCraft. Preserve chrono feature split.
+Preserve queue4096/click1–512/drag<=2048 validation and refusal-without-mutation test; these limits differ from FilmWaraq. Preserve chrono feature split.
 
 The complete static delta review and exact old/new object identities are retained in the task evidence: `canonical-diffs-refresh-20261023.json` and `overnight-consumer-review-20261023.md`. This amendment claims no new build, native GUI or performance acceptance.
 
@@ -1541,7 +1541,7 @@ generates the lockfile). Local dependency redirects are the parent's (unpublishe
 
 - `egui`/`eframe`/`egui_kittest` moved to `0.37` with explicit
   `egui` features `default_fonts` + `monochrome_emoji_fonts` and `eframe/clipboard` on the UI
-  crate and desktop app. The `craft-ui` revision is unchanged (the 0.36-era pin) with a TODO:
+  crate and desktop app. The `waraq-ui` revision is unchanged (the 0.36-era pin) with a TODO:
   the reviewed CL-1 + CL-2F revision is the parent's to supply; no remote revision was invented.
 - `Id::new`→`Id::unique` everywhere (603 occurrences); `Ui::id`→`Ui::scope_id`;
   `UiStack.id`→`UiStack.scope_id`; `WidgetType`→`egui::Role` (ColorButton→ColorWell,
@@ -1550,7 +1550,7 @@ generates the lockfile). Local dependency redirects are the parent's (unpublishe
   `TextEdit::vertical_align`→`align(Align2::LEFT_CENTER)`; `Event::MouseWheel` gained
   `source: MouseWheelSource::Wheel` in the control channel and every test.
 - Screenshots replaced `UserData`/`Event::Screenshot` token scanning with
-  `craft_ui::capture::CaptureSlot`: 4 outstanding requests, 128 MiB per image and 256 MiB
+  `waraq_ui::capture::CaptureSlot`: 4 outstanding requests, 128 MiB per image and 256 MiB
   aggregate reservations from checked geometry, issuance only after 3 settled non-discarded
   passes plus 0.35 s, geometry-epoch binding (window position excluded), stale-epoch retry and
   rejection, deadlines, cancellation and late-callback release. The callback holds only the weak
@@ -1560,11 +1560,11 @@ generates the lockfile). Local dependency redirects are the parent's (unpublishe
 
 **Lifecycle**
 
-- `EffectcraftApp::tick` (all eframe logic callbacks, including hidden logic-only ones): engine and
+- `EffectwaraqApp::tick` (all eframe logic callbacks, including hidden logic-only ones): engine and
   background queues, script tasks, engine events, native command inbox, close guard, window title,
   project auto-save, workspace-layout auto-save, memory watch/home-on-open, playback + audio,
   control channel, screenshot completion/issuance, and `RequestPaintWhileHidden` when a UI pass is
-  needed. `EffectcraftApp::draw` (the root `Ui`): language/theme/font setup (the existing two-pass
+  needed. `EffectwaraqApp::draw` (the root `Ui`): language/theme/font setup (the existing two-pass
   font warm-up), input-driven shortcuts, layout, panels, dialogs, dropped files, Video Preview,
   workspace-state observation, plus the pass geometry/epoch and the `AfterInput` acknowledgement on
   the final non-discarded pass.
@@ -1599,7 +1599,7 @@ generates the lockfile). Local dependency redirects are the parent's (unpublishe
 
 **Known remaining gates**
 
-- Parent must generate `Cargo.lock`, supply the local patch config and the reviewed craft-ui
+- Parent must generate `Cargo.lock`, supply the local patch config and the reviewed waraq-ui
   revision, then run the repository gates. Strict kittest accessibility is still on: stock
   `TextEdit`/`DragValue`/`Slider` fields without a label or hint will be reported (no global or
   per-builder opt-out was added).

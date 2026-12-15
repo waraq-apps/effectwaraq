@@ -4,7 +4,7 @@ use super::descriptor::desc_err;
 use super::limits::{Budget, DECODE_BUDGET, Error, Result, decode_pixels, finite_sample, release_bytes, too_large};
 use super::model::{ColorMode, Layer, Pixels, Rect};
 use super::{Psd, Reader};
-use craft_psd::compression::PlaneStream;
+use waraq_psd::compression::PlaneStream;
 use std::borrow::Cow;
 
 impl Psd {
@@ -57,13 +57,13 @@ impl Psd {
         let zip_limit = if matches!(comp, 2 | 3) { plane_size.checked_mul(want).ok_or_else(|| too_large(w, h))? } else { 0 };
         let rest = r.bytes(r.remaining())?;
         PlaneStream::open(
-            craft_psd::Compression::from_u16(comp),
+            waraq_psd::Compression::from_u16(comp),
             rest,
             total,
             h,
-            if self.psb { craft_psd::Version::Psb } else { craft_psd::Version::Psd },
+            if self.psb { waraq_psd::Version::Psb } else { waraq_psd::Version::Psd },
             zip_limit,
-            |bytes| budget.charge(bytes as u64).map_err(|e| craft_psd::PsdError::Unsupported(e.to_string())),
+            |bytes| budget.charge(bytes as u64).map_err(|e| waraq_psd::PsdError::Unsupported(e.to_string())),
         )
         .map_err(desc_err)
     }
@@ -95,7 +95,7 @@ impl Psd {
     fn unpack_plane(planes: &mut PlaneStream<'_>, c: usize, rowb: usize, h: usize, budget: &mut Budget) -> Result<Vec<u8>> {
         let mut out = budget.vec::<u8>(rowb.checked_mul(h).ok_or(Error::Truncated)?)?;
         planes.next_rle_plane_into(c, rowb, h, true, &mut out).map_err(|e| match e {
-            craft_psd::PsdError::UnexpectedEof { .. } | craft_psd::PsdError::Decompress(_) => Error::Truncated,
+            waraq_psd::PsdError::UnexpectedEof { .. } | waraq_psd::PsdError::Decompress(_) => Error::Truncated,
             other => Error::Invalid(other.to_string()),
         })?;
         Ok(out)
@@ -142,12 +142,12 @@ impl Psd {
             return Ok(());
         }
         let rows = (v.len() / rowb).min(h);
-        let layout = craft_psd::compression::PlaneLayout {
+        let layout = waraq_psd::compression::PlaneLayout {
             planes: 1,
             width: w,
             height: rows,
             depth,
-            version: if self.psb { craft_psd::Version::Psb } else { craft_psd::Version::Psd },
+            version: if self.psb { waraq_psd::Version::Psb } else { waraq_psd::Version::Psd },
         };
         let mut scratch = if depth == 32 {
             let scratch = budget.filled(rowb, 0u8)?;
@@ -157,7 +157,7 @@ impl Psd {
         } else {
             Vec::new()
         };
-        let result = craft_psd::compression::unpredict_with_scratch(&mut v[..rows * rowb], &layout, &mut scratch);
+        let result = waraq_psd::compression::unpredict_with_scratch(&mut v[..rows * rowb], &layout, &mut scratch);
         budget.release(scratch.len() as u64);
         result.map_err(|e| Error::Invalid(e.to_string()))
     }
@@ -462,8 +462,8 @@ impl Psd {
 pub(crate) fn unpack_bits(src: &[u8], row: usize, out: &mut Vec<u8>) -> Result<()> {
     // The production caller already charges/reserves the complete plane in Budget.
     // Keep the shared recovery API bounded to this row; never relax the app budget.
-    craft_psd::compression::packbits::decode_padded_into(src, row, row, out).map_err(|error| match error {
-        craft_psd::PsdError::Decompress(_) => Error::Truncated,
+    waraq_psd::compression::packbits::decode_padded_into(src, row, row, out).map_err(|error| match error {
+        waraq_psd::PsdError::Decompress(_) => Error::Truncated,
         other => Error::Invalid(other.to_string()),
     })
 }

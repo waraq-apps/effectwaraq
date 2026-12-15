@@ -4,13 +4,13 @@
 
 use std::sync::Arc;
 
-use effectcraft_effects::{EffectEnv, EffectHost, LayerPixels};
-use effectcraft_keyframe::Value;
-use effectcraft_project::{BitDepth, Footage, ItemId};
-use effectcraft_raster::channels3d::{BACKGROUND_DEPTH, crypto_float, crypto_hash};
-use effectcraft_raster::{AuxChannels, Image};
-use effectcraft_render::{Backend, FootageSource, RenderOpts, Renderer};
-use effectcraft_time::Tick;
+use effectwaraq_effects::{EffectEnv, EffectHost, LayerPixels};
+use effectwaraq_keyframe::Value;
+use effectwaraq_project::{BitDepth, Footage, ItemId};
+use effectwaraq_raster::channels3d::{BACKGROUND_DEPTH, crypto_float, crypto_hash};
+use effectwaraq_raster::{AuxChannels, Image};
+use effectwaraq_render::{Backend, FootageSource, RenderOpts, Renderer};
+use effectwaraq_time::Tick;
 
 use crate::tests::{Pattern, Scene, c, check, diff, gpu, n, opts, pattern, set, tolerance};
 
@@ -103,10 +103,10 @@ pub(crate) fn aux_scene(w: u32, h: u32, scale: f64) -> AuxChannels {
 /// differ by more than 1e-3).
 pub(crate) fn direct(id: &str, vals: &[(&str, Value)], allow: f64) {
     let Some(g) = gpu() else { return };
-    let spec = effectcraft_effects::find(id).unwrap();
+    let spec = effectwaraq_effects::find(id).unwrap();
     let size = [70.0, 44.0];
     let mut params =
-        effectcraft_effects::Params { values: spec.params.iter().map(|ps| (ps.id.to_string(), effectcraft_effects::default_value(ps, size))).collect() };
+        effectwaraq_effects::Params { values: spec.params.iter().map(|ps| (ps.id.to_string(), effectwaraq_effects::default_value(ps, size))).collect() };
     for (k, v) in vals {
         params.values.insert(k.to_string(), v.clone());
     }
@@ -124,8 +124,8 @@ pub(crate) fn direct(id: &str, vals: &[(&str, Value)], allow: f64) {
                     }
                 }
             }
-            let buf = effectcraft_effects::Buf { img, offset, scale };
-            let ctx = || effectcraft_effects::EffectCtx {
+            let buf = effectwaraq_effects::Buf { img, offset, scale };
+            let ctx = || effectwaraq_effects::EffectCtx {
                 params: &params,
                 time: 0.25,
                 layer_size: size,
@@ -135,7 +135,7 @@ pub(crate) fn direct(id: &str, vals: &[(&str, Value)], allow: f64) {
             };
             let cpu = (spec.render)(&ctx(), buf.clone());
             let out =
-                effectcraft_render::Accelerator::effects(g, &[effectcraft_render::FxStep { spec, ctx: ctx() }], &buf, None).expect("the GPU runs the effect");
+                effectwaraq_render::Accelerator::effects(g, &[effectwaraq_render::FxStep { spec, ctx: ctx() }], &buf, None).expect("the GPU runs the effect");
             assert_eq!((out.offset, out.scale), (cpu.offset, cpu.scale), "{id}: geometry");
             let d = diff(&cpu.img, &out.img, 1e-3);
             assert!(
@@ -209,10 +209,10 @@ fn on() -> Value {
 }
 
 /// #474: every effect done here reads aux channels, so the session gives the media layer its
-/// footage ([`effectcraft_effects::reads_aux`]).
+/// footage ([`effectwaraq_effects::reads_aux`]).
 #[test]
 fn every_effect_here_reads_aux() {
-    assert!(crate::fx_depth::IDS.iter().all(|i| effectcraft_effects::reads_aux(i)));
+    assert!(crate::fx_depth::IDS.iter().all(|i| effectwaraq_effects::reads_aux(i)));
 }
 
 #[test]
@@ -259,7 +259,7 @@ fn ids_and_cryptomatte() {
 }
 
 /// The GPU skips the ID colours for displays that do not read them
-/// ([`effectcraft_effects::CryptoOutput::for_display`]): every display × Matte Only must still match
+/// ([`effectwaraq_effects::CryptoOutput::for_display`]): every display × Matte Only must still match
 /// the CPU effect, so a shader that starts reading RGB in another mode fails here. Matte Only is
 /// checked both ways: the matte in RGB over alpha 1 (#3127) and, for older projects, in alpha too.
 #[test]
@@ -272,7 +272,7 @@ fn cryptomatte_every_display_matches_the_cpu() {
                     ("selection", Value::Str("beta, delta".into())),
                     ("display", e(display)),
                     ("matteOnly", Value::Bool(matte_only)),
-                    (effectcraft_effects::MATTE_ONLY_IN_ALPHA, Value::Bool(in_alpha)),
+                    (effectwaraq_effects::MATTE_ONLY_IN_ALPHA, Value::Bool(in_alpha)),
                 ],
             );
         }
@@ -281,18 +281,18 @@ fn cryptomatte_every_display_matches_the_cpu() {
 
 /// Cryptomatte alone on a `scale` buffer of the 70 × 44 layer over `host`, on the GPU and the
 /// CPU: (GPU, CPU, the Cryptomatte planes the GPU uploaded, the uploads counted by the context).
-fn crypto_direct(host: &AuxHost, vals: &[(&str, Value)], scale: f64) -> Option<(Image, Image, Vec<(effectcraft_effects::CryptoOutput, u32, u32, usize)>, u64)> {
+fn crypto_direct(host: &AuxHost, vals: &[(&str, Value)], scale: f64) -> Option<(Image, Image, Vec<(effectwaraq_effects::CryptoOutput, u32, u32, usize)>, u64)> {
     let g = gpu()?;
-    let spec = effectcraft_effects::find("ec.3d.cryptomatte").unwrap();
+    let spec = effectwaraq_effects::find("ec.3d.cryptomatte").unwrap();
     let size = [70.0, 44.0];
     let mut params =
-        effectcraft_effects::Params { values: spec.params.iter().map(|ps| (ps.id.to_string(), effectcraft_effects::default_value(ps, size))).collect() };
+        effectwaraq_effects::Params { values: spec.params.iter().map(|ps| (ps.id.to_string(), effectwaraq_effects::default_value(ps, size))).collect() };
     for (k, v) in vals {
         params.values.insert(k.to_string(), v.clone());
     }
     let (w, h) = ((size[0] * scale) as u32, (size[1] * scale) as u32);
-    let buf = effectcraft_effects::Buf { img: pattern(5, w, h), offset: [0.0; 2], scale };
-    let ctx = || effectcraft_effects::EffectCtx {
+    let buf = effectwaraq_effects::Buf { img: pattern(5, w, h), offset: [0.0; 2], scale };
+    let ctx = || effectwaraq_effects::EffectCtx {
         params: &params,
         time: 0.0,
         layer_size: size,
@@ -303,7 +303,7 @@ fn crypto_direct(host: &AuxHost, vals: &[(&str, Value)], scale: f64) -> Option<(
     let cpu = (spec.render)(&ctx(), buf.clone());
     let planes = || crate::fx_depth::PLANE_UPLOADS.lock().unwrap().len();
     let (before, uploads) = (planes(), g.ctx.transfer_stats().uploads);
-    let out = effectcraft_render::Accelerator::effects(g, &[effectcraft_render::FxStep { spec, ctx: ctx() }], &buf, None).expect("the GPU runs the effect");
+    let out = effectwaraq_render::Accelerator::effects(g, &[effectwaraq_render::FxStep { spec, ctx: ctx() }], &buf, None).expect("the GPU runs the effect");
     let uploads = g.ctx.transfer_stats().uploads - uploads;
     let uploaded = crate::fx_depth::PLANE_UPLOADS.lock().unwrap()[before..].to_vec();
     Some((out.img, cpu.img, uploaded, uploads))
@@ -316,7 +316,7 @@ fn crypto_direct(host: &AuxHost, vals: &[(&str, Value)], scale: f64) -> Option<(
 /// else of the channels (the context's own uploads are the layer's buffer alone).
 #[test]
 fn cryptomatte_full_resolution_uploads_only_the_matte_and_is_bit_identical() {
-    use effectcraft_effects::CryptoOutput;
+    use effectwaraq_effects::CryptoOutput;
     let host = AuxHost(Arc::new(aux_scene(70, 44, 1.0)));
     for (vals, output, exact) in [
         (vec![("matteOnly", on())], CryptoOutput::Matte, true),
@@ -345,7 +345,7 @@ fn cryptomatte_full_resolution_uploads_only_the_matte_and_is_bit_identical() {
 /// four bytes each) and shows what the CPU effect shows.
 #[test]
 fn cryptomatte_half_resolution_uploads_the_filtered_matte() {
-    use effectcraft_effects::CryptoOutput;
+    use effectwaraq_effects::CryptoOutput;
     let host = AuxHost(Arc::new(aux_scene(70, 44, 1.0)));
     let vals = [("selection", Value::Str("beta, delta".into())), ("matteOnly", on())];
     let Some((gpu_img, cpu_img, planes, uploads)) = crypto_direct(&host, &vals, 0.5) else { return };
@@ -364,7 +364,7 @@ fn cryptomatte_half_resolution_uploads_the_filtered_matte() {
 #[test]
 fn cryptomatte_planes_are_kept_per_frame_and_selection() {
     use crate::fx_depth::matte_cache;
-    use effectcraft_effects::CryptoOutput;
+    use effectwaraq_effects::CryptoOutput;
     crate::tests::hold_gpu_lock();
     let a = Arc::new(aux_scene(70, 44, 1.0));
     let sel = vec![crypto_hash("beta")];
@@ -398,7 +398,7 @@ fn cryptomatte_planes_are_kept_per_frame_and_selection() {
 #[test]
 fn a_plane_over_the_byte_limit_is_kept_only_under_a_budget() {
     use crate::fx_depth::matte_cache;
-    use effectcraft_effects::CryptoOutput;
+    use effectwaraq_effects::CryptoOutput;
     crate::tests::hold_gpu_lock();
     let sel = vec![crypto_hash("beta")];
     let a = Arc::new(aux_scene(70, 44, 1.0));
@@ -417,7 +417,7 @@ fn a_plane_over_the_byte_limit_is_kept_only_under_a_budget() {
 #[test]
 fn a_held_plane_of_gone_channels_is_not_offered() {
     use crate::fx_depth::matte_cache;
-    use effectcraft_effects::CryptoOutput;
+    use effectwaraq_effects::CryptoOutput;
     crate::tests::hold_gpu_lock();
     let gone = Arc::new(aux_scene(70, 44, 1.0));
     let held = matte_cache::plane(&gone, "CryptoObject", &[crypto_hash("beta")], CryptoOutput::Matte, 1.0);
@@ -437,7 +437,7 @@ fn a_held_plane_of_gone_channels_is_not_offered() {
 #[test]
 fn the_entry_limit_holds_while_renders_hold_every_plane() {
     use crate::fx_depth::matte_cache;
-    use effectcraft_effects::CryptoOutput;
+    use effectwaraq_effects::CryptoOutput;
     crate::tests::hold_gpu_lock();
     let a = Arc::new(aux_scene(70, 44, 1.0));
     let held: Vec<_> = (0..40u32).map(|i| matte_cache::plane_held_to(&a, "CryptoObject", &[i], CryptoOutput::Matte, usize::MAX, usize::MAX)).collect();
@@ -451,7 +451,7 @@ fn the_entry_limit_holds_while_renders_hold_every_plane() {
 #[test]
 fn an_oversized_plane_is_kept_beside_a_held_one_under_a_budget() {
     use crate::fx_depth::matte_cache;
-    use effectcraft_effects::CryptoOutput;
+    use effectwaraq_effects::CryptoOutput;
     crate::tests::hold_gpu_lock();
     let a = Arc::new(aux_scene(70, 44, 1.0));
     // (each Matte plane: 70 × 44 × 4 bytes, over a 100-byte limit; the budget holds them)
@@ -472,6 +472,6 @@ fn extractor() {
     case("ec.3d.extractor", &[("red", Value::Str("A".into())), ("blackPoint", n(0.2)), ("whitePoint", n(0.8)), ("clip", on())]);
     case("ec.3d.extractor", &[("green", Value::Str("".into())), ("alpha", Value::Str("nothing".into()))]);
     // `(copy)` reads the input's own channel, not the footage's R plane of aux_scene.
-    let copy = || Value::Str(effectcraft_effects::EXTRACTOR_COPY.into());
+    let copy = || Value::Str(effectwaraq_effects::EXTRACTOR_COPY.into());
     case("ec.3d.extractor", &[("red", copy()), ("green", Value::Str("Coverage".into())), ("alpha", copy())]);
 }

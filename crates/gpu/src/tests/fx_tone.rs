@@ -1,11 +1,11 @@
 //! GPU colour-correction family effects vs the CPU effects (the oracle): direct on a buffer at
 //! full and half resolution, as adjustment, and composited at 8 and 32 bpc.
 
-use effectcraft_color::Label;
-use effectcraft_keyframe::{Keyframe, Value};
-use effectcraft_project::{BitDepth, Comp, ItemKind, LayerSource, build};
-use effectcraft_render::RenderOpts;
-use effectcraft_time::{FrameRate, Tick};
+use effectwaraq_color::Label;
+use effectwaraq_keyframe::{Keyframe, Value};
+use effectwaraq_project::{BitDepth, Comp, ItemKind, LayerSource, build};
+use effectwaraq_render::RenderOpts;
+use effectwaraq_time::{FrameRate, Tick};
 
 use crate::tests::{Scene, c, check, compare_at, effect_case, effect_direct, effect_direct_on, n, opts, set};
 
@@ -81,7 +81,7 @@ fn levels_stays_finite_and_matches_the_cpu_with_clipping_off() {
 fn levels_matches_the_cpu_at_the_edge_of_f32() {
     let edge = [f32::from_bits(0x7f3f_ffff), f32::MAX, 0.0071313, -f32::MAX, 0.25];
     let source = |w: u32, h: u32| {
-        let mut img = effectcraft_raster::Image::new(w, h);
+        let mut img = effectwaraq_raster::Image::new(w, h);
         for (i, px) in img.data.iter_mut().enumerate() {
             *px = [edge[i % 5], edge[(i + 1) % 5], edge[(i + 2) % 5], 1.0];
         }
@@ -103,8 +103,8 @@ fn levels_matches_the_cpu_at_the_edge_of_f32() {
     }
 }
 
-fn filled(px: [f32; 4]) -> impl Fn(u32, u32) -> effectcraft_raster::Image + Copy {
-    move |w, h| effectcraft_raster::Image::filled(w, h, px)
+fn filled(px: [f32; 4]) -> impl Fn(u32, u32) -> effectwaraq_raster::Image + Copy {
+    move |w, h| effectwaraq_raster::Image::filled(w, h, px)
 }
 
 fn levels_first_pixel(vals: &[(String, Value)], px: [f32; 4]) -> Vec<[f32; 4]> {
@@ -231,7 +231,7 @@ fn colour_replacement() {
     effect_case("ec.color.photofilter", &[]);
     effect_case(
         "ec.color.photofilter",
-        &[("filter", e(effectcraft_effects::PHOTO_FILTER_CUSTOM)), ("color", c(0.2, 0.7, 0.4)), ("density", n(60.0)), ("preserveLuminosity", off())],
+        &[("filter", e(effectwaraq_effects::PHOTO_FILTER_CUSTOM)), ("color", c(0.2, 0.7, 0.4)), ("density", n(60.0)), ("preserveLuminosity", off())],
     );
     effect_case("ec.color.changetocolor", &[("from", c(0.8, 0.4, 0.3)), ("to", c(0.2, 0.5, 0.9)), ("toleranceGroup/hue", n(15.0))]);
     effect_case(
@@ -365,10 +365,10 @@ fn color_stabilizer() {
 #[test]
 fn levels_ic_is_finite_at_the_ends_of_its_ranges() {
     let Some(g) = crate::tests::gpu() else { return };
-    let spec = effectcraft_effects::find("ec.color.levelsic").unwrap();
+    let spec = effectwaraq_effects::find("ec.color.levelsic").unwrap();
     let size = [16.0, 8.0];
     let mut params =
-        effectcraft_effects::Params { values: spec.params.iter().map(|ps| (ps.id.to_string(), effectcraft_effects::default_value(ps, size))).collect() };
+        effectwaraq_effects::Params { values: spec.params.iter().map(|ps| (ps.id.to_string(), effectwaraq_effects::default_value(ps, size))).collect() };
     for (k, v) in [
         ("rgb/rgbInWhite", n(0.2)),
         ("rgb/rgbGamma", n(0.0)),
@@ -383,9 +383,9 @@ fn levels_ic_is_finite_at_the_ends_of_its_ranges() {
     for p in &mut img.data {
         *p = p.map(|v| v * 3.0);
     }
-    let buf = effectcraft_effects::Buf { img, offset: [0.0, 0.0], scale: 1.0 };
-    let ctx = effectcraft_effects::EffectCtx { params: &params, time: 0.0, layer_size: size, seed: 1, adjustment: false, env: Default::default() };
-    let out = effectcraft_render::Accelerator::effects(g, &[effectcraft_render::FxStep { spec, ctx }], &buf, None)
+    let buf = effectwaraq_effects::Buf { img, offset: [0.0, 0.0], scale: 1.0 };
+    let ctx = effectwaraq_effects::EffectCtx { params: &params, time: 0.0, layer_size: size, seed: 1, adjustment: false, env: Default::default() };
+    let out = effectwaraq_render::Accelerator::effects(g, &[effectwaraq_render::FxStep { spec, ctx }], &buf, None)
         .expect("the GPU runs Levels (Individual Controls)");
     assert!(out.img.data.iter().flatten().all(|v| v.is_finite()), "{:?}", out.img.data.iter().find(|p| p.iter().any(|v| !v.is_finite())));
 }

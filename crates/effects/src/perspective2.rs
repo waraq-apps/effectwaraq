@@ -4,10 +4,10 @@
 
 use std::f64::consts::PI;
 
-use effectcraft_color::luminance;
-use effectcraft_keyframe::Value;
-use effectcraft_project::ParamUi;
-use effectcraft_raster::{Image, Px};
+use effectwaraq_color::luminance;
+use effectwaraq_keyframe::Value;
+use effectwaraq_project::ParamUi;
+use effectwaraq_raster::{Image, Px};
 use rayon::prelude::*;
 
 use crate::perspective::spec;
@@ -49,7 +49,7 @@ fn cc_environment(ctx: &EffectCtx, mut b: Buf) -> Buf {
     let env = ctx.layer_param("environment", true).unwrap_or_else(|| LayerPixels { buf: b.clone(), size: ctx.layer_size });
     let env_img = if ctx.params.b("filterEnvironment") {
         let s = 2.0 * env.buf.scale;
-        effectcraft_raster::gaussian_blur(&env.buf.img, s, s, true)
+        effectwaraq_raster::gaussian_blur(&env.buf.img, s, s, true)
     } else {
         env.buf.img.clone()
     };

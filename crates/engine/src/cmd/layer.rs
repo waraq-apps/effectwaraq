@@ -1,13 +1,13 @@
 //! Layer menu.
 
-use effectcraft_color::{BlendMode, Label};
-use effectcraft_keyframe::{Justify, TextDoc, Value as KV};
-use effectcraft_project::build::{self, Ids};
-use effectcraft_project::{
+use effectwaraq_color::{BlendMode, Label};
+use effectwaraq_keyframe::{Justify, TextDoc, Value as KV};
+use effectwaraq_project::build::{self, Ids};
+use effectwaraq_project::{
     Comp, FootageKind, FrameBlend, GroupKind, ItemId, ItemKind, Layer, LayerId, LayerSource, MaskMode, MatteKind, Node, Project, PropGroup, Quality, Solid,
     TrackMatte, limits,
 };
-use effectcraft_time::Tick;
+use effectwaraq_time::Tick;
 use serde_json::{Value, json};
 
 use super::{CommandSpec, b_p, bad, comp_id, f_p, has_comp, has_layers, layer_mut, layer_p, layers_or, layers_p, merge_p, resolve_layer, str_p, unlocked};

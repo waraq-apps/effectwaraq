@@ -7,13 +7,13 @@ manual actors dispatches them. There is no schedule yet. The installed policy
 structure; `producer_workflow_id` is the registered `nightly.yml` workflow id, read with:
 
 ```bash
-gh api repos/storytold/effectcraft/actions/workflows/nightly.yml --jq .id
+gh api repos/waraq-apps/effectwaraq/actions/workflows/nightly.yml --jq .id
 ```
 
 The callers pass no platform secrets. The unsigned reusable caller's maximum OIDC/attestation
 permissions are for its isolated attester; its compiler narrows to contents and Actions read
 only, with no OIDC, attestation write, release environment or platform signing secrets.
-Shared tooling is pinned to `be00e5ccd18b68e950c8a08532f2230e7c3d0cba`, the craft-common-actions
+Shared tooling is pinned to `be00e5ccd18b68e950c8a08532f2230e7c3d0cba`, the waraq-common-actions
 main commit that merged #371 (the
 candidate is admitted on the built commit's own Sonar analysis, not main's latest) after
 #370 (the Windows and macOS nightly
@@ -43,7 +43,7 @@ between `release` and `nightly-signer`, so the switch happens before the first p
 
 Existing stable workflows are unchanged.
 
-**The shared pipeline is included.** This pin contains craft-common-actions #363, which runs the
+**The shared pipeline is included.** This pin contains waraq-common-actions #363, which runs the
 shared nightly pipeline for any reviewed `nightly-apps.json` registry app: the signer passes
 `app-name` and the shared scripts derive this app's names from that row, so no shared-workflow port
 is still outstanding. The app's registry row is the admission boundary for what the producer may build, and
@@ -75,14 +75,14 @@ Read on 2026-11-24; re-read anything that may have moved  before `nightly-signer
 
 | Field | Value | Source |
 |---|---|---|
-| `repository_id` | `1400136506` | `gh api repos/storytold/effectcraft --jq .id` |
-| `producer_workflow_id` | `429759943` | `gh api repos/storytold/effectcraft/actions/workflows/nightly.yml` (path `.github/workflows/nightly.yml`, state `active`) |
-| `producer_tooling_revision`, `signer_tooling_revision`, `producer_workflow_ref` | `be00e5cc…` (craft-common-actions exact-analysis admission, #371 after #370 and #369, following #364) | The callers' pin |
+| `repository_id` | `1400136506` | `gh api repos/waraq-apps/effectwaraq --jq .id` |
+| `producer_workflow_id` | `429759943` | `gh api repos/waraq-apps/effectwaraq/actions/workflows/nightly.yml` (path `.github/workflows/nightly.yml`, state `active`) |
+| `producer_tooling_revision`, `signer_tooling_revision`, `producer_workflow_ref` | `be00e5cc…` (waraq-common-actions exact-analysis admission, #371 after #370 and #369, following #364) | The callers' pin |
 | `manual_actors` / `automatic_signer_actors` | the five release managers / `[]` | release-managers team (id 19837241) members who can push; equals the producer caller's `manual-actors` |
 | `max_age_seconds`, `max_artifact_bytes` | `86400`, `2147483648` | Go-live checklist |
 | `platforms` | three rows | Storytold stable signing identities (`Learning Machines Inc` Windows Authenticode, Linux OpenPGP `2B76741B414AAD6CD33E631213A005C0B9D7C3ED`, Apple Team `DJ6XS33FX8`) |
 | `candidate_policy.required_workflows` | CI (`ci.yml`, workflow `380135792`), `gate / gate (ubuntu-24.04)`, `gate / lint (ubuntu-24.04)` | Workflow list API and recent main push run |
-| `candidate_policy.sonar` | `storytold` / `storytold_effectcraft`, app `12526` | `sonar-project.properties`; SonarCloud check on main commits |
+| `candidate_policy.sonar` | `storytold` / `storytold_effectwaraq`, app `12526` | `sonar-project.properties`; SonarCloud check on main commits |
 | Sonar conditions | `new_security_rating` accepted (max 5); the other five required | Standard Storytold SonarCloud quality gate |
 | Sonar `issue_types` / `debt` | `VULNERABILITY`; `[]` | Refresh from `api/issues/search` on main before promoting to `release` |
 
@@ -101,7 +101,7 @@ those values in the same reviewed change that promotes the policy to `release`.
   cancellation is off and `queue: max` must be hosted-qualified. The caller itself passes no
   credentials; only the shared callee's sign jobs bind the `release` environment.
 - Shared reusable entrypoints are `nightly-unsigned.yml` and `nightly-release.yml` in
-  `storytold/craft-common-actions`. Both must resolve to a **real reviewed public immutable
+  `storytold/waraq-common-actions`. Both must resolve to a **real reviewed public immutable
   commit**; the defining workflow SHA and tooling input must match.
 - `packaging/windows/sign.ps1` is the app-owned Windows adapter. Invoke it only from the immutable
   **release execution SHA** checkout, never the producer's main source or extracted archive.
@@ -116,7 +116,7 @@ contacting GitHub:
   `.github/nightly-signing-policy.json`, and `automatic_signer_actors` is empty.
 - No nightly schedule is registered.
 - No cache actions, cache setup options, `environment:`, or `secrets` appear in the callers.
-- Root serialization in `nightly-sign.yml` keeps the fixed `effectcraft-nightly-release` group,
+- Root serialization in `nightly-sign.yml` keeps the fixed `effectwaraq-nightly-release` group,
   `queue: max`, and `cancel-in-progress: false`.
 - Both callers share one full 40-hex commit pin in `uses` and `tooling-revision`, matching the
   installed policy.

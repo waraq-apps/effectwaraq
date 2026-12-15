@@ -1,7 +1,7 @@
 //! Copied keyframes as After Effects keyframe text for other applications (#1908).
 
-use effectcraft_project::{LayerId, Uid};
-use effectcraft_time::Tick;
+use effectwaraq_project::{LayerId, Uid};
+use effectwaraq_time::Tick;
 use serde_json::json;
 
 use crate::{KeyRef, Session};
@@ -22,7 +22,7 @@ fn uid(s: &Session, lid: LayerId, path: &str) -> Uid {
     s.active_comp().unwrap().layer(lid).unwrap().props.prop(path).unwrap().uid
 }
 
-fn edit_layer(s: &mut Session, lid: LayerId, f: impl FnOnce(&mut effectcraft_project::Layer)) {
+fn edit_layer(s: &mut Session, lid: LayerId, f: impl FnOnce(&mut effectwaraq_project::Layer)) {
     let cid = s.active_comp_id().unwrap();
     f(std::sync::Arc::make_mut(&mut s.project).comp_mut(cid).unwrap().layer_mut(lid).unwrap());
 }

@@ -1,8 +1,8 @@
 //! The selection-aware Closed menu action. Explicit edits retain `mask.setClosed`'s API.
 
-use effectcraft_keyframe::Value as KV;
-use effectcraft_project::{GroupKind, Layer, LayerId, Node, PropGroup, Uid};
-use effectcraft_time::Tick;
+use effectwaraq_keyframe::Value as KV;
+use effectwaraq_project::{GroupKind, Layer, LayerId, Node, PropGroup, Uid};
+use effectwaraq_time::Tick;
 use serde_json::{Value, json};
 
 use super::super::{bad, layer_mut};

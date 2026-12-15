@@ -22,13 +22,13 @@
   "items": {
     "1": {
       "id": 1,
-      "name": "effectcraft-3456-shake.mp4",
+      "name": "effectwaraq-3456-shake.mp4",
       "label": "Aqua",
       "comment": "",
       "parent": null,
       "kind": {
         "type": "Footage",
-        "path": "/tmp/effectcraft-3456-shake.mp4",
+        "path": "/tmp/effectwaraq-3456-shake.mp4",
         "kind": "Video",
         "width": 160,
         "height": 120,
@@ -55,7 +55,7 @@
     },
     "2": {
       "id": 2,
-      "name": "effectcraft-3456-shake",
+      "name": "effectwaraq-3456-shake",
       "label": "Sandstone",
       "comment": "",
       "parent": null,
@@ -82,7 +82,7 @@
         "layers": [
           {
             "id": 3,
-            "name": "effectcraft-3456-shake.mp4",
+            "name": "effectwaraq-3456-shake.mp4",
             "source": {
               "type": "Footage",
               "item": 1
@@ -118,7 +118,7 @@
             "props": {
               "uid": 4,
               "match": "layer",
-              "name": "effectcraft-3456-shake.mp4",
+              "name": "effectwaraq-3456-shake.mp4",
               "kind": {
                 "kind": "Plain"
               },

@@ -11,61 +11,61 @@ rust-version = "1.95"
 repository = "https://github.com/waraq-apps/effectwaraq"
 
 [workspace.dependencies]
-craft-timeline = { git = "https://github.com/storytold/craft-libs", rev = "33be35625e252cc4f06aa375b3b428521faea37d", default-features = false }
-craft-mime = { version = "0.1.0", git = "https://github.com/storytold/craft-libs", rev = "8fa4db64a9bb943520259ea95331a303ba788f21" }
-craft-cms = { version = "0.1.0", git = "https://github.com/storytold/craft-libs", rev = "8fa4db64a9bb943520259ea95331a303ba788f21" }
-craft-pdf = { git = "https://github.com/storytold/craft-libs", rev = "8fa4db64a9bb943520259ea95331a303ba788f21", version = "=0.1.0", default-features = false, features = ["read"] }
-craft-docpath = { version = "0.1.0", git = "https://github.com/storytold/craft-libs", rev = "8fa4db64a9bb943520259ea95331a303ba788f21" }
-craft-jsonrpc = { version = "0.1.0", git = "https://github.com/storytold/craft-libs", rev = "8fa4db64a9bb943520259ea95331a303ba788f21" }
-craft-ecproj-format = { version = "0.1.0", git = "https://github.com/storytold/craft-libs", rev = "8fa4db64a9bb943520259ea95331a303ba788f21" }
-craft-ps = { version = "0.1.0", git = "https://github.com/storytold/craft-libs", rev = "8fa4db64a9bb943520259ea95331a303ba788f21", default-features = false, features = ["read"] }
-craft-exr = { version = "0.1.0", git = "https://github.com/storytold/craft-libs", rev = "241ed3863a4a269b414ace0faa41d4ee7a6a48a5" }
-craft-gif = { version = "0.1.0", git = "https://github.com/storytold/craft-libs", rev = "8fa4db64a9bb943520259ea95331a303ba788f21" }
-craft-tga = { version = "0.1.0", git = "https://github.com/storytold/craft-libs", rev = "33be35625e252cc4f06aa375b3b428521faea37d" }
-craft-codepage = { version = "0.1.0", git = "https://github.com/storytold/craft-libs", rev = "8fa4db64a9bb943520259ea95331a303ba788f21" }
-craft-svg = { version = "0.1.0", git = "https://github.com/storytold/craft-libs", rev = "8fa4db64a9bb943520259ea95331a303ba788f21" }
-craft-webp = { version = "0.1.0", git = "https://github.com/storytold/craft-libs", rev = "8fa4db64a9bb943520259ea95331a303ba788f21" }
-craft-lottie = { version = "0.1.0", git = "https://github.com/storytold/craft-libs", rev = "8fa4db64a9bb943520259ea95331a303ba788f21" }
-craft-mesh = { version = "0.1.0", git = "https://github.com/storytold/craft-libs", rev = "8fa4db64a9bb943520259ea95331a303ba788f21", default-features = false, features = ["stl", "obj", "gltf", "fbx"] }
-craft-texture = { version = "0.1.0", git = "https://github.com/storytold/craft-libs", rev = "8fa4db64a9bb943520259ea95331a303ba788f21", default-features = false }
-craft-aep = { version = "0.1.0", git = "https://github.com/storytold/craft-libs", rev = "8fa4db64a9bb943520259ea95331a303ba788f21" }
-craft-doc = { version = "0.1.0", git = "https://github.com/storytold/craft-libs", rev = "8fa4db64a9bb943520259ea95331a303ba788f21" }
-craft-vectorcraft-format = { version = "0.1.0", git = "https://github.com/storytold/craft-libs", rev = "8fa4db64a9bb943520259ea95331a303ba788f21" }
-# craft-update: app-specific pretend versions apply to startup and manual checks.
-craft-update = { git = "https://github.com/storytold/craft-libs", version = "=0.1.0", rev = "8fa4db64a9bb943520259ea95331a303ba788f21", features = ["ui"] }
-craft-nightly = { git = "https://github.com/storytold/craft-libs", rev = "1f6c3a21f85ed96f8fd4ddd5a959d4e1edbedb24" }
+waraq-timeline = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.2-effectwaraq-b", default-features = false }
+waraq-mime = { version = "0.1.0", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.2-effectwaraq" }
+waraq-cms = { version = "0.1.0", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.2-effectwaraq" }
+waraq-pdf = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.2-effectwaraq", version = "=0.1.0", default-features = false, features = ["read"] }
+waraq-docpath = { version = "0.1.0", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.2-effectwaraq" }
+waraq-jsonrpc = { version = "0.1.0", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.2-effectwaraq" }
+waraq-ecproj-format = { version = "0.1.0", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.2-effectwaraq" }
+waraq-ps = { version = "0.1.0", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.2-effectwaraq", default-features = false, features = ["read"] }
+waraq-exr = { version = "0.1.0", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.2-effectwaraq-c" }
+waraq-gif = { version = "0.1.0", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.2-effectwaraq" }
+waraq-tga = { version = "0.1.0", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.2-effectwaraq-b" }
+waraq-codepage = { version = "0.1.0", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.2-effectwaraq" }
+waraq-svg = { version = "0.1.0", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.2-effectwaraq" }
+waraq-webp = { version = "0.1.0", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.2-effectwaraq" }
+waraq-lottie = { version = "0.1.0", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.2-effectwaraq" }
+waraq-mesh = { version = "0.1.0", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.2-effectwaraq", default-features = false, features = ["stl", "obj", "gltf", "fbx"] }
+waraq-texture = { version = "0.1.0", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.2-effectwaraq", default-features = false }
+waraq-aep = { version = "0.1.0", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.2-effectwaraq" }
+waraq-doc = { version = "0.1.0", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.2-effectwaraq" }
+waraq-vectorwaraq-format = { version = "0.1.0", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.2-effectwaraq" }
+# waraq-update: app-specific pretend versions apply to startup and manual checks.
+waraq-update = { git = "https://github.com/waraq-apps/waraq-libs", version = "=0.1.0", tag = "v1.0.2-effectwaraq", features = ["ui"] }
+waraq-nightly = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.2-effectwaraq-d" }
 # internal
-effectcraft-time = { path = "crates/time" }
-effectcraft-geom = { path = "crates/geom" }
-effectcraft-color = { path = "crates/color" }
-effectcraft-raster = { path = "crates/raster" }
-effectcraft-path = { path = "crates/path" }
-effectcraft-keyframe = { path = "crates/keyframe" }
-effectcraft-project = { path = "crates/project" }
-effectcraft-text = { path = "crates/text" }
-effectcraft-effects = { path = "crates/effects" }
-effectcraft-track = { path = "crates/track" }
-effectcraft-segment = { path = "crates/segment" }
-effectcraft-sam2 = { path = "crates/sam2" }
-effectcraft-model = { path = "crates/model" }
-effectcraft-render = { path = "crates/render" }
-effectcraft-gpu = { path = "crates/gpu" }
-effectcraft-media = { path = "crates/media" }
-effectcraft-export = { path = "crates/export" }
-effectcraft-expr = { path = "crates/expr" }
-effectcraft-lottie = { path = "crates/lottie" }
-effectcraft-interchange = { path = "crates/interchange" }
-effectcraft-pdf = { path = "crates/pdf" }
-effectcraft-psd = { path = "crates/psd" }
-effectcraft-aep = { path = "crates/aep" }
-effectcraft-svg = { path = "crates/svg" }
-effectcraft-engine = { path = "crates/engine" }
-effectcraft-host = { path = "crates/host" }
-effectcraft-ui-egui = { path = "crates/ui-egui" }
-effectcraft-automation = { path = "crates/automation" }
-effectcraft-script = { path = "crates/script" }
-effectcraft-plugin = { path = "crates/plugin" }
-effectcraft-helper-host = { path = "crates/helper-host" }
+effectwaraq-time = { path = "crates/time" }
+effectwaraq-geom = { path = "crates/geom" }
+effectwaraq-color = { path = "crates/color" }
+effectwaraq-raster = { path = "crates/raster" }
+effectwaraq-path = { path = "crates/path" }
+effectwaraq-keyframe = { path = "crates/keyframe" }
+effectwaraq-project = { path = "crates/project" }
+effectwaraq-text = { path = "crates/text" }
+effectwaraq-effects = { path = "crates/effects" }
+effectwaraq-track = { path = "crates/track" }
+effectwaraq-segment = { path = "crates/segment" }
+effectwaraq-sam2 = { path = "crates/sam2" }
+effectwaraq-model = { path = "crates/model" }
+effectwaraq-render = { path = "crates/render" }
+effectwaraq-gpu = { path = "crates/gpu" }
+effectwaraq-media = { path = "crates/media" }
+effectwaraq-export = { path = "crates/export" }
+effectwaraq-expr = { path = "crates/expr" }
+effectwaraq-lottie = { path = "crates/lottie" }
+effectwaraq-interchange = { path = "crates/interchange" }
+effectwaraq-pdf = { path = "crates/pdf" }
+effectwaraq-psd = { path = "crates/psd" }
+effectwaraq-aep = { path = "crates/aep" }
+effectwaraq-svg = { path = "crates/svg" }
+effectwaraq-engine = { path = "crates/engine" }
+effectwaraq-host = { path = "crates/host" }
+effectwaraq-ui-egui = { path = "crates/ui-egui" }
+effectwaraq-automation = { path = "crates/automation" }
+effectwaraq-script = { path = "crates/script" }
+effectwaraq-plugin = { path = "crates/plugin" }
+effectwaraq-helper-host = { path = "crates/helper-host" }
 
 # foundation
 thiserror = "2"
@@ -98,30 +98,30 @@ image = { version = "0.25", default-features = false, features = ["png", "jpeg"]
 same-file = "1.0"
 tempfile = "3.27"
 
-# codecs + containers shared by the Craft apps (crates/media, crates/export); keep all in sync, with
-# filmcraft-media's craft-libs rev: their types cross between the two.
-craft-media = { version = "0.1.0", git = "https://github.com/storytold/craft-libs", rev = "33be35625e252cc4f06aa375b3b428521faea37d", default-features = false, features = ["isobmff", "matroska"] }
-craft-media-source = { version = "0.1.0", git = "https://github.com/storytold/craft-libs", rev = "33be35625e252cc4f06aa375b3b428521faea37d" }
-craft-frame = { version = "0.1.0", git = "https://github.com/storytold/craft-libs", rev = "33be35625e252cc4f06aa375b3b428521faea37d" }
-craft-color = { version = "0.1.0", git = "https://github.com/storytold/craft-libs", rev = "33be35625e252cc4f06aa375b3b428521faea37d" }
-craft-time = { version = "0.1.0", git = "https://github.com/storytold/craft-libs", rev = "33be35625e252cc4f06aa375b3b428521faea37d" }
-craft-audio = { version = "0.1.0", git = "https://github.com/storytold/craft-libs", rev = "33be35625e252cc4f06aa375b3b428521faea37d", default-features = false, features = ["aac-decode", "aac-encode", "alac-decode", "opus-decode", "opus-encode", "ac3-decode", "mp3-decode", "mpa-decode"] }
-craft-video = { version = "0.1.0", git = "https://github.com/storytold/craft-libs", rev = "33be35625e252cc4f06aa375b3b428521faea37d", features = ["h264-decode", "h264-encode", "prores", "hevc-encode", "vp9-encode", "av1", "threads"] }
-# FilmCraft builds these too, at its rev: one build each (33be3562..8fa4db64 changed only their docs and tests).
-craft-dpx = { version = "0.1.0", git = "https://github.com/storytold/craft-libs", rev = "33be35625e252cc4f06aa375b3b428521faea37d" }
-craft-psd = { version = "0.1.0", git = "https://github.com/storytold/craft-libs", rev = "33be35625e252cc4f06aa375b3b428521faea37d" }
+# codecs + containers shared by the Waraq apps (crates/media, crates/export); keep all in sync, with
+# filmwaraq-media's waraq-libs rev: their types cross between the two.
+waraq-media = { version = "0.1.0", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.2-effectwaraq-b", default-features = false, features = ["isobmff", "matroska"] }
+waraq-media-source = { version = "0.1.0", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.2-effectwaraq-b" }
+waraq-frame = { version = "0.1.0", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.2-effectwaraq-b" }
+waraq-color = { version = "0.1.0", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.2-effectwaraq-b" }
+waraq-time = { version = "0.1.0", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.2-effectwaraq-b" }
+waraq-audio = { version = "0.1.0", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.2-effectwaraq-b", default-features = false, features = ["aac-decode", "aac-encode", "alac-decode", "opus-decode", "opus-encode", "ac3-decode", "mp3-decode", "mpa-decode"] }
+waraq-video = { version = "0.1.0", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.2-effectwaraq-b", features = ["h264-decode", "h264-encode", "prores", "hevc-encode", "vp9-encode", "av1", "threads"] }
+# FilmWaraq builds these too, at its rev: one build each (33be3562..8fa4db64 changed only their docs and tests).
+waraq-dpx = { version = "0.1.0", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.2-effectwaraq-b" }
+waraq-psd = { version = "0.1.0", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.2-effectwaraq-b" }
 
-# footage decoding: FilmCraft's pure-Rust crates, pinned to a revision (plan/adr/0001).
+# footage decoding: FilmWaraq's pure-Rust crates, pinned to a revision (plan/adr/0001).
 # Only `crates/media`, `crates/export` and `crates/interchange` may depend on these.
-filmcraft-codecs = { git = "https://github.com/storytold/filmcraft", rev = "e7345f6e04a9bb921c2613a6aa92d162edf39b3b" }
-filmcraft-media = { git = "https://github.com/storytold/filmcraft", rev = "e7345f6e04a9bb921c2613a6aa92d162edf39b3b" }
-filmcraft-frame = { git = "https://github.com/storytold/filmcraft", rev = "e7345f6e04a9bb921c2613a6aa92d162edf39b3b" }
-filmcraft-color = { git = "https://github.com/storytold/filmcraft", rev = "e7345f6e04a9bb921c2613a6aa92d162edf39b3b" }
-filmcraft-time = { git = "https://github.com/storytold/filmcraft", rev = "e7345f6e04a9bb921c2613a6aa92d162edf39b3b" }
+filmwaraq-codecs = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.0-filmwaraq-crates" }
+filmwaraq-media = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.0-filmwaraq-crates" }
+filmwaraq-frame = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.0-filmwaraq-crates" }
+filmwaraq-color = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.0-filmwaraq-crates" }
+filmwaraq-time = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.0-filmwaraq-crates" }
 # timeline interchange (EDL, FCP7 XML, FCPXML, OTIO) for Premiere Pro interop (crates/interchange only)
-filmcraft-interchange = { git = "https://github.com/storytold/filmcraft", rev = "e7345f6e04a9bb921c2613a6aa92d162edf39b3b" }
-filmcraft-project = { git = "https://github.com/storytold/filmcraft", rev = "e7345f6e04a9bb921c2613a6aa92d162edf39b3b" }
-filmcraft-geom = { git = "https://github.com/storytold/filmcraft", rev = "e7345f6e04a9bb921c2613a6aa92d162edf39b3b" }
+filmwaraq-interchange = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.0-filmwaraq-crates" }
+filmwaraq-project = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.0-filmwaraq-crates" }
+filmwaraq-geom = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.0-filmwaraq-crates" }
 
 # gpu (the same wgpu eframe / egui-wgpu use)
 wgpu = { version = "30.0.1", features = ["fragile-send-sync-non-atomic-wasm"] }
@@ -132,16 +132,16 @@ half = "2.7"
 # ui
 # Shared frontend components; keep this dependency above the engine boundary.
 # Shared UI and the complete egui family select reviewed immutable commits below.
-craft-ui = { version = "0.1.0", git = "https://github.com/storytold/craft-libs", rev = "8fa4db64a9bb943520259ea95331a303ba788f21" }
-craft-behavior = { git = "https://github.com/storytold/craft-libs", rev = "8fa4db64a9bb943520259ea95331a303ba788f21" }
-craft-host = { git = "https://github.com/storytold/craft-libs", rev = "8fa4db64a9bb943520259ea95331a303ba788f21" }
-craft-keymap = { git = "https://github.com/storytold/craft-libs", rev = "8fa4db64a9bb943520259ea95331a303ba788f21" }
-craft-theme = { git = "https://github.com/storytold/craft-libs", rev = "8fa4db64a9bb943520259ea95331a303ba788f21" }
-craft-window = { git = "https://github.com/storytold/craft-libs", rev = "8fa4db64a9bb943520259ea95331a303ba788f21" }
-# Agents in the open window through the ArtCraft Launcher's switch: the link host and the Agents
-# page (`craft-automation`), and the CLI's live client and agent settings (`craft-control`).
-craft-automation = { git = "https://github.com/storytold/craft-libs", rev = "8fa4db64a9bb943520259ea95331a303ba788f21" }
-craft-control = { git = "https://github.com/storytold/craft-libs", rev = "8fa4db64a9bb943520259ea95331a303ba788f21" }
+waraq-ui = { version = "0.1.0", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.2-effectwaraq" }
+waraq-behavior = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.2-effectwaraq" }
+waraq-host = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.2-effectwaraq" }
+waraq-keymap = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.2-effectwaraq" }
+waraq-theme = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.2-effectwaraq" }
+waraq-window = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.2-effectwaraq" }
+# Agents in the open window through the Waraq Hub's switch: the link host and the Agents
+# page (`waraq-automation`), and the CLI's live client and agent settings (`waraq-control`).
+waraq-automation = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.2-effectwaraq" }
+waraq-control = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.2-effectwaraq" }
 # `default_fonts` and `monochrome_emoji_fonts` are explicit: the app's `FontDefinitions::default()`
 # and its `✔`/`▣` chrome glyphs need both, and kittest's own dev-dependencies do not propagate.
 egui = { version = "0.37", default-features = false, features = ["default_fonts", "monochrome_emoji_fonts"] }
@@ -154,13 +154,13 @@ cpal = "0.16"
 # The operating system's interface language (MIT/Apache-2.0, no dependencies on desktop).
 sys-locale = "0.3"
 
-# Local co-development against a FilmCraft checkout next to this repo: uncomment.
-# [patch."https://github.com/storytold/filmcraft"]
-# filmcraft-codecs = { path = "../filmcraft/crates/codecs" }
-# filmcraft-media = { path = "../filmcraft/crates/media" }
-# filmcraft-frame = { path = "../filmcraft/crates/frame" }
-# filmcraft-color = { path = "../filmcraft/crates/color" }
-# filmcraft-time = { path = "../filmcraft/crates/time" }
+# Local co-development against a FilmWaraq checkout next to this repo: uncomment.
+# [patch."https://github.com/waraq-apps/waraq-libs"]
+# filmwaraq-codecs = { path = "../filmwaraq/crates/codecs" }
+# filmwaraq-media = { path = "../filmwaraq/crates/media" }
+# filmwaraq-frame = { path = "../filmwaraq/crates/frame" }
+# filmwaraq-color = { path = "../filmwaraq/crates/color" }
+# filmwaraq-time = { path = "../filmwaraq/crates/time" }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
@@ -187,10 +187,10 @@ debug = "line-tables-only"
 # variables, parameters and column breakpoints work. Use `--profile dev-full` when debugging;
 # everything else stays on the fast default. See CONTRIBUTING.md, "Setup".
 # Keep recursion-guarded expression/script crates at opt-level = 1 to prevent stack overflow.
-[profile.dev.package.effectcraft-expr]
+[profile.dev.package.effectwaraq-expr]
 opt-level = 1
 
-[profile.dev.package.effectcraft-script]
+[profile.dev.package.effectwaraq-script]
 opt-level = 1
 
 [profile.dev-full]
@@ -198,54 +198,54 @@ inherits = "dev"
 debug = true
 
 # Pixel hot loops: keep debug builds interactive.
-[profile.dev.package.effectcraft-raster]
+[profile.dev.package.effectwaraq-raster]
 opt-level = 3
 
-[profile.dev.package.effectcraft-render]
+[profile.dev.package.effectwaraq-render]
 opt-level = 3
 
-[profile.dev.package.effectcraft-gpu]
+[profile.dev.package.effectwaraq-gpu]
 opt-level = 3
 
-[profile.dev.package.effectcraft-effects]
+[profile.dev.package.effectwaraq-effects]
 opt-level = 3
 
-[profile.dev.package.effectcraft-track]
+[profile.dev.package.effectwaraq-track]
 opt-level = 3
 
-[profile.dev.package.effectcraft-path]
+[profile.dev.package.effectwaraq-path]
 opt-level = 3
 
-[profile.dev.package.effectcraft-media]
+[profile.dev.package.effectwaraq-media]
 opt-level = 3
 
-[profile.dev.package.effectcraft-export]
+[profile.dev.package.effectwaraq-export]
 opt-level = 3
 
-# craft-libs codec hot loops.
-[profile.dev.package.craft-video]
+# waraq-libs codec hot loops.
+[profile.dev.package.waraq-video]
 opt-level = 3
 
-[profile.dev.package.craft-audio]
+[profile.dev.package.waraq-audio]
 opt-level = 3
 
-[profile.dev.package.craft-media]
+[profile.dev.package.waraq-media]
 opt-level = 3
 
-# FilmCraft codec hot loops (same settings as FilmCraft's own workspace).
-[profile.dev.package.filmcraft-h264]
+# FilmWaraq codec hot loops (same settings as FilmWaraq's own workspace).
+[profile.dev.package.filmwaraq-h264]
 opt-level = 3
 
-[profile.dev.package.filmcraft-hevc]
+[profile.dev.package.filmwaraq-hevc]
 opt-level = 3
 
-[profile.dev.package.filmcraft-vp9]
+[profile.dev.package.filmwaraq-vp9]
 opt-level = 3
 
-[profile.dev.package.filmcraft-dnx]
+[profile.dev.package.filmwaraq-dnx]
 opt-level = 3
 
-[profile.dev.package.filmcraft-av1]
+[profile.dev.package.filmwaraq-av1]
 opt-level = 3
 
 [profile.release]
@@ -253,9 +253,9 @@ lto = "thin"
 codegen-units = 1
 
 [patch.crates-io]
-hayro-syntax = { git = "https://github.com/storytold/craft-libs", rev = "8fa4db64a9bb943520259ea95331a303ba788f21", version = "=0.7.2" }
-hayro-jbig2 = { git = "https://github.com/storytold/craft-libs", rev = "8fa4db64a9bb943520259ea95331a303ba788f21", version = "=0.3.0" }
-linesweeper = { git = "https://github.com/storytold/craft-libs", rev = "98583a57b50716aad72aa03b3088c079f8971a6b", version = "=0.5.0" }
+hayro-syntax = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.2-effectwaraq", version = "=0.7.2" }
+hayro-jbig2 = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.2-effectwaraq", version = "=0.3.0" }
+linesweeper = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.2-effectwaraq", version = "=0.5.0" }
 ecolor = { git = "https://github.com/storytold/egui.git", rev = "b9770908e0f304896f9658d239a7b29cf8af1564" }
 emath = { git = "https://github.com/storytold/egui.git", rev = "b9770908e0f304896f9658d239a7b29cf8af1564" }
 epaint = { git = "https://github.com/storytold/egui.git", rev = "b9770908e0f304896f9658d239a7b29cf8af1564" }
