@@ -45,7 +45,7 @@ jobs:
           cargo nextest run --locked --no-fail-fast -p effectcraft-ui-egui
           -E "not (test(/^display_gpu::/) | test(gpu_worker_routes)
           | test(=ui_env_light_gpu::environment_light_lights_the_scene_on_the_gpu)
-          | test(=ui_gpu::the_viewer_exposes_32_bpc_frames_on_the_gpu))"
+          | test(=ui_gpu::the_viewer_exposes_32_bpc_frames_on_the_gpu) | test(=ui_web_job_gpu::render_queue_jobs_render_on_the_worker_gpu))"
       - name: engine menu, help and import tests
         if: ${{ !cancelled() }}
         run: cargo test --locked -p effectcraft-engine --lib -- menus links help aep_import
