@@ -375,6 +375,11 @@ fn about(app: &mut EffectcraftApp, ctx: &egui::Context, t: &Tokens) {
                 if r.clicked() {
                     close = true;
                 }
+                let r = ui.button(tr("Licence…"));
+                app.auto.add("about.licence", r.rect, "Licence…");
+                if r.clicked() {
+                    app.licence_requested = true;
+                }
             });
         });
     });

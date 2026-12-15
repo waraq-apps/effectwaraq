@@ -9013,7 +9013,7 @@ mod tests {
             assert_eq!(supported(locale), language, "{locale:?}");
         }
         let mut app = EffectcraftApp::new(effectcraft_engine::Session::default());
-        assert_eq!(app.session.prefs.general.language, "system", "the default");
+        assert_eq!(app.session.prefs.general.language, "ar", "the default");
         assert_eq!(system_language(), "en", "test builds pin Match System to English (#3244)");
         assert_eq!(language(&app), "en");
         for (flag, name) in [

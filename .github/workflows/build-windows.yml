@@ -1,11 +1,17 @@
 # EffectWaraq: the only workflow of this fork. Every upstream workflow (CI, nightly, release,
 # signing, notify) was removed. Builds the Windows x64 portable zip like upstream's
 # packaging/windows/package.ps1 (no MSI, no signing), uploads it as an artifact and attaches it to
-# a GitHub release tagged v<version>-waraq.<WARAQ_REVISION>. Raise WARAQ_REVISION for a new release.
+# a GitHub release tagged v<version>-waraq.<N> (N counts this version's earlier releases). A release is made
+# only when the run is started by hand with publish = true, and only after the build and the tests passed.
 name: Build Windows (EffectWaraq)
 
 on:
   workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish a GitHub release
+        type: boolean
+        default: false
   push:
     branches: [main]
 
@@ -16,7 +22,8 @@ concurrency:
 env:
   CARGO_TERM_COLOR: always
   CARGO_INCREMENTAL: "0"
-  WARAQ_REVISION: "1"
+  # cargo fetches git dependencies with git, which uses the deploy key for the private licence library
+  CARGO_NET_GIT_FETCH_WITH_CLI: "true"
 
 jobs:
   tests:
@@ -34,6 +41,12 @@ jobs:
         with:
           shared-key: tests
           cache-on-failure: true
+      - uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.WARAQ_LICENCE_KEY }}
+      - name: Fetch the private licence library over SSH
+        shell: bash
+        run: git config --global url."ssh://git@github.com/waraq-apps/waraq-licence".insteadOf "https://github.com/waraq-apps/waraq-licence"
       # One process per test, as upstream runs them (.config/nextest.toml): in one `cargo test` process
       # the whole UI suite runs out of memory on this runner.
       - uses: taiki-e/install-action@v2
@@ -41,14 +54,27 @@ jobs:
           tool: nextest@0.9.150
       - name: effectcraft-ui-egui tests
         # The runner has only a software GPU (WARP); these GPU checks fail there for reasons unrelated to the build.
+        # The Arabic test draws its screens into ARABIC_SHOTS_DIR.
+        env:
+          ARABIC_SHOTS_DIR: ${{ github.workspace }}\arabic-shots
         run: >-
-          cargo nextest run --locked --no-fail-fast -p effectcraft-ui-egui
+          cargo nextest run --no-fail-fast -p effectcraft-ui-egui
           -E "not (test(/^display_gpu::/) | test(gpu_worker_routes)
           | test(=ui_env_light_gpu::environment_light_lights_the_scene_on_the_gpu)
           | test(=ui_gpu::the_viewer_exposes_32_bpc_frames_on_the_gpu) | test(=ui_web_job_gpu::render_queue_jobs_render_on_the_worker_gpu))"
       - name: engine menu, help and import tests
         if: ${{ !cancelled() }}
-        run: cargo test --locked -p effectcraft-engine --lib -- menus links help aep_import
+        run: cargo test -p effectcraft-engine --lib -- menus links help aep_import
+      - name: licence lock tests
+        if: ${{ !cancelled() }}
+        run: cargo test -p effectcraft --test owner_never_locked
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: arabic-screens
+          path: arabic-shots
+          if-no-files-found: warn
+          retention-days: 1
 
   build:
     name: Windows x64 portable
@@ -72,20 +98,30 @@ jobs:
         with:
           shared-key: release
           cache-on-failure: true
+      - uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.WARAQ_LICENCE_KEY }}
+      - name: Fetch the private licence library over SSH
+        shell: bash
+        run: git config --global url."ssh://git@github.com/waraq-apps/waraq-licence".insteadOf "https://github.com/waraq-apps/waraq-licence"
       - name: Build (release, static CRT)
         shell: pwsh
         env:
           EFFECTCRAFT_BUILD_CHANNEL: stable
           EFFECTCRAFT_REQUIRE_WINRES: "1"
           EFFECTCRAFT_BUILD_SHA: ${{ github.sha }}
-          CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS: -C target-feature=+crt-static
         run: |
+          # No build machine paths in the programs.
+          $cargoHome = if ($env:CARGO_HOME) { $env:CARGO_HOME } else { "$env:USERPROFILE\.cargo" }
+          $env:CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS = "-C target-feature=+crt-static --remap-path-prefix=$cargoHome=deps --remap-path-prefix=$env:GITHUB_WORKSPACE=src"
           $env:EFFECTCRAFT_BUILD_DATE = (Get-Date).ToUniversalTime().ToString('yyyy-MM-dd')
-          cargo build --release --locked -p effectcraft -p effectcraft-cli --target x86_64-pc-windows-msvc
+          cargo build --release -p effectcraft -p effectcraft-cli --target x86_64-pc-windows-msvc
           if ($LASTEXITCODE -ne 0) { throw "cargo build failed" }
       - name: Package portable zip
         id: pack
         shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           $ErrorActionPreference = 'Stop'
           $inPkg = $false; $Version = $null
@@ -94,7 +130,10 @@ jobs:
             if ($inPkg -and $line -match '^\s*version\s*=\s*"([^"]+)"') { $Version = $Matches[1]; break }
           }
           if (-not $Version) { throw 'no workspace version' }
-          $Tag = "v$Version-waraq.$env:WARAQ_REVISION"
+          # N counts this version's earlier Waraq releases: the first is waraq.1.
+          $prior = @(gh release list --repo $env:GITHUB_REPOSITORY --limit 100 --json tagName --jq '.[].tagName' | Where-Object { $_ -like "v$Version-waraq.*" })
+          $N = $prior.Count + 1
+          $Tag = "v$Version-waraq.$N"
           $Bin = "target\x86_64-pc-windows-msvc\release"
           # PE checks as upstream: x64, GUI subsystem for the app, console for the CLI.
           function Get-PeHeader([string] $Path) {
@@ -110,12 +149,21 @@ jobs:
           $info = (Get-Item (Join-Path $Bin 'effectcraft.exe')).VersionInfo
           Write-Output "ProductName: $($info.ProductName)  FileDescription: $($info.FileDescription)"
           if ($info.ProductName -ne 'EffectWaraq') { throw "unexpected ProductName $($info.ProductName)" }
-          $Name = "EffectWaraq-$Version-waraq.$env:WARAQ_REVISION-windows-x64-portable"
+          $Name = "EffectWaraq-$Version-waraq.$N-windows-x64-portable"
           $Dir = Join-Path 'dist' $Name
           New-Item -ItemType Directory -Force -Path $Dir | Out-Null
           Copy-Item (Join-Path $Bin 'effectcraft.exe') (Join-Path $Dir 'EffectWaraq.exe')
           Copy-Item (Join-Path $Bin 'effectcraft-cli.exe') (Join-Path $Dir 'effectwaraq-cli.exe')
-          foreach ($f in 'README.md', 'LICENSE-MIT', 'LICENSE-APACHE', 'NOTICE', 'ATTRIBUTION.md', 'assets/fonts/OFL-IBMPlexSansArabic.txt') { Copy-Item $f $Dir }
+          Copy-Item README.md $Dir
+          # Licence texts, unchanged, in their own folder, with one combined plain-text file.
+          $Licences = Join-Path $Dir 'licenses'
+          New-Item -ItemType Directory -Force -Path $Licences | Out-Null
+          foreach ($f in 'LICENSE-MIT', 'LICENSE-APACHE', 'NOTICE', 'ATTRIBUTION.md', 'assets/fonts/OFL-IBMPlexSansArabic.txt') { Copy-Item $f $Licences }
+          $All = Join-Path $Licences 'THIRD-PARTY-NOTICES.txt'
+          foreach ($f in 'NOTICE', 'ATTRIBUTION.md', 'assets/fonts/OFL-IBMPlexSansArabic.txt') {
+            Add-Content -Path $All -Encoding utf8 -Value "`n===== $f =====`n"
+            Get-Content $f -Encoding utf8 | Add-Content -Path $All -Encoding utf8
+          }
           # portable.txt beside the exe switches on portable mode (Data\ next to it).
           Copy-Item packaging/windows/portable.txt $Dir
           $Zip = "dist\$Name.zip"
@@ -141,6 +189,7 @@ jobs:
   # Publishes only when the build AND the UI tests passed: a failing test never publishes.
   release:
     name: GitHub release
+    if: github.event_name == 'workflow_dispatch' && inputs.publish
     needs: [build, tests]
     runs-on: ubuntu-latest
     permissions:

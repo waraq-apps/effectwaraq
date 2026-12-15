@@ -25,6 +25,12 @@ pub use gpu::{GPU_PREPARING, GpuBuild};
 pub(crate) use screenshot::{MAX_PENDING_SHOTS, SCREENSHOT_SETTLE_PASSES, SCREENSHOT_SETTLE_S, SCREENSHOT_TIMEOUT_S};
 
 impl EffectcraftApp {
+    /// Whether the interface is in Arabic (the licence screens follow it).
+    #[must_use]
+    pub fn arabic_ui(&self) -> bool {
+        crate::i18n::arabic(self)
+    }
+
     /// The window title as of the last tick (`EffectCraft - <project>`, ` *` while modified). The
     /// app sends it as `ViewportCommand::Title`, which eframe on the web ignores: that host writes
     /// it to `document.title`.
@@ -125,6 +131,7 @@ impl EffectcraftApp {
             pointer_comp: None,
             dialog_state: Default::default(),
             integrated_titlebar: false,
+            licence_requested: false,
             audio: None,
             scrub: None,
             meter: Default::default(),

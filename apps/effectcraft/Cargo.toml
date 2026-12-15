@@ -20,6 +20,8 @@ craft-control = { workspace = true, features = ["agents"] }
 # The `--control` channel's handshake (#2122), the agents channel's.
 craft-automation = { workspace = true }
 egui = { workspace = true }
+# The licence lock (private repository: CI fetches it over SSH with a read-only deploy key).
+waraq-licence = { git = "https://github.com/waraq-apps/waraq-licence", tag = "v1.0.0", features = ["ui"] }
 # `links`: links (Help menu, Discord, Settings) open in the system browser.
 eframe = { workspace = true, features = ["default_fonts", "wgpu", "accesskit", "clipboard", "links", "wayland", "x11"] }
 serde = { workspace = true }
@@ -44,6 +46,11 @@ winit = { version = "0.30", default-features = false, features = ["wayland-csd-a
 # Settings ▸ Appearance ▸ Sync with System: the XDG desktop portal's colour scheme. Already in
 # Cargo.lock (accesskit, through eframe), so it adds no new crates.
 zbus = "5.19"
+
+[dev-dependencies]
+# The licence test signs its own tokens with a throw-away key.
+p256 = { version = "0.13", default-features = false, features = ["ecdsa", "std"] }
+base64 = "0.22"
 
 [build-dependencies]
 # Icon + VERSIONINFO for effectcraft.exe; build.rs only uses it when targeting Windows.

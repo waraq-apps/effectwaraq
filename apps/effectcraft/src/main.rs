@@ -28,6 +28,7 @@ mod control_server;
 mod crash_report;
 mod diagnostic_state;
 mod launch_guard;
+mod licence;
 mod launch_profile;
 #[cfg(target_os = "macos")]
 mod native_menu;
@@ -686,6 +687,7 @@ fn run_desktop(reporter: &crash_report::Shutdown, arguments: &[std::ffi::OsStrin
             if stable_services() {
                 app = app.with_agents(agents(&cc.egui_ctx, control_serving));
             }
+            licence::start();
             log::info!("app created; the window shows after its first frame");
             Ok(Box::new(Desktop {
                 #[cfg(target_os = "macos")]
@@ -814,6 +816,10 @@ impl eframe::App for Desktop {
     /// The desktop host's logic tick: update the macOS menu bar, run the shared app tick, close the IME pass, show the
     /// file dialogs asked for and, last, the root window's close path.
     fn logic(&mut self, ctx: &egui::Context, frame: &mut eframe::Frame) {
+        if licence::is_blocked() {
+            // the lock screen is showing: no control command, import or queued work runs behind it
+            return;
+        }
         #[cfg(target_os = "macos")]
         self.menu_sync.before(&mut self.app, |app| self.menu.update(app, ctx));
         self.app.tick(ctx, frame);
@@ -828,6 +834,14 @@ impl eframe::App for Desktop {
     }
 
     fn ui(&mut self, ui: &mut egui::Ui, frame: &mut eframe::Frame) {
+        // The licence lock: its own screen (sign in, code, expired) replaces the app until the
+        // licence is valid. Hosts that never start the gate (tests, snapshots) are not locked.
+        if licence::blocked(ui, self.app.arabic_ui()) {
+            return;
+        }
+        if std::mem::take(&mut self.app.licence_requested) {
+            licence::open_account();
+        }
         self.app.ui(ui, frame);
         // A file dialog this frame's commands opened (or one that closed) syncs the menu again.
         #[cfg(target_os = "macos")]

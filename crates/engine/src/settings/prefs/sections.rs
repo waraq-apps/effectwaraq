@@ -23,9 +23,9 @@ macro_rules! page {
 }
 
 page!(General {
-    /// Interface language: `system` (the operating system's, where EffectCraft has it, else
-    /// English), or a language code from `LANGUAGES`.
-    language: String = "system".into(),
+    /// Interface language: Arabic by default (`ar`); `system` (the operating system's, where
+    /// EffectWaraq has it, else English), or another language code from `LANGUAGES`.
+    language: String = "ar".into(),
     /// Levels of Undo (1–99).
     undo_levels: u32 = 32,
     /// Path Point and Handle Size (px).

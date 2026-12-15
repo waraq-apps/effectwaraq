@@ -358,6 +358,8 @@ impl ErrorToast {
 }
 
 pub struct EffectcraftApp {
+    /// About ▸ Licence was pressed: the host opens the account window.
+    pub licence_requested: bool,
     pub session: Session,
     pub ui: UiState,
     workspace_store: workspace_state::WorkspaceStore,
