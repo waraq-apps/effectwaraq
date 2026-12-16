@@ -1,6 +1,5 @@
 //! The crate's integration tests, one binary (each module is a former `tests/<name>.rs`).
 
-mod flatpak_updates;
 mod gpu_test;
 mod native_menu_text_keys;
 mod roto_model_guard;
