@@ -12,27 +12,27 @@ repository = "https://github.com/waraq-apps/effectwaraq"
 
 [workspace.dependencies]
 waraq-timeline = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.2-effectwaraq-b", default-features = false }
-waraq-mime = { version = "0.1.0", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.2-effectwaraq" }
-waraq-cms = { version = "0.1.0", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.2-effectwaraq" }
-waraq-pdf = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.2-effectwaraq", version = "=0.1.0", default-features = false, features = ["read"] }
-waraq-docpath = { version = "0.1.0", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.2-effectwaraq" }
-waraq-jsonrpc = { version = "0.1.0", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.2-effectwaraq" }
-waraq-ecproj-format = { version = "0.1.0", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.2-effectwaraq" }
-waraq-ps = { version = "0.1.0", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.2-effectwaraq", default-features = false, features = ["read"] }
+waraq-mime = { version = "0.1.0", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-effectwaraq" }
+waraq-cms = { version = "0.1.0", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-effectwaraq" }
+waraq-pdf = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-effectwaraq", version = "=0.1.0", default-features = false, features = ["read"] }
+waraq-docpath = { version = "0.1.0", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-effectwaraq" }
+waraq-jsonrpc = { version = "0.1.0", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-effectwaraq" }
+waraq-ecproj-format = { version = "0.1.0", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-effectwaraq" }
+waraq-ps = { version = "0.1.0", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-effectwaraq", default-features = false, features = ["read"] }
 waraq-exr = { version = "0.1.0", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.2-effectwaraq-c" }
-waraq-gif = { version = "0.1.0", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.2-effectwaraq" }
+waraq-gif = { version = "0.1.0", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-effectwaraq" }
 waraq-tga = { version = "0.1.0", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.2-effectwaraq-b" }
-waraq-codepage = { version = "0.1.0", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.2-effectwaraq" }
-waraq-svg = { version = "0.1.0", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.2-effectwaraq" }
-waraq-webp = { version = "0.1.0", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.2-effectwaraq" }
-waraq-lottie = { version = "0.1.0", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.2-effectwaraq" }
-waraq-mesh = { version = "0.1.0", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.2-effectwaraq", default-features = false, features = ["stl", "obj", "gltf", "fbx"] }
-waraq-texture = { version = "0.1.0", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.2-effectwaraq", default-features = false }
-waraq-aep = { version = "0.1.0", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.2-effectwaraq" }
-waraq-doc = { version = "0.1.0", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.2-effectwaraq" }
-waraq-vectorwaraq-format = { version = "0.1.0", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.2-effectwaraq" }
+waraq-codepage = { version = "0.1.0", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-effectwaraq" }
+waraq-svg = { version = "0.1.0", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-effectwaraq" }
+waraq-webp = { version = "0.1.0", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-effectwaraq" }
+waraq-lottie = { version = "0.1.0", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-effectwaraq" }
+waraq-mesh = { version = "0.1.0", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-effectwaraq", default-features = false, features = ["stl", "obj", "gltf", "fbx"] }
+waraq-texture = { version = "0.1.0", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-effectwaraq", default-features = false }
+waraq-aep = { version = "0.1.0", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-effectwaraq" }
+waraq-doc = { version = "0.1.0", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-effectwaraq" }
+waraq-vectorwaraq-format = { version = "0.1.0", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-effectwaraq" }
 # waraq-update: app-specific pretend versions apply to startup and manual checks.
-waraq-update = { git = "https://github.com/waraq-apps/waraq-libs", version = "=0.1.0", tag = "v1.0.2-effectwaraq", features = ["ui"] }
+waraq-update = { git = "https://github.com/waraq-apps/waraq-libs", version = "=0.1.0", tag = "v1.0.3-effectwaraq", features = ["ui"] }
 waraq-nightly = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.2-effectwaraq-d" }
 # internal
 effectwaraq-time = { path = "crates/time" }
@@ -113,15 +113,15 @@ waraq-psd = { version = "0.1.0", git = "https://github.com/waraq-apps/waraq-libs
 
 # footage decoding: FilmWaraq's pure-Rust crates, pinned to a revision (plan/adr/0001).
 # Only `crates/media`, `crates/export` and `crates/interchange` may depend on these.
-filmwaraq-codecs = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.0-filmwaraq-crates" }
-filmwaraq-media = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.0-filmwaraq-crates" }
-filmwaraq-frame = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.0-filmwaraq-crates" }
-filmwaraq-color = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.0-filmwaraq-crates" }
-filmwaraq-time = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.0-filmwaraq-crates" }
+filmwaraq-codecs = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-filmwaraq-crates" }
+filmwaraq-media = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-filmwaraq-crates" }
+filmwaraq-frame = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-filmwaraq-crates" }
+filmwaraq-color = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-filmwaraq-crates" }
+filmwaraq-time = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-filmwaraq-crates" }
 # timeline interchange (EDL, FCP7 XML, FCPXML, OTIO) for Premiere Pro interop (crates/interchange only)
-filmwaraq-interchange = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.0-filmwaraq-crates" }
-filmwaraq-project = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.0-filmwaraq-crates" }
-filmwaraq-geom = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.0-filmwaraq-crates" }
+filmwaraq-interchange = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-filmwaraq-crates" }
+filmwaraq-project = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-filmwaraq-crates" }
+filmwaraq-geom = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-filmwaraq-crates" }
 
 # gpu (the same wgpu eframe / egui-wgpu use)
 wgpu = { version = "30.0.1", features = ["fragile-send-sync-non-atomic-wasm"] }
@@ -132,16 +132,16 @@ half = "2.7"
 # ui
 # Shared frontend components; keep this dependency above the engine boundary.
 # Shared UI and the complete egui family select reviewed immutable commits below.
-waraq-ui = { version = "0.1.0", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.2-effectwaraq" }
-waraq-behavior = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.2-effectwaraq" }
-waraq-host = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.2-effectwaraq" }
-waraq-keymap = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.2-effectwaraq" }
-waraq-theme = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.2-effectwaraq" }
-waraq-window = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.2-effectwaraq" }
+waraq-ui = { version = "0.1.0", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-effectwaraq" }
+waraq-behavior = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-effectwaraq" }
+waraq-host = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-effectwaraq" }
+waraq-keymap = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-effectwaraq" }
+waraq-theme = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-effectwaraq" }
+waraq-window = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-effectwaraq" }
 # Agents in the open window through the Waraq Hub's switch: the link host and the Agents
 # page (`waraq-automation`), and the CLI's live client and agent settings (`waraq-control`).
-waraq-automation = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.2-effectwaraq" }
-waraq-control = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.2-effectwaraq" }
+waraq-automation = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-effectwaraq" }
+waraq-control = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-effectwaraq" }
 # `default_fonts` and `monochrome_emoji_fonts` are explicit: the app's `FontDefinitions::default()`
 # and its `✔`/`▣` chrome glyphs need both, and kittest's own dev-dependencies do not propagate.
 egui = { version = "0.37", default-features = false, features = ["default_fonts", "monochrome_emoji_fonts"] }
@@ -253,9 +253,9 @@ lto = "thin"
 codegen-units = 1
 
 [patch.crates-io]
-hayro-syntax = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.2-effectwaraq", version = "=0.7.2" }
-hayro-jbig2 = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.2-effectwaraq", version = "=0.3.0" }
-linesweeper = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.2-effectwaraq", version = "=0.5.0" }
+hayro-syntax = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-effectwaraq", version = "=0.7.2" }
+hayro-jbig2 = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-effectwaraq", version = "=0.3.0" }
+linesweeper = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-effectwaraq", version = "=0.5.0" }
 ecolor = { git = "https://github.com/storytold/egui.git", rev = "b9770908e0f304896f9658d239a7b29cf8af1564" }
 emath = { git = "https://github.com/storytold/egui.git", rev = "b9770908e0f304896f9658d239a7b29cf8af1564" }
 epaint = { git = "https://github.com/storytold/egui.git", rev = "b9770908e0f304896f9658d239a7b29cf8af1564" }
