@@ -521,7 +521,7 @@ fn details_header(app: &mut EffectwaraqApp, ui: &mut egui::Ui, p: &egui::Painter
             egui::Popup::menu(&aresp).show(|ui| {
                 for (cid, name, n) in &names {
                     let label = if *n == 1 { name.clone() } else { format!("{name} ({n})") };
-                    let b = ui.button(crate::i18n::name(label).as_ref());
+                    let b = ui.button(crate::i18n::name(&label).as_ref());
                     app.auto.add(&format!("project.details.usedIn.{cid}"), b.rect, name);
                     if b.clicked() {
                         open = Some(*cid);
@@ -777,7 +777,7 @@ fn item_menu(
         1 => format!("{} ({})", crate::i18n::tr("Replace with Precomposition"), crate::i18n::tr("used once")),
         n => format!("{} ({})", crate::i18n::tr("Replace with Precomposition"), crate::i18n::tr_args("used {} times", &[&n])),
     };
-    if (footage || matches!(it.kind, ItemKind::Solid(_))) && ui.button(crate::i18n::name(label).as_ref()).clicked() {
+    if (footage || matches!(it.kind, ItemKind::Solid(_))) && ui.button(crate::i18n::name(&label).as_ref()).clicked() {
         actions.push(("file.replaceWithPrecomp".into(), json!({"item": id.0})));
         ui.close();
     }
@@ -1493,7 +1493,7 @@ pub fn show(app: &mut EffectwaraqApp, ui: &mut egui::Ui, rect: Rect) {
         for (key, label, command) in
             [("newComp", "New Composition…", "comp.new"), ("newFolder", "New Folder", "project.newFolder"), ("import", "Import File…", "file.import")]
         {
-            let response = ui.button(crate::i18n::name(label).as_ref());
+            let response = ui.button(crate::i18n::name(&label).as_ref());
             app.auto.add(&format!("project.context.{key}"), response.rect, label);
             if response.clicked() {
                 actions.push((command.into(), json!({})));
