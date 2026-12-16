@@ -600,7 +600,7 @@ fn models_ui(app: &mut EffectwaraqApp, ui: &mut egui::Ui, t: &Tokens, acts: &mut
         egui::Frame::new().fill(t.field_bg).corner_radius(6.0).inner_margin(egui::Margin::same(10)).show(ui, |ui| {
             ui.set_width(ui.available_width());
             ui.horizontal(|ui| {
-                let r = ui.radio(selected, RichText::new(name).font(Tokens::semibold(12.5)));
+                let r = ui.radio(selected, RichText::new(tr(name)).font(Tokens::semibold(12.5)));
                 reg(app, &format!("settings.{prefix}.model.{id}"), &r, name);
                 if r.clicked() && !selected {
                     acts.push(Act::Run(format!("{prefix}.model.select"), json!({"id": id})));
@@ -620,7 +620,7 @@ fn models_ui(app: &mut EffectwaraqApp, ui: &mut egui::Ui, t: &Tokens, acts: &mut
                 ui.label(RichText::new(tr(hint)).color(if m["recommended"].as_bool().unwrap_or(false) { t.accent } else { t.text_dim }));
             }
             if let Some(by) = m["authors"].as_str() {
-                ui.label(RichText::new(tr_args("By {}", &[&by])).color(t.text_dim));
+                ui.label(RichText::new(tr_args("By {}", &[&tr(by)])).color(t.text_dim));
             }
             ui.horizontal_wrapped(|ui| {
                 ui.label(RichText::new(tr_args("Licence: {}", &[&(m["licence"].as_str().unwrap_or_default())])).color(t.text_dim));
@@ -1039,7 +1039,8 @@ fn labels_ui(app: &mut EffectwaraqApp, ui: &mut egui::Ui, cur: &Value, acts: &mu
             if rgb != c {
                 acts.push(Act::Set(format!("labels.{i}.color"), json!(hex(rgb))));
             }
-            let mut name = l["name"].as_str().unwrap_or("").to_string();
+            // A default label name shows translated; the stored name changes only on an edit.
+            let mut name = tr(l["name"].as_str().unwrap_or("")).to_string();
             let r = ui.add_sized(vec2(160.0, 20.0), egui::TextEdit::singleline(&mut name));
             a11y::text_input(&r, &tr_args("Label {} name", &[&(i + 1)]), &name);
             app.auto.add(&format!("settings.labels.{i}.name"), r.rect, "label name");

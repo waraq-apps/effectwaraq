@@ -84,7 +84,7 @@ pub fn open_new_comp(app: &mut EffectwaraqApp) {
     let n = app.session.project.comps().count() + 1;
     let last = app.dialog_state.last_new_comp.clone().unwrap_or_default();
     app.dialog_state.comp =
-        CompDraft { name: format!("Comp {n}"), tab: super::comp_settings::Tab::Basic, start_tc: None, dur_tc: None, preset_name: None, ..last };
+        CompDraft { name: tr_args("Comp {}", &[&n]), tab: super::comp_settings::Tab::Basic, start_tc: None, dur_tc: None, preset_name: None, ..last };
     app.dialog_state.editing_existing = false;
     app.dialog_state.live = Default::default();
     app.dialog = Some(Dialog::NewComp);

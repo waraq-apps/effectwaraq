@@ -14,6 +14,49 @@ fn holds_latin_word(text: &str) -> bool {
     text.as_bytes().windows(2).any(|w| w[0].is_ascii_alphabetic() && w[1].is_ascii_alphabetic())
 }
 
+/// Names that stay in Latin letters in an Arabic interface: makers, models, standards and licences.
+const NAMES: [&str; 18] = [
+    "MediaPipe Face Landmarker",
+    "Face Mesh V2",
+    "Segment Anything Model 2",
+    "Segment Anything",
+    "Hugging Face",
+    "Meta AI",
+    "Google LLC",
+    "Chaoning Zhang et al.",
+    "C. Zhang et al.",
+    "Nikhila Ravi et al.",
+    "SAM 2.1 Tiny",
+    "MIT OR Apache-2.0",
+    "HDTV 1080",
+    "waraqapps.com",
+    "Apache-2.0",
+    "SHA-256",
+    ".ecproj",
+    "et al.",
+];
+/// Units, formats and product words that are the same in both languages.
+const WORDS: [&str; 26] = [
+    "px", "ms", "bpc", "fps", "GB", "MB", "Hz", "pt", "sRGB", "VA", "Inter", "Meta", "Microsoft", "Google", "MobileSAM", "SAM", "TinyViT",
+    "BlazeFace", "Hiera", "JavaScript", "OpenGL", "wgpu", "WebAssembly", "JSON", "MIT", "CPU",
+];
+
+/// The line with its English words, when it holds any that no Arabic reader should see.
+fn english_words(text: &str) -> Option<String> {
+    let mut rest = text.to_string();
+    for name in NAMES {
+        rest = rest.replace(name, " ");
+    }
+    // A file name (`mobile_sam.pt`) is not prose.
+    let bad: Vec<&str> = rest
+        .split_whitespace()
+        .filter(|token| !token.contains('_'))
+        .flat_map(|token| token.split(|c: char| !c.is_ascii_alphanumeric()))
+        .filter(|w| w.len() >= 2 && w.bytes().all(|b| b.is_ascii_alphabetic()) && !WORDS.contains(w))
+        .collect();
+    (!bad.is_empty()).then(|| format!("{bad:?} in {text}"))
+}
+
 fn walk(shape: &egui::Shape, screen: &str, out: &mut BTreeSet<String>) {
     match shape {
         egui::Shape::Vec(shapes) => {
@@ -111,4 +154,6 @@ fn arabic_interface_renders() {
 
     let list: Vec<String> = latin.into_iter().collect();
     std::fs::write(out.join("latin.txt"), list.join("\n")).unwrap();
+    let english: Vec<String> = list.iter().filter_map(|line| english_words(line.split('\t').next().unwrap_or(""))).collect();
+    assert!(english.is_empty(), "English left in the Arabic interface:\n{}", english.join("\n"));
 }

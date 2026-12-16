@@ -4682,3 +4682,18 @@
 	About 15% slower than Tiny on a GPU and no better on the benchmark clips; several seconds a frame without one.	أبطأ من Tiny بنحو 15% على معالج الرسوميات وليس أفضل منه في مقاطع الاختبار، وعدة ثوانٍ للإطار من دونه.
 	Slow without a GPU (many seconds a frame); none was found.	بطيء بلا معالج رسوميات (ثوانٍ كثيرة للإطار)، ولم يُعثر على واحد.
 	About 1.7 times Tiny's time on a GPU, many seconds a frame without one; it lost the object after it re-entered in one benchmark clip.	نحو 1.7 ضعف زمن Tiny على معالج الرسوميات، وثوانٍ كثيرة للإطار من دونه، وفقد العنصر بعد عودته في أحد مقاطع الاختبار.
+	Spacebar	مفتاح المسافة
+	Shift + Spacebar	Shift + المسافة
+	Numpad 0	0 في لوحة الأرقام
+	Shift + Numpad 0	Shift + 0 في لوحة الأرقام
+	Numpad . (Audio)	. في لوحة الأرقام (صوت)
+	Alt + Numpad 0	Alt + 0 في لوحة الأرقام
+	Numpad .	. في لوحة الأرقام
+	Play Around Current Time	تشغيل حول الوقت الحالي
+	Range Start	بداية النطاق
+	Start Of Range	بداية النطاق
+	Comp {}	تركيب {}
+	Base {}drop	الأساس {} مع إسقاط الإطارات
+	Base {}	الأساس {}
+	Chaoning Zhang et al. (MobileSAM), building on Meta AI's Segment Anything and Microsoft's TinyViT	Chaoning Zhang et al. (MobileSAM)، اعتماداً على Segment Anything من Meta AI وTinyViT من Microsoft
+	Meta AI (Nikhila Ravi et al., SAM 2), Hugging Face transformers checkpoint	Meta AI (Nikhila Ravi et al., SAM 2)، بأوزان Hugging Face

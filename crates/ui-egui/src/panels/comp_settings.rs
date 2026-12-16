@@ -109,7 +109,7 @@ pub struct CompDraft {
 impl Default for CompDraft {
     fn default() -> Self {
         CompDraft {
-            name: "Comp 1".into(),
+            name: crate::i18n::tr_args("Comp {}", &[&1]),
             width: 1920,
             height: 1080,
             pixel_aspect: 1.0,

@@ -1,7 +1,6 @@
 //! The Home screen, laid out like After Effects' (shown over the whole workspace at launch, from
 //! the Tools bar's Home button and by the Learn workspace). A left rail holds New Project / Open
-//! Project, the Home / Templates / Learn pages and, at its foot, the Waraq links (waraqapps.com and
-//! the other Waraq apps, `effectwaraq_engine::links::WARAQ_APPS`).
+//! Project, the Home / Templates / Learn pages and, at its foot, the link to waraqapps.com.
 //! The Home page welcomes you with quick-start tiles (New Composition, the demo project, Import,
 //! New from Template) over the recent projects (File ▸ Open Recent, from Settings): a filterable
 //! table with thumbnails and Name / Opened / Size / Kind columns. Templates is the New from
@@ -274,13 +273,8 @@ fn rail_ui(app: &mut EffectwaraqApp, ui: &mut egui::Ui, p: &egui::Painter, rail:
         }
         y += 38.0;
     }
-    // The Waraq links at the foot (below the pages when the window is short): waraqapps.com, then
-    // the other Waraq apps, two to a row. Names and links come from one table in the engine.
-    let arabic = crate::i18n::ui::current() == "ar";
-    let apps = effectwaraq_engine::links::WARAQ_APPS;
-    let app_rows = apps.len().div_ceil(2) as f32;
-    let foot_h = 30.0 + 22.0 + app_rows * 26.0;
-    let mut cy = (rail.max.y - 16.0 - foot_h).max(y + 16.0);
+    // The family's site at the foot (below the pages when the window is short).
+    let cy = (rail.max.y - 16.0 - 26.0).max(y + 16.0);
     p.line_segment([pos2(x0, cy - 10.0), pos2(x0 + w, cy - 10.0)], Stroke::new(1.0, t.separator));
     {
         let (cmd, label) = ("help.website", "waraqapps.com");
@@ -294,21 +288,6 @@ fn rail_ui(app: &mut EffectwaraqApp, ui: &mut egui::Ui, p: &egui::Painter, rail:
         app.auto.add(&format!("home.{cmd}"), r, label);
         if resp.clicked() {
             let _ = app.session.execute(cmd, json!({}));
-        }
-        cy += 30.0;
-    }
-    let (title_en, title_ar) = effectwaraq_engine::links::WARAQ_APPS_TITLE;
-    p.text(pos2(x0, cy + 8.0), Align2::LEFT_CENTER, if arabic { title_ar } else { title_en }, Tokens::ui(11.0), t.text_faint);
-    cy += 20.0;
-    let sw = (w - 6.0) / 2.0;
-    for (i, (en, ar, _)) in apps.iter().enumerate() {
-        let r = Rect::from_min_size(pos2(x0 + (i % 2) as f32 * (sw + 6.0), cy + (i / 2) as f32 * 26.0), vec2(sw, 22.0));
-        let resp = ui.interact(r, egui::Id::unique(("waraq-app", i)), Sense::click());
-        p.rect_filled(r, 11.0, if resp.hovered() { t.hover } else { t.field_bg });
-        p.text(r.center(), Align2::CENTER_CENTER, if arabic { *ar } else { *en }, Tokens::ui(11.0), t.text);
-        app.auto.add(&format!("home.waraqApp.{i}"), r, en);
-        if resp.clicked() {
-            let _ = app.session.execute("help.sibling", json!({"app": en}));
         }
     }
 }

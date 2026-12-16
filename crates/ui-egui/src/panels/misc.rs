@@ -156,7 +156,7 @@ pub fn preview(app: &mut EffectwaraqApp, ui: &mut egui::Ui, rect: Rect) {
     let comp_fps = app.session.active_comp().map(|c| c.frame_rate.as_f64());
     label(yy, tr("Frame Rate"));
     const RATES: [f64; 12] = [8.0, 10.0, 12.0, 12.5, 15.0, 23.976, 24.0, 25.0, 29.97, 30.0, 50.0, 60.0];
-    let auto = format!("({:.2}) Auto", comp_fps.unwrap_or(0.0));
+    let auto = format!("({:.2}) {}", comp_fps.unwrap_or(0.0), tr("Auto"));
     let mut rates = vec![auto.clone()];
     rates.extend(RATES.iter().map(|r| fmt_rate(*r)));
     let rate_text = o.frame_rate.map(fmt_rate).unwrap_or(auto);
@@ -298,7 +298,7 @@ fn check_row(app: &mut EffectwaraqApp, ui: &mut egui::Ui, p: &egui::Painter, cel
 fn dropdown_row(app: &mut EffectwaraqApp, ui: &mut egui::Ui, r: Rect, key: &str, text: &str, items: &[String], current: Option<usize>) -> Option<usize> {
     let t = app.tokens;
     let pid = egui::Id::unique(("pv-pop", key));
-    if widgets::dropdown(ui, r, text, &t, pid.with("btn")).clicked() {
+    if widgets::dropdown(ui, r, crate::i18n::tr(text), &t, pid.with("btn")).clicked() {
         let open: bool = ui.data(|d| d.get_temp(pid.with("open")).unwrap_or(false));
         ui.data_mut(|d| d.insert_temp(pid.with("open"), !open));
     }
@@ -310,7 +310,7 @@ fn dropdown_row(app: &mut EffectwaraqApp, ui: &mut egui::Ui, r: Rect, key: &str,
         ui.set_min_width(r.width().max(140.0));
         let mut chosen = None;
         for (i, label) in items.iter().enumerate() {
-            let resp = ui.selectable_label(current == Some(i), label.as_str());
+            let resp = ui.selectable_label(current == Some(i), crate::i18n::tr(label));
             app.auto.add(&format!("preview.{key}.{i}"), resp.rect, label);
             if resp.clicked() {
                 chosen = Some(i);
