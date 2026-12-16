@@ -4654,3 +4654,31 @@
 	EffectWaraq	مؤثرات ورق
 	Legal	معلومات قانونية
 	{} keyframe selected	إطار مفتاحي محدد: {}
+	Community Effect Plug-ins	إضافات تأثيرات المجتمع
+	Plug-in Library	مكتبة الإضافات
+	Project Files	ملفات المشروع
+	Current Time	الوقت الحالي
+	Save Compact Project Files	حفظ ملفات المشروع مضغوطة الشكل
+	Fit New Layers to Work Area	ملاءمة الطبقات الجديدة مع منطقة العمل
+	Work Area Extended By Current Time	منطقة العمل ممتدة حتى الوقت الحالي
+	Lower Resolution When Playback Can't Keep Up	خفض الدقة عند تأخر التشغيل
+	Scrub Composition Frames with Mouse Wheel	التنقل بين إطارات التركيب بعجلة الفأرة
+	Classic (graph cut)	كلاسيكي (قطع المخطط)
+	Classic (shape model)	كلاسيكي (نموذج الشكل)
+	Effect plug-ins published by the community and reviewed into one catalog. They are WebAssembly modules that run in a sandbox (no files, network or clock), downloaded only when you ask and checked against the catalog's SHA-256.	إضافات تأثيرات ينشرها المجتمع وتُراجع ضمن فهرس واحد. وهي وحدات WebAssembly تعمل في بيئة معزولة (بلا ملفات أو شبكة أو ساعة)، ولا تُنزَّل إلا بطلبك، وتُتحقق وفق بصمة SHA-256 في الفهرس.
+	Saves .ecproj files as compact JSON on one line: smaller and faster to save and open, but hard to read or diff in version control. Off, they are indented, one value per line.	يحفظ ملفات ‎.ecproj بصيغة JSON مضغوطة في سطر واحد: أصغر حجماً وأسرع حفظاً وفتحاً، لكن تصعب قراءتها ومقارنتها في أنظمة إدارة الإصدارات. وعند الإيقاف تُحفظ بمسافات بادئة، قيمة في كل سطر.
+	Built in: colour models and graph cuts, propagated by optical flow. Always available.	مدمج: نماذج لونية وقطع المخطط، تنتقل عبر التدفق البصري. متاح دائماً.
+	Built in: a skin colour model, facial feature shapes and a fitted face shape model. Best on front-facing, evenly lit faces. Always available.	مدمج: نموذج للون البشرة وأشكال ملامح الوجه ونموذج مطابق لشكل الوجه. أفضل مع الوجوه المواجهة ذات الإضاءة المتساوية. متاح دائماً.
+	Segment Anything distilled to a 5M-parameter TinyViT encoder (C. Zhang et al., 2023). Turns your strokes into a clean matte and tidies every propagated frame.	نسخة مقطرة من Segment Anything بمشفّر TinyViT ذي 5 ملايين معامل (C. Zhang et al., 2023). تحوّل ضرباتك إلى قناع نظيف وتنقّي كل إطار منقول.
+	Meta's Segment Anything Model 2 (Hiera-Tiny, 39M parameters). Follows the object through the clip with a streaming memory: it keeps tracking through occlusion and when the object leaves and re-enters the frame. Slower than MobileSAM on a CPU.	نموذج Meta المسمى Segment Anything Model 2 (Hiera-Tiny، 39 مليون معامل). يتتبع العنصر عبر المقطع بذاكرة متدفقة، فيستمر التتبع رغم الحجب وعند خروج العنصر وعودته. أبطأ من MobileSAM على المعالج.
+	Meta's Segment Anything Model 2 (Hiera-Small, 46M parameters). The same streaming-memory tracker as SAM 2.1 Tiny with a larger backbone: a little more accurate on thin parts and busy backgrounds, a little slower.	نموذج Meta المسمى Segment Anything Model 2 (Hiera-Small، 46 مليون معامل). المتتبع نفسه بذاكرة متدفقة في SAM 2.1 Tiny مع أساس أكبر: أدق قليلاً في الأجزاء الرفيعة والخلفيات المزدحمة، وأبطأ قليلاً.
+	Meta's Segment Anything Model 2 (Hiera-Base+, 81M parameters). The same streaming-memory tracker as SAM 2.1 Tiny with a larger backbone: better on difficult footage; wants a GPU for comfortable speed.	نموذج Meta المسمى Segment Anything Model 2 (Hiera-Base+، 81 مليون معامل). المتتبع نفسه بذاكرة متدفقة في SAM 2.1 Tiny مع أساس أكبر: أفضل في اللقطات الصعبة، ويحتاج إلى معالج رسوميات ليعمل بسرعة مريحة.
+	Meta's Segment Anything Model 2 (Hiera-Large, 224M parameters). The same streaming-memory tracker as SAM 2.1 Tiny with a larger backbone: the most accurate; about 900 MB and meant for a GPU.	نموذج Meta المسمى Segment Anything Model 2 (Hiera-Large، 224 مليون معامل). المتتبع نفسه بذاكرة متدفقة في SAM 2.1 Tiny مع أساس أكبر: الأدق، حجمه نحو 900 MB ومخصص لمعالج الرسوميات.
+	Google's BlazeFace detector and 478-point Face Mesh V2. Follows faces turned to the side, partly covered or in difficult light, where the classic tracker loses them.	كاشف الوجوه BlazeFace من Google مع Face Mesh V2 ذي 478 نقطة. يتتبع الوجوه الملتفتة أو المحجوبة جزئياً أو في إضاءة صعبة، حيث يفقدها المتتبع الكلاسيكي.
+	Recommended: the smallest download, and no larger size tracked better on the benchmark clips.	موصى به: أصغر تنزيل، ولم يتفوق عليه حجم أكبر في مقاطع الاختبار.
+	As fast as Tiny on a GPU and no better on the benchmark clips; worth a try on difficult footage.	بسرعة Tiny على معالج الرسوميات وليس أفضل منه في مقاطع الاختبار، ويستحق التجربة في اللقطات الصعبة.
+	Slow without a GPU (several seconds a frame); none was found.	بطيء بلا معالج رسوميات (عدة ثوانٍ للإطار)، ولم يُعثر على واحد.
+	About 15% slower than Tiny on a GPU and no better on the benchmark clips.	أبطأ من Tiny بنحو 15% على معالج الرسوميات وليس أفضل منه في مقاطع الاختبار.
+	About 15% slower than Tiny on a GPU and no better on the benchmark clips; several seconds a frame without one.	أبطأ من Tiny بنحو 15% على معالج الرسوميات وليس أفضل منه في مقاطع الاختبار، وعدة ثوانٍ للإطار من دونه.
+	Slow without a GPU (many seconds a frame); none was found.	بطيء بلا معالج رسوميات (ثوانٍ كثيرة للإطار)، ولم يُعثر على واحد.
+	About 1.7 times Tiny's time on a GPU, many seconds a frame without one; it lost the object after it re-entered in one benchmark clip.	نحو 1.7 ضعف زمن Tiny على معالج الرسوميات، وثوانٍ كثيرة للإطار من دونه، وفقد العنصر بعد عودته في أحد مقاطع الاختبار.

@@ -784,7 +784,7 @@ fn item_menu(
     ui.separator();
     ui.menu_button(crate::i18n::tr("Label"), |ui| {
         for l in Label::ALL {
-            if widgets::label_entry(ui, l, &app.session.prefs.label_name(l), l == it.label, &t).clicked() {
+            if widgets::label_entry(ui, l, crate::i18n::tr(&app.session.prefs.label_name(l)), l == it.label, &t).clicked() {
                 actions.push(("project.setLabel".into(), json!({"items": targets(app, id, selected), "label": label_index(l)})));
                 ui.close();
             }
@@ -1037,7 +1037,7 @@ fn optional_cells(
         }
         let cp = lp.with_clip_rect(cell);
         let txt = match *key {
-            "type" => it.type_name().to_string(),
+            "type" => crate::i18n::tr(it.type_name()).to_string(),
             "size" => file_size(it).map(fmt_size).unwrap_or_default(),
             "duration" => it.duration().map(|d| fmt_dur(d.seconds(), it.frame_rate().map(|r| r.as_f64()).unwrap_or(30.0))).unwrap_or_default(),
             "fps" => it.frame_rate().map(|f| format!("{:.2}", f.as_f64())).unwrap_or_default(),
@@ -1276,7 +1276,7 @@ fn label_swatch(
     if sresp.clicked() || sresp.secondary_clicked() {
         widgets::open_popup(ui, pop);
     }
-    if let Some(l) = widgets::label_popup(ui, pop, sw.left_bottom(), it.label, |l| app.session.prefs.label_name(l), &t) {
+    if let Some(l) = widgets::label_popup(ui, pop, sw.left_bottom(), it.label, |l| crate::i18n::tr(&app.session.prefs.label_name(l)).to_string(), &t) {
         actions.push(("project.setLabel".into(), json!({"items": targets(app, it.id, selected), "label": label_index(l)})));
     }
 }

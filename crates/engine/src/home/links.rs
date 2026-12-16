@@ -21,7 +21,7 @@ pub const WARAQ_APPS: &[(&str, &str, &str)] = &[
     ("Waraq Mail", "بريد ورق", WARAQ_SITE),
     ("Waraq Meet", "اجتماعات ورق", WARAQ_SITE),
     ("PhotoWaraq", "صور ورق", WARAQ_SITE),
-    ("LightWaraq", "ضوء ورق", WARAQ_SITE),
+    ("LightWaraq", "إضاءة ورق", WARAQ_SITE),
 ];
 
 /// The "More Waraq apps" heading, in English and Arabic.
