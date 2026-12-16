@@ -1813,7 +1813,7 @@ pub fn sanitize(name: &str) -> String {
     // a long name token must not expand to gigabytes. A cut name ends in a hash of the whole
     // name so long names that share a prefix stay distinct.
     if s.len() > 255 {
-        // shortcut: 64-bit FNV-1a, not collision-resistant against crafted names; use a real hash if names become untrusted keys.
+        // shortcut: 64-bit FNV-1a, not collision-resistant against hostile names; use a real hash if names become untrusted keys.
         let hash = name.bytes().fold(0xcbf2_9ce4_8422_2325u64, |h, b| (h ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3));
         let mut end = 255 - 17;
         while !s.is_char_boundary(end) {

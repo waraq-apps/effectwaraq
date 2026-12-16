@@ -1272,7 +1272,7 @@ fn dismantle(mut nodes: Vec<Node>) {
     }
 }
 
-/// Never crash: drawing recurses, and clipping groups nested twenty thousand deep (a crafted
+/// Never crash: drawing recurses, and clipping groups nested twenty thousand deep (a hostile
 /// file) are drawn without running out of stack, on a thread with a small one; groups past the
 /// nesting limit are not drawn, shallower artwork is.
 #[test]

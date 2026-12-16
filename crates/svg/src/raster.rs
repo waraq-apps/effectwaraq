@@ -91,7 +91,7 @@ fn render_with_limit(doc: &Doc, w: u32, h: u32, m: Affine, limit_bytes: usize) -
     (img, budget.refusal)
 }
 
-/// The deepest group nesting drawn: drawing recurses, and a crafted document can nest groups
+/// The deepest group nesting drawn: drawing recurses, and a hostile document can nest groups
 /// without end, so groups deeper than this are not drawn. Above the 256 levels the SVG parser
 /// and the PDF builder let a document nest, so everything they keep is drawn (the root group
 /// and wrappers come on top).

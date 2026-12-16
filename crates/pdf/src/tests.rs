@@ -1343,7 +1343,7 @@ fn cmap_entries_at_the_top_of_the_code_range_do_not_overflow() {
     assert_eq!((f.width(0), f.width(2)), (0.5, 0.7));
 }
 
-/// Never crash: a crafted page nests `q … W n` twenty thousand deep. The document is a tree
+/// Never crash: a hostile page nests `q … W n` twenty thousand deep. The document is a tree
 /// that is drawn, measured and dropped recursively, so groups past the nesting limit are left
 /// out (said in the skip notes) and the page parses, draws and drops on a thread with a small
 /// stack; the artwork inside them still draws, clipped by the groups that were kept.

@@ -1,9 +1,9 @@
-# Waraq word gate, shared by the Waraq apps: fails when "craft" or "storyteller" appears in any file of a package.
+# Waraq word gate, shared by the Waraq apps: fails when either old brand word appears in any file of a package.
 # Bytes and UTF-16 (Windows version resources) are both searched, case ignored.
 #
 # Skipped, and nothing else:
 #   - the package's licenses\ folder (licence texts the licences require unchanged);
-#   - "craft" with "air" directly before it ("aircraft"): a word of Brotli's built-in dictionary
+#   - the first old brand word with "air" directly before it: a word of Brotli's built-in dictionary
 #     (RFC 7932), linked in by JPEG XL decoding. Approved by the Waraq coordinator, 8 Dec 2026.
 #
 # Usage: pwsh word-gate.ps1 -Package <folder>
