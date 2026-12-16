@@ -68,6 +68,18 @@ jobs:
       - name: engine menu, help and import tests
         if: ${{ !cancelled() }}
         run: cargo test -p effectwaraq-engine --lib -- menus links help aep_import
+      # The family's shared Arabic rendering check (joined letters, right-to-left order) on this app's egui.
+      - uses: actions/checkout@v4
+        if: ${{ !cancelled() }}
+        with:
+          repository: waraq-apps/waraq-libs
+          ref: arabic-check-v1
+          path: .waraq-libs
+          persist-credentials: false
+      - name: Arabic render check
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: bash .waraq-libs/tools/arabic-check/run.sh Cargo.toml
       - name: licence lock tests
         if: ${{ !cancelled() }}
         run: cargo test -p effectwaraq --test owner_never_locked
