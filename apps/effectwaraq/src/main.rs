@@ -409,6 +409,11 @@ fn run_desktop(reporter: &crash_report::Shutdown, arguments: &[std::ffi::OsStrin
     {
         std::process::exit(i32::from(result.is_err()));
     }
+    // A staged update is installed before the window opens. Not with arguments: the Hub reopens
+    // the program without them.
+    if stable_services() && std::env::args_os().len() == 1 && effectwaraq_ui_egui::updates_ui::restart_into_staged_update() {
+        return Ok(());
+    }
     // First, so the panic hook and every start-up warning are recorded. Records go to stderr
     // and the session log; Help ▸ Enable Logging writes through this logger too, and warnings
     // feed the compatibility report.

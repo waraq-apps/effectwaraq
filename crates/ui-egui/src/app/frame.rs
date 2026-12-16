@@ -603,6 +603,8 @@ impl EffectwaraqApp {
             self.ui.viewer.property_interacting = false;
         }
         let t = self.tokens;
+        #[cfg(not(target_arch = "wasm32"))]
+        updates_ui::bar(self, ui);
         let full = ui.max_rect();
         if self.dialog.is_some() {
             ui.disable();

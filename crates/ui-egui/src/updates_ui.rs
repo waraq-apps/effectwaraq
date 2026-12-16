@@ -1,5 +1,6 @@
-//! Software updates, background check at startup, and startup prompt modal, as waraq-update's
-//! dialogs on the app's [`DialogHost`](waraq_ui::dialog::DialogHost).
+//! Software updates. The "update is ready" bar is waraq-update-notice's (the Waraq Hub installs);
+//! Help ▸ Check for Updates asks the Hub, or shows waraq-update's dialog, fed by waraqapps.com, on
+//! the app's [`DialogHost`](waraq_ui::dialog::DialogHost).
 
 use crate::EffectwaraqApp;
 
@@ -9,10 +10,41 @@ use waraq_ui::dialog::DialogResult;
 use waraq_update::stack_dialogs::{CheckChoice, UpdateCheckDialog};
 #[cfg(not(target_arch = "wasm32"))]
 use waraq_update::updater::{Action, Status, Updater};
+#[cfg(not(target_arch = "wasm32"))]
+use waraq_update_notice::ui::{BarAction, Lang, UpdateBar};
+
+#[cfg(not(target_arch = "wasm32"))]
+fn notice_config() -> waraq_update_notice::Config {
+    waraq_update_notice::Config::new("effect", env!("CARGO_PKG_VERSION"))
+}
+
+/// Hand a staged update to the Waraq Hub before the window is made. `true`: the program exits now.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn restart_into_staged_update() -> bool {
+    waraq_update_notice::restart_into_staged_update(&notice_config())
+}
+
+/// What waraqapps.com offers, as the release the update dialog shows. It carries no files: the Hub
+/// installs them.
+#[cfg(not(target_arch = "wasm32"))]
+fn site_check() -> Result<Option<waraq_update::Release>, waraq_update::CheckError> {
+    let cfg = notice_config();
+    let found = waraq_update_notice::ask_now(&cfg).map_err(waraq_update::CheckError::Failed)?;
+    Ok(found.map(|u| waraq_update::Release {
+        tag: format!("v{}", u.version),
+        version: waraq_update::parse_version(&u.version),
+        name: format!("EffectWaraq v{}", u.version),
+        html_url: waraq_update_notice::update_page(&cfg),
+        notes: u.notes,
+        ..Default::default()
+    }))
+}
 
 pub(crate) struct Runtime {
     #[cfg(not(target_arch = "wasm32"))]
     pub(crate) updater: Updater,
+    #[cfg(not(target_arch = "wasm32"))]
+    bar: Option<UpdateBar>,
     /// The desktop app turns the check at start on; tests and the web build leave it off.
     #[cfg(not(target_arch = "wasm32"))]
     startup_check: bool,
@@ -27,7 +59,9 @@ impl Default for Runtime {
     fn default() -> Self {
         Self {
             #[cfg(not(target_arch = "wasm32"))]
-            updater: Updater::new(&crate::UPDATE_APP, env!("CARGO_PKG_VERSION")),
+            updater: Updater::new(&crate::UPDATE_APP, env!("CARGO_PKG_VERSION")).with_source(std::sync::Arc::new(site_check)),
+            #[cfg(not(target_arch = "wasm32"))]
+            bar: None,
             #[cfg(not(target_arch = "wasm32"))]
             startup_check: false,
             #[cfg(not(target_arch = "wasm32"))]
@@ -90,15 +124,48 @@ pub(crate) fn tick(app: &mut EffectwaraqApp, ctx: &egui::Context) {
     #[cfg(not(target_arch = "wasm32"))]
     {
         let rt = &mut app.updates_rt;
+        // The bar asks in the background, after the first frame.
+        if rt.startup_check && rt.bar.is_none() {
+            rt.bar = Some(UpdateBar::start(notice_config(), ctx));
+        }
         if std::mem::take(&mut rt.check_requested) {
-            rt.updater.check_now();
-        } else if rt.startup_check {
-            rt.updater.check_at_start();
+            // With the Hub, the bar reports the check; without it, the dialog does.
+            if rt.bar.as_mut().is_some_and(|bar| bar.check_now(ctx)) {
+                rt.manual_window_open = false;
+            } else {
+                rt.updater.check_now();
+            }
         }
         rt.updater.tick(ctx);
     }
     #[cfg(target_arch = "wasm32")]
     let _ = (app, ctx);
+}
+
+/// The "update is ready" bar, above the workspace. "Restart now" saves first; if the project is
+/// still unsaved (the save was cancelled, or waits for a file name), the bar stays.
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) fn bar(app: &mut EffectwaraqApp, ui: &mut egui::Ui) {
+    let lang = if app.arabic_ui() { Lang::Ar } else { Lang::En };
+    let Some(bar) = app.updates_rt.bar.as_mut() else { return };
+    if bar.show(ui, lang) != BarAction::Restart || app.dialog.is_some() {
+        return;
+    }
+    let ctx = ui.ctx().clone();
+    if app.session.is_dirty()
+        && let Err(error) = crate::menus::invoke(app, &ctx, "file.save", serde_json::json!({}))
+    {
+        app.ui.status = error;
+    }
+    if app.session.is_dirty() {
+        return;
+    }
+    if let Some(bar) = app.updates_rt.bar.as_mut()
+        && waraq_update_notice::hand_to_hub(bar.config())
+    {
+        bar.hide();
+        ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+    }
 }
 
 /// Whether the check result dialog shows this frame. It answers Help ▸ Check for Updates until the
@@ -125,7 +192,10 @@ pub(crate) fn show(app: &mut EffectwaraqApp, ctx: &egui::Context) {
             Some(DialogResult::Ok(CheckChoice::Update)) => {
                 app.updates_rt.updater.request_install(clean);
             }
-            Some(DialogResult::Ok(CheckChoice::Download)) => ctx.open_url(egui::OpenUrl::new_tab(crate::UPDATE_APP.releases_url())),
+            Some(DialogResult::Ok(CheckChoice::Download)) => {
+                let cfg = notice_config();
+                waraq_update_notice::open_update(&cfg, &waraq_update_notice::update_page(&cfg));
+            }
             // Closing the dialog dismisses the outcome it showed.
             Some(_) => {
                 app.updates_rt.manual_window_open = false;
@@ -134,7 +204,11 @@ pub(crate) fn show(app: &mut EffectwaraqApp, ctx: &egui::Context) {
             None => {}
         }
         match app.updates_rt.updater.run(&mut app.framework_dialogs, clean) {
-            Action::OpenUrl(url) => ctx.open_url(egui::OpenUrl::new_tab(url)),
+            Action::OpenUrl(url) => {
+                if !waraq_update_notice::open_update(&notice_config(), &url) {
+                    ctx.open_url(egui::OpenUrl::new_tab(url));
+                }
+            }
             Action::Close => ctx.send_viewport_cmd(egui::ViewportCommand::Close),
             _ => {}
         }

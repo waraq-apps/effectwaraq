@@ -15,7 +15,7 @@ fn holds_latin_word(text: &str) -> bool {
 }
 
 /// Names that stay in Latin letters in an Arabic interface: makers, models, standards and licences.
-const NAMES: [&str; 18] = [
+const NAMES: [&str; 19] = [
     "MediaPipe Face Landmarker",
     "Face Mesh V2",
     "Segment Anything Model 2",
@@ -34,11 +34,12 @@ const NAMES: [&str; 18] = [
     "SHA-256",
     ".ecproj",
     "et al.",
+    "model.safetensors",
 ];
 /// Units, formats and product words that are the same in both languages.
-const WORDS: [&str; 26] = [
+const WORDS: [&str; 28] = [
     "px", "ms", "bpc", "fps", "GB", "MB", "Hz", "pt", "sRGB", "VA", "Inter", "Meta", "Microsoft", "Google", "MobileSAM", "SAM", "TinyViT",
-    "BlazeFace", "Hiera", "JavaScript", "OpenGL", "wgpu", "WebAssembly", "JSON", "MIT", "CPU",
+    "BlazeFace", "Hiera", "JavaScript", "OpenGL", "wgpu", "WebAssembly", "JSON", "MIT", "CPU", "MediaPipe", "Tiny",
 ];
 
 /// The line with its English words, when it holds any that no Arabic reader should see.
@@ -110,12 +111,18 @@ fn arabic_interface_renders() {
         .build_eframe(|_| EffectwaraqApp::new(s));
     let mut latin = BTreeSet::new();
     shot(&mut h, &out, "workspace", &mut latin);
-    for (name, dialog) in [("about", Dialog::About), ("new-comp", Dialog::NewComp), ("preferences", Dialog::Settings)] {
+    for (name, dialog) in [("about", Dialog::About), ("preferences", Dialog::Settings)] {
         h.state_mut().dialog = Some(dialog);
         shot(&mut h, &out, name, &mut latin);
         h.state_mut().dialog = None;
         h.run_steps(2);
     }
+
+    // Through the command, so the draft is named in the interface language, as a person gets it.
+    invoke(&mut h, "app.newComp", json!({}));
+    shot(&mut h, &out, "new-comp", &mut latin);
+    h.state_mut().dialog = None;
+    h.run_steps(2);
 
     // A solid with an effect: Effect Controls and the Timeline's transform properties.
     h.state_mut().session.execute("layer.newSolid", json!({"name":"طبقة مصمتة","color":"#336699"})).unwrap();

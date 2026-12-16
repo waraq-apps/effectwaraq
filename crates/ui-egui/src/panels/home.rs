@@ -560,8 +560,6 @@ mod tests {
             "home.app.newComp",
             "home.file.openDemoProject",
             "home.help.website",
-            "home.waraqApp.0",
-            "home.waraqApp.7",
             "home.recent.0",
             "home.filter",
             "home.file.import",
