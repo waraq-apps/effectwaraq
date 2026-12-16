@@ -181,33 +181,33 @@ fn settings_menu(it: &RenderQueueItem, templates: &RenderTemplates) -> Vec<(Stri
     }
     v.push(("-".into(), Value::Null));
     for (u, k) in effectwaraq_engine::project::render_queue::ProxyUse::ALL.iter().zip(["current", "all", "comp", "none"]) {
-        v.push((mark(s.proxy_use == *u, &tr_args("Proxy Use: {}", &[&(u.label())])), json!({"proxyUse": k})));
+        v.push((mark(s.proxy_use == *u, &tr_args("Proxy Use: {}", &[&crate::i18n::name(&u.label())])), json!({"proxyUse": k})));
     }
     for (e, k) in EffectsMode::ALL.iter().zip(["current", "allOn", "allOff"]) {
-        v.push((mark(s.effects == *e, &tr_args("Effects: {}", &[&(e.label())])), json!({"effects": k})));
+        v.push((mark(s.effects == *e, &tr_args("Effects: {}", &[&crate::i18n::name(&e.label())])), json!({"effects": k})));
     }
     for (e, k) in [(CurrentOrOff::Current, "current"), (CurrentOrOff::AllOff, "allOff")] {
-        v.push((mark(s.solo == e, &tr_args("Solo Switches: {}", &[&(e.label())])), json!({"solo": k})));
+        v.push((mark(s.solo == e, &tr_args("Solo Switches: {}", &[&crate::i18n::name(&e.label())])), json!({"solo": k})));
     }
     for (e, k) in [(CurrentOrOff::Current, "current"), (CurrentOrOff::AllOff, "allOff")] {
-        v.push((mark(s.guide_layers == e, &tr_args("Guide Layers: {}", &[&(e.label())])), json!({"guideLayers": k})));
+        v.push((mark(s.guide_layers == e, &tr_args("Guide Layers: {}", &[&crate::i18n::name(&e.label())])), json!({"guideLayers": k})));
     }
     for (d, k) in ColorDepth::ALL.iter().zip(["current", "8", "16", "32"]) {
-        v.push((mark(s.color_depth == *d, &tr_args("Color Depth: {}", &[&(d.label())])), json!({"colorDepth": k})));
+        v.push((mark(s.color_depth == *d, &tr_args("Color Depth: {}", &[&crate::i18n::name(&d.label())])), json!({"colorDepth": k})));
     }
     v.push(("-".into(), Value::Null));
     for (m, k) in SwitchOverride::ALL.iter().zip(["current", "onForChecked", "offForAll"]) {
-        v.push((mark(s.frame_blending == *m, &tr_args("Frame Blending: {}", &[&(m.label())])), json!({"frameBlending": k})));
+        v.push((mark(s.frame_blending == *m, &tr_args("Frame Blending: {}", &[&crate::i18n::name(&m.label())])), json!({"frameBlending": k})));
     }
     for (m, k) in SwitchOverride::ALL.iter().zip(["current", "onForChecked", "offForAll"]) {
-        v.push((mark(s.motion_blur_override() == *m, &tr_args("Motion Blur: {}", &[&(m.label())])), json!({"motionBlur": k})));
+        v.push((mark(s.motion_blur_override() == *m, &tr_args("Motion Blur: {}", &[&crate::i18n::name(&m.label())])), json!({"motionBlur": k})));
     }
     for (f, k) in FieldRender::ALL.iter().zip(["off", "upper", "lower"]) {
-        v.push((mark(s.field_render == *f, &tr_args("Field Render: {}", &[&(f.label())])), json!({"fieldRender": k})));
+        v.push((mark(s.field_render == *f, &tr_args("Field Render: {}", &[&crate::i18n::name(&f.label())])), json!({"fieldRender": k})));
     }
     if s.field_render != FieldRender::Off {
         for pd in Pulldown::ALL {
-            v.push((mark(s.pulldown == pd, &tr_args("3:2 Pulldown: {}", &[&(pd.label())])), json!({"pulldown": pd.label()})));
+            v.push((mark(s.pulldown == pd, &tr_args("3:2 Pulldown: {}", &[&crate::i18n::name(&pd.label())])), json!({"pulldown": pd.label()})));
         }
     }
     v.push(("-".into(), Value::Null));
@@ -239,7 +239,7 @@ fn output_menu(it: &RenderQueueItem, available: &[OutputFormat], templates: &Ren
     v.push(("-".into(), Value::Null));
     for f in OutputFormat::ALL {
         if available.contains(&f) {
-            v.push((mark(o.format == f, &tr_args("Format: {}", &[&(f.label())])), json!({"format": format!("{f:?}")})));
+            v.push((mark(o.format == f, &tr_args("Format: {}", &[&crate::i18n::name(&f.label())])), json!({"format": format!("{f:?}")})));
         }
     }
     v.push(("-".into(), Value::Null));
@@ -272,7 +272,7 @@ fn output_menu(it: &RenderQueueItem, available: &[OutputFormat], templates: &Ren
         OutputFormat::WebM => {
             v.push(("-".into(), Value::Null));
             for c in [WebmVideoCodec::Vp9, WebmVideoCodec::Av1] {
-                v.push((mark(o.webm_codec == c, &tr_args("Video Codec: {}", &[&(c.label())])), json!({"webmCodec": c.label().to_ascii_lowercase()})));
+                v.push((mark(o.webm_codec == c, &tr_args("Video Codec: {}", &[&crate::i18n::name(&c.label())])), json!({"webmCodec": c.label().to_ascii_lowercase()})));
             }
             if o.webm_codec == WebmVideoCodec::Av1 {
                 codec_menu(o, &mut v);
@@ -289,7 +289,7 @@ fn output_menu(it: &RenderQueueItem, available: &[OutputFormat], templates: &Ren
                 v.push((mark(o.opus_bitrate_kbps == kbps, &tr_args("Opus Bitrate: {} kbps", &[&kbps])), json!({"audioBitrate": kbps})));
             }
             for (a, k) in [(OpusApplication::Audio, "audio"), (OpusApplication::Voip, "voice")] {
-                v.push((mark(o.opus_application == a, &tr_args("Opus Tuning: {}", &[&(a.label())])), json!({"opusApplication": k})));
+                v.push((mark(o.opus_application == a, &tr_args("Opus Tuning: {}", &[&crate::i18n::name(&a.label())])), json!({"opusApplication": k})));
             }
         }
         OutputFormat::JpegSequence => {
@@ -330,7 +330,7 @@ fn output_menu(it: &RenderQueueItem, available: &[OutputFormat], templates: &Ren
         (PostRenderAction::ImportAndReplace, "importAndReplace"),
         (PostRenderAction::SetProxy, "setProxy"),
     ] {
-        v.push((mark(it.post_render == a, &tr_args("Post-Render Action: {}", &[&(a.label())])), json!({"postRenderAction": k})));
+        v.push((mark(it.post_render == a, &tr_args("Post-Render Action: {}", &[&crate::i18n::name(&a.label())])), json!({"postRenderAction": k})));
     }
     v.push((mark(o.include_project_link, "Include Project Link"), json!({"includeProjectLink": !o.include_project_link})));
     if o.format.supports_audio() {
@@ -350,7 +350,7 @@ fn output_menu(it: &RenderQueueItem, available: &[OutputFormat], templates: &Ren
         v.push((mark(o.audio_channels != 1, "Audio Channels: Stereo"), json!({"audioChannels": "stereo"})));
         if matches!(o.format, OutputFormat::ProRes | OutputFormat::Uncompressed | OutputFormat::Wav | OutputFormat::Aiff) {
             for f in [AudioFormat::S16, AudioFormat::S24, AudioFormat::F32] {
-                v.push((mark(o.audio_format == f, &tr_args("Sample Format: {}", &[&(f.label())])), json!({"audioFormat": f.label()})));
+                v.push((mark(o.audio_format == f, &tr_args("Sample Format: {}", &[&crate::i18n::name(&f.label())])), json!({"audioFormat": f.label()})));
             }
         }
     }
@@ -369,11 +369,11 @@ fn exr_menu(o: &effectwaraq_engine::project::render_queue::OutputModule, v: &mut
         } else {
             "EXR Compression: {}"
         };
-        v.push((mark(o.exr_compression == c, &tr_args(label, &[&(c.label())])), json!({"exrCompression": c.name()})));
+        v.push((mark(o.exr_compression == c, &tr_args(label, &[&crate::i18n::name(&c.label())])), json!({"exrCompression": c.name()})));
     }
     v.push(("-".into(), Value::Null));
     for d in ExrBitDepth::ALL {
-        v.push((mark(o.exr_bit_depth == d, &tr_args("EXR Bit Depth: {}", &[&(d.label())])), json!({"exrBitDepth": d.name()})));
+        v.push((mark(o.exr_bit_depth == d, &tr_args("EXR Bit Depth: {}", &[&crate::i18n::name(&d.label())])), json!({"exrBitDepth": d.name()})));
     }
 }
 
@@ -383,7 +383,7 @@ fn codec_menu(o: &effectwaraq_engine::project::render_queue::OutputModule, v: &m
     let c = &o.codec;
     v.push(("-".into(), Value::Null));
     for p in CodecProfile::ALL {
-        v.push((mark(c.profile == p, &tr_args("Profile: {}", &[&(p.label())])), json!({"profile": format!("{p:?}").to_ascii_lowercase()})));
+        v.push((mark(c.profile == p, &tr_args("Profile: {}", &[&crate::i18n::name(&p.label())])), json!({"profile": format!("{p:?}").to_ascii_lowercase()})));
     }
     v.push(("-".into(), Value::Null));
     v.push((mark(c.level.is_none(), "Level: Auto"), json!({"level": "auto"})));
@@ -395,7 +395,7 @@ fn codec_menu(o: &effectwaraq_engine::project::render_queue::OutputModule, v: &m
     }
     v.push(("-".into(), Value::Null));
     for r in [RateControlMode::Bitrate, RateControlMode::Quality] {
-        v.push((mark(c.rate_control == r, &tr_args("Rate Control: {}", &[&(r.label())])), json!({"rateControl": format!("{r:?}").to_ascii_lowercase()})));
+        v.push((mark(c.rate_control == r, &tr_args("Rate Control: {}", &[&crate::i18n::name(&r.label())])), json!({"rateControl": format!("{r:?}").to_ascii_lowercase()})));
     }
     if c.rate_control == RateControlMode::Bitrate {
         for kbps in [1_000u32, 2_000, 5_000, 10_000, 20_000, 40_000] {
@@ -594,7 +594,7 @@ fn current_render_strip(app: &mut EffectwaraqApp, ui: &mut egui::Ui, p: &egui::P
         p.text(
             pos2(top.max.x - 12.0, top.min.y + 16.0),
             Align2::RIGHT_CENTER,
-            format!("Elapsed: {}     Est. Remain: {rem}", hms(elapsed)),
+            tr_args("Elapsed: {}     Est. Remain: {}", &[&hms(elapsed), &rem]),
             Tokens::ui(11.5),
             t.text_dim,
         );
@@ -637,15 +637,15 @@ fn current_render_strip(app: &mut EffectwaraqApp, ui: &mut egui::Ui, p: &egui::P
         p.rect_filled(fill, 3.0, t.accent);
     }
     let bar_text = match (&progress, &cur_name) {
-        (Some(pr), Some(n)) if rendering => format!("Rendering “{n}”   {} / {} frames", pr.done, pr.total),
+        (Some(pr), Some(n)) if rendering => tr_args("Rendering “{}”   {} / {} frames", &[&n, &pr.done, &pr.total]),
         _ => {
             let n = queue.iter().filter(|i| i.is_queued()).count();
             if available.is_empty() {
-                "Export is not available in this build".to_string()
+                tr("Export is not available in this build").to_string()
             } else if n == 0 {
-                "Composition ▸ Add to Render Queue (Ctrl/⌘ M) to queue a render".to_string()
+                tr("Composition ▸ Add to Render Queue (Ctrl/⌘ M) to queue a render").to_string()
             } else {
-                format!("{n} item(s) queued")
+                tr_args("{} item(s) queued", &[&n])
             }
         }
     };
@@ -661,10 +661,10 @@ fn footer(p: &egui::Painter, rect: Rect, rq: &RqView, t: &Tokens) {
     p.rect_filled(foot, 0.0, t.tl_ruler_bg);
     p.line_segment([foot.left_top(), foot.right_top()], Stroke::new(1.0, t.separator));
     let msg = match &progress {
-        Some(pr) if rendering => format!("Message: Rendering {} of {}", (pr.items_done + 1).min(pr.items_total), pr.items_total),
+        Some(pr) if rendering => tr_args("Message: Rendering {} of {}", &[&(pr.items_done + 1).min(pr.items_total), &pr.items_total]),
         _ => {
             let done = queue.iter().filter(|i| i.status == RenderStatus::Done).count();
-            format!("Message: {done} of {} done", queue.len())
+            tr_args("Message: {} of {} done", &[&done, &queue.len()])
         }
     };
     p.text(pos2(foot.min.x + 12.0, foot.center().y), Align2::LEFT_CENTER, msg, Tokens::ui(11.0), t.text_dim);
@@ -673,7 +673,7 @@ fn footer(p: &egui::Painter, rect: Rect, rq: &RqView, t: &Tokens) {
     p.text(
         pos2(foot.max.x - 12.0, foot.center().y),
         Align2::RIGHT_CENTER,
-        format!("Renders Started: {started}     Total Time Elapsed: {}", hms(progress.as_ref().filter(|_| rendering).map(|p| p.elapsed).unwrap_or(total))),
+        tr_args("Renders Started: {}     Total Time Elapsed: {}", &[&started, &hms(progress.as_ref().filter(|_| rendering).map(|p| p.elapsed).unwrap_or(total))]),
         Tokens::ui(11.0),
         t.text_dim,
     );
@@ -768,7 +768,7 @@ fn output_to(
     a11y::combo_box(
         &out_resp,
         tr("Output To:").trim_end_matches(':'),
-        &app.session.resolve_output(it).unwrap_or_else(|| "Not yet specified".into()),
+        &app.session.resolve_output(it).unwrap_or_else(|| tr("Not yet specified").into()),
         !rendering,
     );
     if out_resp.clicked() && !rendering {
@@ -805,7 +805,7 @@ fn output_to(
             *editing = Some((it.id, buf));
         }
     } else {
-        let shown = app.session.resolve_output(it).unwrap_or_else(|| "Not yet specified".into());
+        let shown = app.session.resolve_output(it).unwrap_or_else(|| tr("Not yet specified").into());
         let resp = ui.interact(path_rect, egui::Id::unique(("rq-path", it.id)), Sense::click());
         a11y::button(&resp, &tr_args("Output file: {}", &[&shown]), !rendering);
         let col = if resp.hovered() { t.accent_hover } else { t.hot_text };
@@ -825,7 +825,7 @@ fn output_to(
             (true, false) => "Click to choose where to save; Alt-click to edit the template",
             _ => "Click to edit",
         };
-        resp.on_hover_text(tr_args("Template: {}\n{}", &[&it.output.output, &how]));
+        resp.on_hover_text(tr_args("Template: {}\n{}", &[&it.output.output, &tr(how)]));
         app.auto.add(&aid("outputPath"), path_rect, &shown);
     }
 }
@@ -945,8 +945,8 @@ fn list_keys(
 /// An item's Status cell: its state, or the percentage while it is the one rendering.
 fn status_text(it: &RenderQueueItem, progress: Option<&effectwaraq_engine::render_queue::JobState>, rendering: bool) -> String {
     match progress.filter(|p| rendering && p.current == Some(it.id)) {
-        Some(pr) => format!("Rendering {:.0}%", if pr.total > 0 { pr.done as f64 * 100.0 / pr.total as f64 } else { 0.0 }),
-        None => it.status.label().to_string(),
+        Some(pr) => tr_args("Rendering {}%", &[&format!("{:.0}", if pr.total > 0 { pr.done as f64 * 100.0 / pr.total as f64 } else { 0.0 })]),
+        None => crate::i18n::name(it.status.label()).into_owned(),
     }
 }
 
@@ -1038,7 +1038,7 @@ pub fn show(app: &mut EffectwaraqApp, ui: &mut egui::Ui, rect: Rect) {
     let cx_status = cx_started - w_status;
     let hy = head.center().y;
     for (x, l) in [(cx_render, "Render"), (cx_num, "#"), (cx_name, "Comp Name"), (cx_status, "Status"), (cx_started, "Started"), (cx_time, "Render Time")] {
-        p.text(pos2(x + 2.0, hy), Align2::LEFT_CENTER, l, Tokens::ui(11.0), t.text_dim);
+        p.text(pos2(x + 2.0, hy), Align2::LEFT_CENTER, tr(l), Tokens::ui(11.0), t.text_dim);
     }
     for x in [cx_render, cx_label, cx_num, cx_name, cx_status, cx_started, cx_time] {
         p.line_segment([pos2(x - 3.0, head.min.y + 4.0), pos2(x - 3.0, head.max.y - 4.0)], Stroke::new(1.0, t.separator));
@@ -1138,7 +1138,7 @@ pub fn show(app: &mut EffectwaraqApp, ui: &mut egui::Ui, rect: Rect) {
             } else {
                 ("Output Module:", it.output.summary(), "outputModule", output_menu(it, &available, templates))
             };
-            lp.text(pos2(cx_num - 6.0, r.center().y), Align2::LEFT_CENTER, label, Tokens::ui(11.5), t.text_dim);
+            lp.text(pos2(cx_num - 6.0, r.center().y), Align2::LEFT_CENTER, tr(label), Tokens::ui(11.5), t.text_dim);
             let dd = Rect::from_min_size(pos2(ix + 70.0, r.min.y + 3.0), vec2(220.0, ROW_H - 6.0));
             let did = egui::Id::unique(("rq-dd", it.id, sub));
             let shown: String = if summary.chars().count() > 31 { summary.chars().take(30).chain(std::iter::once('…')).collect() } else { summary.clone() };
@@ -1167,11 +1167,12 @@ pub fn show(app: &mut EffectwaraqApp, ui: &mut egui::Ui, rect: Rect) {
                     let (w, h) = it.settings.output_size(c);
                     let (a, b) = it.settings.span(c);
                     let info = format!(
-                        "{w}×{h} · {:.3} fps · {:.2}s – {:.2}s · {} frames",
+                        "{w}×{h} · {:.3} fps · {:.2}s – {:.2}s · {} {}",
                         it.settings.rate(c).as_f64(),
                         a.seconds(),
                         b.seconds(),
-                        it.settings.frame_count(c)
+                        it.settings.frame_count(c),
+                        tr("frames")
                     );
                     lp.text(pos2(dd.max.x + 14.0, r.center().y), Align2::LEFT_CENTER, info, Tokens::ui(11.0), t.text_faint);
                 }

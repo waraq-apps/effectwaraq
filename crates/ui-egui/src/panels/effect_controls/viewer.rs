@@ -58,7 +58,8 @@ fn fx_pick_session(
     }
     let resp = ui.interact(map.area, egui::Id::unique("viewer-fx-pick"), Sense::click());
     app.auto.add("viewer.fxPick", map.area, &pick.name);
-    let hint = if pick.kind == "point" { format!("Click to set {}", pick.name) } else { format!("Click to sample {}", pick.name) };
+    let what = crate::i18n::name(&pick.name);
+    let hint = if pick.kind == "point" { crate::i18n::tr_args("Click to set {}", &[&what]) } else { crate::i18n::tr_args("Click to sample {}", &[&what]) };
     let chip = Rect::from_min_size(map.area.min + vec2(10.0, 10.0), vec2(220.0, 22.0));
     painter.rect_filled(chip, 11.0, Color32::from_black_alpha(180));
     painter.text(chip.center(), Align2::CENTER_CENTER, hint, Tokens::ui(11.5), t.text);
@@ -331,7 +332,7 @@ pub fn viewer_hook(
                     let Some(resp) = resp else { continue };
                     if resp.hovered() {
                         ctx.set_cursor_icon(egui::CursorIcon::Move);
-                        resp.clone().on_hover_text(format!("{}: {}", crate::i18n::effects::group(&g.match_id, &g.name), pr.name));
+                        resp.clone().on_hover_text(format!("{}: {}", crate::i18n::effects::group(&g.match_id, &g.name), crate::i18n::name(&pr.name)));
                     }
                     if resp.dragged()
                         && let Some(pos) = resp.interact_pointer_pos()

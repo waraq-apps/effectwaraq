@@ -60,12 +60,12 @@ pub(crate) fn toggle_pick(app: &mut EffectwaraqApp, kind: &str, layer: &Layer, p
         app.ui.fx_pick = Some(pick);
         app.ui.text_color_pick = None;
         app.ui.status = if kind == "point" {
-            format!("Click in the Composition panel to set {}", prop.name)
+            crate::i18n::tr_args("Click in the Composition panel to set {}", &[&crate::i18n::name(&prop.name)])
         } else if kind == crate::panels::crypto_pick::KIND {
             let keys = crate::panels::crypto_pick::remove_keys(egui::os::OperatingSystem::from_target_os());
             crate::i18n::tr_args("Click IDs in the Composition panel: Shift adds, {} removes, Esc ends", &[&keys])
         } else {
-            format!("Click in the Composition panel to sample {}", prop.name)
+            crate::i18n::tr_args("Click in the Composition panel to sample {}", &[&crate::i18n::name(&prop.name)])
         };
     }
 }
@@ -215,7 +215,7 @@ fn prop_row(
     };
     let name_clip = Rect::from_min_max(pos2(swr.max.x + 6.0, r.min.y), pos2(vx - 6.0, r.max.y));
     app.auto.add(&format!("effectControls.prop.{uid}.name"), name_clip, &prop.name);
-    p.with_clip_rect(name_clip.intersect(p.clip_rect())).text(pos2(swr.max.x + 6.0, cy), Align2::LEFT_CENTER, &prop.name, Tokens::ui(12.0), t.text);
+    p.with_clip_rect(name_clip.intersect(p.clip_rect())).text(pos2(swr.max.x + 6.0, cy), Align2::LEFT_CENTER, crate::i18n::name(&prop.name), Tokens::ui(12.0), t.text);
     let name_response = ui.interact(name_clip, egui::Id::unique(("ec-prop-name", uid)), Sense::click());
     if name_response.double_clicked() {
         reveal_in_timeline(app, ui.ctx(), layer.id.0, uid);
@@ -260,7 +260,7 @@ fn value_mask(app: &mut EffectwaraqApp, ui: &mut egui::Ui, cx: &PropCx, value: &
         opts.extend(m.groups().map(|g| g.name.clone()));
     }
     let i = v.round().max(0.0) as usize;
-    let label = opts.get(i).cloned().unwrap_or_else(|| format!("Mask {i}"));
+    let label = opts.get(i).cloned().unwrap_or_else(|| format!("{} {i}", crate::i18n::tr("Mask")));
     let dr = Rect::from_min_size(pos2(vx, cy - 9.0), vec2((r.max.x - vx - 56.0).clamp(80.0, 200.0), 18.0));
     let pop = egui::Id::unique(("ec-mpop", uid));
     if widgets::dropdown(ui, dr, &label, &t, egui::Id::unique(("ec-m", uid))).clicked() {
@@ -402,7 +402,7 @@ fn value_toggle(app: &mut EffectwaraqApp, ui: &mut egui::Ui, cx: &PropCx, value:
     };
     let PropCx { t, uid, cy, vx, p, prop, .. } = *cx;
     let cr = Rect::from_min_size(pos2(vx, cy - 8.0), vec2(16.0, 16.0));
-    let label = p.text(pos2(cr.max.x + 6.0, cy), Align2::LEFT_CENTER, &prop.name, Tokens::ui(12.0), t.text_dim);
+    let label = p.text(pos2(cr.max.x + 6.0, cy), Align2::LEFT_CENTER, crate::i18n::name(&prop.name), Tokens::ui(12.0), t.text_dim);
     let resp = widgets::checkbox_labelled(ui, cr, label, *b, &t, egui::Id::unique(("ec-b", uid)));
     widgets::checkbox_semantics(&resp, &prop.name, *b != resp.changed());
     if resp.changed() {
@@ -417,7 +417,7 @@ fn value_popup(app: &mut EffectwaraqApp, ui: &mut egui::Ui, cx: &PropCx, value: 
     };
     let PropCx { t, uid, cy, vx, r, p, prop, .. } = *cx;
     if let ParamUi::Popup { options } = &prop.ui {
-        let widest = options.iter().map(|o| p.layout_no_wrap(o.clone(), Tokens::ui(11.5), t.text).size().x).fold(0.0, f32::max);
+        let widest = options.iter().map(|o| p.layout_no_wrap(crate::i18n::name(o).into_owned(), Tokens::ui(11.5), t.text).size().x).fold(0.0, f32::max);
         let dr = Rect::from_min_size(pos2(vx, cy - 9.0), vec2((widest + 30.0).clamp(80.0, (r.max.x - vx - 56.0).max(80.0)), 18.0));
         let pop = egui::Id::unique(("ec-epop", uid));
         if widgets::dropdown(ui, dr, options.get(*i as usize).map(String::as_str).unwrap_or(""), &t, egui::Id::unique(("ec-e", uid))).clicked() {
@@ -442,7 +442,7 @@ fn value_crypto_layer(app: &mut EffectwaraqApp, ui: &mut egui::Ui, cx: &PropCx, 
     let aux = app.session.layer_channels(layer.id);
     let (choices, shown) = effectwaraq_engine::effects::crypto_layer_menu(aux.as_deref(), *i as usize);
     let names: Vec<String> = choices.iter().map(|c| c.1.clone()).collect();
-    let widest = names.iter().map(|o| p.layout_no_wrap(o.clone(), Tokens::ui(11.5), t.text).size().x).fold(0.0, f32::max);
+    let widest = names.iter().map(|o| p.layout_no_wrap(crate::i18n::name(o).into_owned(), Tokens::ui(11.5), t.text).size().x).fold(0.0, f32::max);
     let dr = Rect::from_min_size(pos2(vx, cy - 9.0), vec2((widest + 30.0).clamp(80.0, (r.max.x - vx - 56.0).max(80.0)), 18.0));
     let pop = egui::Id::unique(("ec-epop", uid));
     if widgets::dropdown(ui, dr, shown.as_deref().unwrap_or(""), &t, egui::Id::unique(("ec-e", uid))).clicked() {
@@ -790,7 +790,7 @@ pub(super) fn group_rows(
                     if widgets::twirl(ui, tw, open, egui::Id::unique(("ec-g", sg.uid)), &t).clicked() {
                         toggle_closed(app, sg, open, ui.input(|i| i.modifiers.alt || i.modifiers.command));
                     }
-                    let name = p.text(pos2(tw.max.x + 6.0, r.center().y), Align2::LEFT_CENTER, &sg.name, Tokens::ui(12.0), t.text);
+                    let name = p.text(pos2(tw.max.x + 6.0, r.center().y), Align2::LEFT_CENTER, crate::i18n::name(&sg.name), Tokens::ui(12.0), t.text);
                     app.auto.add(&format!("effectControls.group.{}.name", sg.uid), name, &sg.name);
                 }
                 if open {

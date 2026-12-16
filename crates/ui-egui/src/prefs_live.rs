@@ -258,7 +258,7 @@ fn video_preview(app: &mut EffectwaraqApp, ctx: &egui::Context) {
     };
 
     let title =
-        format!("Video Preview — {}", app.session.active_comp_id().and_then(|c| app.session.project.item(c)).map(|i| i.name.clone()).unwrap_or_default());
+        crate::i18n::tr_args("Video Preview — {}", &[&app.session.active_comp_id().and_then(|c| app.session.project.item(c)).map(|i| i.name.clone()).unwrap_or_default()]);
 
     let mut builder = egui::ViewportBuilder::default().with_title(title).with_inner_size([960.0, 540.0]);
 

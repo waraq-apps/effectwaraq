@@ -112,13 +112,13 @@ pub fn show(app: &mut EffectwaraqApp, ui: &mut egui::Ui, rect: Rect) {
             let tc = |t| crate::panels::timecode(&app.session, &c, t);
             let lines = [
                 // A length, so no start-timecode offset.
-                format!("Duration: {}", {
+                crate::i18n::tr_args("Duration: {}", &[&{
                     let fr = c.frame_rate;
                     let n = fr.frame_at(l.out_point) - fr.frame_at(l.in_point);
                     let s = effectwaraq_engine::time::format_timecode_frames(n, fr, fr.supports_drop_frame());
                     if fr.supports_drop_frame() { s } else { s.replace(';', ":") }
-                }),
-                format!("In: {}, Out: {}", tc(l.in_point), tc(effectwaraq_engine::time::Tick(l.out_point.0 - c.frame_duration().0))),
+                }]),
+                crate::i18n::tr_args("In: {}, Out: {}", &[&tc(l.in_point), &tc(effectwaraq_engine::time::Tick(l.out_point.0 - c.frame_duration().0))]),
             ];
             for (k, line) in lines.into_iter().enumerate() {
                 p.text(pos2(x0, ly), Align2::LEFT_CENTER, &line, Tokens::ui(12.0), t.text_dim);
@@ -128,7 +128,7 @@ pub fn show(app: &mut EffectwaraqApp, ui: &mut egui::Ui, rect: Rect) {
         }
         // While a preview plays: the frame rate it achieves and whether that is real time.
         if let (Some(fps), Some(rt)) = (app.playback.achieved_fps(), app.playback.real_time()) {
-            let note = if rt { "real-time" } else { "not real-time" };
+            let note = crate::i18n::tr(if rt { "real-time" } else { "not real-time" });
             p.text(pos2(x0, ly), Align2::LEFT_CENTER, format!("{fps:.2} fps ({note})"), Tokens::ui(11.5), if rt { t.text_dim } else { t.warning });
             say("fps", x0, ly, full, &format!("{fps:.2} fps ({note})"));
             app.auto.add("info.previewFps", Rect::from_min_size(pos2(x0, ly - 8.0), vec2(200.0, 16.0)), &format!("{fps:.2} fps ({note})"));
@@ -137,7 +137,7 @@ pub fn show(app: &mut EffectwaraqApp, ui: &mut egui::Ui, rect: Rect) {
         // Settings ▸ Composition ▸ Show Rendering Progress in Info Panel.
         if app.session.prefs.composition.show_rendering_progress {
             let ms = app.frames.last_ms.lock().map(|v| *v).unwrap_or(0.0);
-            let rq = app.session.render_job.as_ref().map(|_| "  •  Rendering queue…").unwrap_or("");
+            let rq = app.session.render_job.as_ref().map(|_| crate::i18n::tr("  •  Rendering queue…")).unwrap_or("");
             let render_line = tr_args("Render: {} ms  •  UI {} fps{}", &[&format!("{ms:.0}"), &format!("{:.0}", app.fps), &rq]);
             p.text(pos2(x0, ly), Align2::LEFT_CENTER, &render_line, Tokens::ui(11.5), t.text_faint);
             say("render", x0, ly, full, &render_line);
@@ -160,7 +160,7 @@ pub fn show(app: &mut EffectwaraqApp, ui: &mut egui::Ui, rect: Rect) {
                 }),
                 _ => None,
             };
-            let line = one.unwrap_or_else(|| format!("{} keyframes selected", sel.len()));
+            let line = one.unwrap_or_else(|| crate::i18n::tr_args("{} keyframes selected", &[&sel.len()]));
             p.text(pos2(x0, ly + 18.0), Align2::LEFT_CENTER, &line, Tokens::ui(11.5), t.text_dim);
             say("keys", x0, ly + 18.0, full, &line);
         }

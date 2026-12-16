@@ -16,7 +16,7 @@ thread_local! {
 /// Start the gate and its background check. Called once, from the window thread.
 pub fn start() {
     let config = Config::new("effect", env!("CARGO_PKG_VERSION")).policy(LockPolicy::Refuse);
-    let gate = Gate::start(config, AppName::new("EffectWaraq", "EffectWaraq"));
+    let gate = Gate::start(config, AppName::new("EffectWaraq", "مؤثرات ورق"));
     GATE.with(|g| *g.borrow_mut() = Some(gate));
     // blocked until the first frame has asked the gate
     BLOCKED.with(|b| b.set(true));

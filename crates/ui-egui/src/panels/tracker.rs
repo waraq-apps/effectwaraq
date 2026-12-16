@@ -79,7 +79,7 @@ fn trackable(l: &Layer) -> bool {
 }
 
 fn label(p: &egui::Painter, pos: Pos2, s: &str, t: &Tokens) {
-    p.text(pos, Align2::LEFT_CENTER, s, Tokens::ui(12.0), t.text_dim);
+    p.text(pos, Align2::LEFT_CENTER, crate::i18n::name(s), Tokens::ui(12.0), t.text_dim);
 }
 
 /// A button that can be disabled (drawn dim and inert).
@@ -88,7 +88,7 @@ fn button(app: &mut EffectwaraqApp, ui: &mut egui::Ui, r: Rect, text: &str, enab
     app.auto.add(id, r, text);
     if !enabled {
         ui.painter().rect_filled(r, r.height() / 2.0, Color32::from_rgb(0x2a, 0x2a, 0x2a));
-        ui.painter().text(r.center(), Align2::CENTER_CENTER, text, Tokens::medium(12.0), t.text_faint);
+        ui.painter().text(r.center(), Align2::CENTER_CENTER, crate::i18n::name(text), Tokens::medium(12.0), t.text_faint);
         return false;
     }
     widgets::text_button(ui, r, text, false, &t, egui::Id::unique(id)).clicked()
@@ -306,7 +306,7 @@ pub fn show(app: &mut EffectwaraqApp, ui: &mut egui::Ui, rect: Rect) {
         (effectwaraq_engine::tracking::Direction::FrameForward, true, true, "frameForward", "Analyze 1 frame forward"),
     ] {
         let r = Rect::from_min_size(pos2(bx, y), vec2(30.0, 22.0));
-        let resp = ui.interact(r, egui::Id::unique(("tracker-analyze", id)), Sense::click()).on_hover_text(tip);
+        let resp = ui.interact(r, egui::Id::unique(("tracker-analyze", id)), Sense::click()).on_hover_text(crate::i18n::tr(tip));
         let stop = tracking && running_dir == Some(dir) && !frame;
         let on = enabled && (!tracking || stop);
         p.rect_filled(r, 4.0, if resp.hovered() && on { t.hover } else { t.field_bg });
@@ -349,7 +349,7 @@ pub fn show(app: &mut EffectwaraqApp, ui: &mut egui::Ui, rect: Rect) {
         p.text(
             pos2(x0, y + 18.0),
             Align2::LEFT_CENTER,
-            format!("Analyzing {} / {} frames  ({:.0} fps)", pr.done, pr.total, pr.fps),
+            crate::i18n::tr_args("Analyzing {} / {} frames  ({} fps)", &[&pr.done, &pr.total, &format!("{:.0}", pr.fps)]),
             Tokens::ui(11.0),
             t.text_dim,
         );
@@ -445,7 +445,7 @@ fn mask_mode(app: &mut EffectwaraqApp, ui: &mut egui::Ui, ctx: &egui::Context, p
         p.text(
             pos2(x0, y + 18.0),
             Align2::LEFT_CENTER,
-            format!("Tracking {} / {} frames  ({:.0} fps)", pr.done, pr.total, pr.fps),
+            crate::i18n::tr_args("Tracking {} / {} frames  ({} fps)", &[&pr.done, &pr.total, &format!("{:.0}", pr.fps)]),
             Tokens::ui(11.0),
             t.text_dim,
         );
@@ -456,7 +456,7 @@ fn mask_mode(app: &mut EffectwaraqApp, ui: &mut egui::Ui, ctx: &egui::Context, p
         } else {
             "Tracks the pixels inside the mask and keys its Mask Path."
         };
-        p.text(pos2(x0, y + 8.0), Align2::LEFT_CENTER, hint, Tokens::ui(11.0), t.text_faint);
+        p.text(pos2(x0, y + 8.0), Align2::LEFT_CENTER, crate::i18n::tr(hint), Tokens::ui(11.0), t.text_faint);
     }
 }
 

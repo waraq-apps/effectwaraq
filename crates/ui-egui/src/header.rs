@@ -289,8 +289,22 @@ fn right_side(app: &mut EffectwaraqApp, ui: &mut egui::Ui, p: &egui::Painter, re
     rx -= 10.0;
     p.line_segment([pos2(rx, cy - 10.0), pos2(rx, cy + 10.0)], Stroke::new(1.0, t.separator));
     rx -= 10.0;
+    let rx = licence_button(app, ui, rx, cy);
     let rx = workspace_menu(app, ui, p, rx, cy);
     workspace_tabs(app, ui, p, rx, left, cy);
+}
+
+/// The licence window (name, plan, end date, sign out); returns the new `rx`.
+fn licence_button(app: &mut EffectwaraqApp, ui: &mut egui::Ui, rx: f32, cy: f32) -> f32 {
+    let label = tr("Licence…");
+    let galley = ui.painter().layout_no_wrap(label.to_string(), Tokens::ui(12.0), app.tokens.text_dim);
+    let r = Rect::from_min_max(pos2(rx - galley.size().x - 16.0, cy - 12.0), pos2(rx, cy + 12.0));
+    let response = ui.put(r, egui::Button::new(egui::RichText::new(label).size(12.0)).frame(false));
+    app.auto.add("header.licence", r, "Licence…");
+    if response.clicked() {
+        app.licence_requested = true;
+    }
+    r.min.x - 6.0
 }
 
 /// Appearance: Sync with System, Light, Dark (a monitor, sun or moon), one click to the next;
@@ -877,7 +891,13 @@ static APP_MARK: &[u8] = include_bytes!("../../../assets/app-icon/hicolor/256x25
 /// The app icon in `r` (decoded once into a mipmapped texture, so it stays crisp from the
 /// 24 px Tools bar to the About dialog). Nothing is drawn if it can't be decoded.
 pub fn paint_logo(p: &egui::Painter, r: Rect) {
-    let ctx = p.ctx();
+    if let Some(t) = app_mark(p.ctx()) {
+        p.image(t.id(), r, Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)), Color32::WHITE);
+    }
+}
+
+/// The program's icon as a texture, loaded once.
+pub(crate) fn app_mark(ctx: &egui::Context) -> Option<egui::TextureHandle> {
     let id = egui::Id::unique("app-mark");
     let tex = ctx.data(|d| d.get_temp::<Option<egui::TextureHandle>>(id)).unwrap_or_else(|| {
         let tex = image::load_from_memory_with_format(APP_MARK, image::ImageFormat::Png).ok().map(|img| {
@@ -888,9 +908,7 @@ pub fn paint_logo(p: &egui::Painter, r: Rect) {
         ctx.data_mut(|d| d.insert_temp(id, tex.clone()));
         tex
     });
-    if let Some(t) = tex {
-        p.image(t.id(), r, Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)), Color32::WHITE);
-    }
+    tex
 }
 
 #[cfg(test)]

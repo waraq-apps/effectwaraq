@@ -77,7 +77,7 @@ pub fn home_tab(app: &mut EffectwaraqApp, ui: &mut egui::Ui, area: Rect) {
                 app.ui.status = e;
             }
         } else {
-            app.ui.status = "Make a composition first: a template is saved from the open project.".into();
+            app.ui.status = crate::i18n::tr("Make a composition first: a template is saved from the open project.").into();
         }
     }
     let list = entries(app);
@@ -126,9 +126,9 @@ pub fn home_tab(app: &mut EffectwaraqApp, ui: &mut egui::Ui, area: Rect) {
             let meta = format!("{}×{} · {} · {:.2} fps", tpl.width, tpl.height, fmt_secs(tpl.duration), tpl.frame_rate);
             text.text(pos2(r.min.x + 10.0, tr.max.y + 34.0), Align2::LEFT_CENTER, meta, Tokens::ui(11.0), t.text_dim);
             let ctl = match tpl.controls.len() {
-                0 => "No Essential Graphics controls".to_string(),
-                1 => format!("Essential Graphics: {}", tpl.controls[0]),
-                n => format!("{n} Essential Graphics controls"),
+                0 => crate::i18n::tr("No Essential Graphics controls").to_string(),
+                1 => crate::i18n::tr_args("Essential Graphics: {}", &[&tpl.controls[0]]),
+                n => crate::i18n::tr_args("{} Essential Graphics controls", &[&n]),
             };
             text.text(pos2(r.min.x + 10.0, tr.max.y + 50.0), Align2::LEFT_CENTER, ctl, Tokens::ui(10.5), t.text_faint);
             let base = format!("home.templates.{}", tpl.id);
@@ -177,7 +177,7 @@ pub fn show_delete(app: &mut EffectwaraqApp, ctx: &egui::Context, t: &Tokens) {
     };
     let mut answer: Option<bool> = None;
     super::dialogs::modal(ctx, "Delete Template", vec2(460.0, 150.0), t, |ui| {
-        ui.label(egui::RichText::new(format!("Delete the template “{name}”?")).color(t.tab_text_active));
+        ui.label(egui::RichText::new(crate::i18n::tr_args("Delete the template “{}”?", &[&name])).color(t.tab_text_active));
         ui.add_space(4.0);
         ui.label(egui::RichText::new(crate::i18n::tr("You can't undo this.")).color(t.text_dim).size(11.0));
         ui.add_space(18.0);

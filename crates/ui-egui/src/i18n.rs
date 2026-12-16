@@ -16,6 +16,38 @@ use effectwaraq_engine::menus::{MenuEntry, MenuNode};
 pub(crate) use ui::catalog_characters;
 pub(crate) use ui::{set_current, tr, tr_args};
 
+/// `text` for display when the interface is Arabic: its catalog row, else the rows of its parts:
+/// a ticked or indented menu entry (`✓ Stereo`), a `Setting: value` entry, or a numbered mask
+/// (`Mask 2`). Anything without a row (names the user typed) and every other language is
+/// returned as it is. Display only: never store or match on the result.
+pub(crate) fn name(text: &str) -> std::borrow::Cow<'_, str> {
+    if ui::current() != "ar" {
+        return text.into();
+    }
+    if let Some(row) = arabic::menu(text) {
+        return row.into();
+    }
+    let bare = text.trim_start_matches(['✓', ' ']);
+    if bare.len() < text.len() {
+        let prefix = text.strip_suffix(bare).unwrap_or_default();
+        return format!("{prefix}{}", name(bare)).into();
+    }
+    if let Some((head, value)) = text.split_once(": ")
+        && let Some(row) = arabic::INDEX.get(head)
+    {
+        return format!("{row}: {}", name(value)).into();
+    }
+    if let Some((base, number)) = text.rsplit_once(' ')
+        && !number.is_empty()
+        && number.bytes().all(|b| b.is_ascii_digit())
+        && base == "Mask"
+        && let Some(row) = arabic::INDEX.get(base)
+    {
+        return format!("{row} {number}").into();
+    }
+    text.into()
+}
+
 /// An optional Arabic menu catalog loaded dynamically on native or registered by a consumer.
 static ARABIC_CATALOG: std::sync::OnceLock<&'static [(&'static str, &'static str, &'static str)]> = std::sync::OnceLock::new();
 

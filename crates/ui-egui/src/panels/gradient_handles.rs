@@ -84,7 +84,7 @@ pub fn viewer_hook(
                 app.auto.add(&format!("viewer.gradientPoint.{}", pr.uid), hr, &pr.name);
                 if resp.hovered() {
                     ctx.set_cursor_icon(egui::CursorIcon::Move);
-                    resp.clone().on_hover_text(format!("{}: {}", g.name, pr.name));
+                    resp.clone().on_hover_text(format!("{}: {}", crate::i18n::name(&g.name), crate::i18n::name(&pr.name)));
                 }
                 if resp.dragged()
                     && let Some(pos) = resp.interact_pointer_pos()

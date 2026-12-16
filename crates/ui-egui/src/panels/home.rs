@@ -449,7 +449,7 @@ fn home_page(
         };
         cell(opened_x, size_x, e.modified_secs.map(|m| format_ago(now, m)).unwrap_or_else(|| "—".into()));
         cell(size_x, kind_x, e.size.map(format_size).unwrap_or_else(|| "—".into()));
-        cell(kind_x, r.max.x, kind_of(&e.path).to_string());
+        cell(kind_x, r.max.x, tr(kind_of(&e.path)).to_string());
         app.auto.add(&format!("home.recent.{}", e.index), r, &e.path);
         if resp.clicked() {
             actions.push(("file.openRecent", json!({"index": e.index})));

@@ -383,6 +383,17 @@ pub fn install(ctx: &egui::Context, t: &Tokens, language: &str) {
         stack.insert(stack.len().min(1), name.into());
     }
     install_script_fallbacks(&mut fonts, language);
+    // The shared Waraq About dialog names its weights `wq-*`: they draw with the program's faces.
+    for (alias, source) in [
+        ("wq-regular", FontFamily::Proportional),
+        ("wq-medium", FontFamily::Name("medium".into())),
+        ("wq-semibold", FontFamily::Name("semibold".into())),
+        ("wq-bold", FontFamily::Name("semibold".into())),
+    ] {
+        if let Some(stack) = fonts.families.get(&source).cloned() {
+            fonts.families.insert(FontFamily::Name(alias.into()), stack);
+        }
+    }
     waraq_ui::fonts::load(ctx, fonts);
     apply_visuals(ctx, t);
 }

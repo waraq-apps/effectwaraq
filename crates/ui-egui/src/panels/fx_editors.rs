@@ -89,14 +89,14 @@ fn tabs(app: &mut EffectwaraqApp, ui: &mut egui::Ui, p: &egui::Painter, at: Pos2
                 }
             }
             None => {
-                p.text(r.center(), Align2::CENTER_CENTER, *name, Tokens::ui(11.0), if sel { t.text } else { t.text_dim });
+                p.text(r.center(), Align2::CENTER_CENTER, crate::i18n::name(name), Tokens::ui(11.0), if sel { t.text } else { t.text_dim });
             }
         }
         app.auto.add(&format!("{id}.{i}"), r, name);
         if resp.clicked() {
             out = Some(i);
         }
-        resp.on_hover_text(*name);
+        resp.on_hover_text(crate::i18n::name(name).as_ref());
         x += w + 4.0;
     }
     out

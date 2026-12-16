@@ -568,12 +568,12 @@ impl EffectwaraqApp {
             self.auto.begin_frame();
             ui.vertical_centered(|ui| {
                 ui.add_space(32.0);
-                ui.heading("Rendering script");
-                ui.label("The script will continue when rendering finishes. Editing is paused to preserve its undo group.");
+                ui.heading(crate::i18n::tr("Rendering script"));
+                ui.label(crate::i18n::tr("The script will continue when rendering finishes. Editing is paused to preserve its undo group."));
                 if let Some(progress) = self.session.render_progress() {
                     ui.label(format!("{} / {} frames", progress.done, progress.total));
                 }
-                let stop = ui.button("Stop Render");
+                let stop = ui.button(crate::i18n::tr("Stop Render"));
                 self.auto.add("scriptRender.stop", stop.rect, "Stop Render");
                 if stop.clicked() {
                     self.session.stop_render();
@@ -712,14 +712,14 @@ impl EffectwaraqApp {
         }
         if let Some(m) = msg {
             let t = &self.tokens;
-            let summary = m.lines().next().unwrap_or_default().to_owned();
+            let summary = crate::i18n::name(m.lines().next().unwrap_or_default()).into_owned();
             let galley = ui.painter().layout_no_wrap(summary, Tokens::ui(12.0), t.text);
             let r = egui::Rect::from_min_size(egui::pos2(full.min.x + 16.0, full.max.y - 44.0 - lift), galley.size() + egui::vec2(24.0, 14.0));
             ui.painter().rect_filled(r, 6.0, t.panel_bg);
             ui.painter().rect_stroke(r, 6.0, egui::Stroke::new(1.0, t.field_border), egui::StrokeKind::Inside);
             ui.painter().galley(r.min + egui::vec2(12.0, 7.0), galley, t.text);
             self.auto.add("toast", r, &m);
-            let resp = ui.interact(r, egui::Id::unique("toast"), egui::Sense::click()).on_hover_text(&m);
+            let resp = ui.interact(r, egui::Id::unique("toast"), egui::Sense::click()).on_hover_text(crate::i18n::name(&m).as_ref());
             if resp.clicked() {
                 if self.ui.status.is_empty() {
                     self.error_toasts.pop_front();
@@ -768,7 +768,7 @@ impl EffectwaraqApp {
             self.ui.start_screen = false;
         }
         if let Some(msg) = r["errors"].as_array().and_then(|e| e.first()).and_then(|e| e["message"].as_str()) {
-            self.toast = Some((format!("Scheduled script task: {msg}"), self.now));
+            self.toast = Some((crate::i18n::tr_args("Scheduled script task: {}", &[&msg]), self.now));
         } else if let Some(line) = r["output"].as_array().and_then(|o| o.last()).and_then(|l| l.as_str()) {
             self.ui.status = line.to_string();
         }
@@ -801,7 +801,7 @@ impl EffectwaraqApp {
                 match self.session.without_gate(|s| s.execute("file.watchFolder.poll", serde_json::json!({}))) {
                     Ok(r) => {
                         if let Some(n) = r["rendered"].as_array().map(Vec::len).filter(|n| *n > 0) {
-                            self.ui.status = format!("Watch Folder: rendered {n} project(s)");
+                            self.ui.status = crate::i18n::tr_args("Watch Folder: rendered {} project(s)", &[&n]);
                         }
                     }
                     Err(e) => self.ui.status = e.to_string(),
@@ -914,7 +914,7 @@ impl EffectwaraqApp {
         // own project keeps the agent's footage limits (`Session::reverting`).
         match self.session.without_gate(|s| s.execute("file.revert", serde_json::json!({}))) {
             Ok(_) => {
-                self.ui.status = format!("Reloaded {path} changed on disk");
+                self.ui.status = crate::i18n::tr_args("Reloaded {} changed on disk", &[&path]);
                 watcher.acknowledge(self.session.project_stamp);
                 self.project_reload_pending = None;
             }

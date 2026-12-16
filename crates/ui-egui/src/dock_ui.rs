@@ -226,7 +226,7 @@ impl EffectwaraqApp {
             return Ok(false);
         }
         if !self.ui.dock.is_docked(p) {
-            return Err(format!("{} is not open", p.title()));
+            return Err(crate::i18n::tr_args("{} is not open", &[&crate::i18n::tr(p.title())]));
         }
         let place = self.dock_rects.iter().find(|(panel, _)| *panel == p).map(|(_, rect)| *rect);
         let rect = place.unwrap_or_else(|| default_float_rect(ctx.input_for(egui::ViewportId::ROOT, |i| i.content_rect())));
@@ -538,15 +538,15 @@ impl EffectwaraqApp {
                     let name = self.session.project.item(effectwaraq_engine::project::ItemId(*document)).map_or_else(String::new, |item| item.name.clone());
                     (format!("panel.tab.{}.{document}", panel.id()), name)
                 }
-                SourceKind::GroupBar(panel) => (format!("panel.drag.{}", panel.id()), "Move panel group".into()),
-                SourceKind::Overflow(panel) => (format!("panel.overflow.{}", panel.id()), "More panels".into()),
+                SourceKind::GroupBar(panel) => (format!("panel.drag.{}", panel.id()), crate::i18n::tr("Move panel group").into()),
+                SourceKind::Overflow(panel) => (format!("panel.overflow.{}", panel.id()), crate::i18n::tr("More panels").into()),
                 SourceKind::WindowGrip(panel) => match window(panel) {
-                    Some(index) => (format!("panel.float.{index}.move"), "Move floating panel".into()),
+                    Some(index) => (format!("panel.float.{index}.move"), crate::i18n::tr("Move floating panel").into()),
                     None => continue,
                 },
                 SourceKind::WindowResize(panel, edge) => match window(panel) {
-                    Some(index) if *edge == ResizeEdge::BottomRight => (format!("panel.float.{index}.resize"), "Resize floating panel".into()),
-                    Some(index) => (format!("panel.float.{index}.resize.{edge:?}"), "Resize floating panel".into()),
+                    Some(index) if *edge == ResizeEdge::BottomRight => (format!("panel.float.{index}.resize"), crate::i18n::tr("Resize floating panel").into()),
+                    Some(index) => (format!("panel.float.{index}.resize.{edge:?}"), crate::i18n::tr("Resize floating panel").into()),
                     None => continue,
                 },
                 SourceKind::Divider(DividerKind::Split(path)) => (format!("dock.gutter.{}", path_id(path)), "gutter".into()),

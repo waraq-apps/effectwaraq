@@ -443,13 +443,13 @@ pub fn editor(
     let status = match app.session.camera_progress() {
         Some(pr) if running => pr.banner(),
         _ => match &solve {
-            Some(sv) => tr_args("Method Used: {}    Average Error: {} pixels", &[&(sv.method_used.label()), &format!("{:.2}", sv.average_error)]),
+            Some(sv) => tr_args("Method Used: {}    Average Error: {} pixels", &[&crate::i18n::name(sv.method_used.label()), &format!("{:.2}", sv.average_error)]),
             None if ct::tracks(&params).is_some() && app.session.camera_pending.iter().any(|(_, l, u)| *l == layer.id && *u == g.uid) => {
                 "Waiting to solve".into()
             }
-            None if ct::tracks(&params).is_some() => "Unable to solve camera: try another Solve Method or Shot Type".into(),
-            None if app.session.camera_pending.iter().any(|(_, l, u)| *l == layer.id && *u == g.uid) => "Waiting to analyze".into(),
-            None => "Not analyzed: click Analyze".into(),
+            None if ct::tracks(&params).is_some() => crate::i18n::tr("Unable to solve camera: try another Solve Method or Shot Type").into(),
+            None if app.session.camera_pending.iter().any(|(_, l, u)| *l == layer.id && *u == g.uid) => crate::i18n::tr("Waiting to analyze").into(),
+            None => crate::i18n::tr("Not analyzed: click Analyze").into(),
         },
     };
     p.text(pos2(r.min.x + 24.0, r.min.y + 38.0), Align2::LEFT_CENTER, &status, Tokens::ui(11.5), t.text_dim);
@@ -468,7 +468,7 @@ pub fn editor(
     }
     if let Some(sv) = &solve {
         let f = sv.focal();
-        let solved = format!("{} solved points · Horizontal Angle of View {:.1}°", sv.points.len(), sv.hfov(f));
+        let solved = crate::i18n::tr_args("{} solved points · Horizontal Angle of View {}°", &[&sv.points.len(), &format!("{:.1}", sv.hfov(f))]);
         p.text(pos2(r.min.x + 24.0, r.min.y + 56.0 + dy), Align2::LEFT_CENTER, &solved, Tokens::ui(11.5), t.text_faint);
         a11y::readout(ui, egui::Id::unique(("ct-solved", g.uid)), line(48.0 + dy), &solved);
     }

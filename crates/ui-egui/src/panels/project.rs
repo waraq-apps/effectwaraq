@@ -521,7 +521,7 @@ fn details_header(app: &mut EffectwaraqApp, ui: &mut egui::Ui, p: &egui::Painter
             egui::Popup::menu(&aresp).show(|ui| {
                 for (cid, name, n) in &names {
                     let label = if *n == 1 { name.clone() } else { format!("{name} ({n})") };
-                    let b = ui.button(label);
+                    let b = ui.button(crate::i18n::name(label).as_ref());
                     app.auto.add(&format!("project.details.usedIn.{cid}"), b.rect, name);
                     if b.clicked() {
                         open = Some(*cid);
@@ -777,7 +777,7 @@ fn item_menu(
         1 => format!("{} ({})", crate::i18n::tr("Replace with Precomposition"), crate::i18n::tr("used once")),
         n => format!("{} ({})", crate::i18n::tr("Replace with Precomposition"), crate::i18n::tr_args("used {} times", &[&n])),
     };
-    if (footage || matches!(it.kind, ItemKind::Solid(_))) && ui.button(label).clicked() {
+    if (footage || matches!(it.kind, ItemKind::Solid(_))) && ui.button(crate::i18n::name(label).as_ref()).clicked() {
         actions.push(("file.replaceWithPrecomp".into(), json!({"item": id.0})));
         ui.close();
     }
@@ -993,7 +993,7 @@ fn footer(app: &mut EffectwaraqApp, ui: &mut egui::Ui, p: &egui::Painter, foot: 
     let depth = app.session.project.settings.bit_depth.label();
     let dr = Rect::from_min_size(pos2(x + 4.0, foot.min.y + 5.0), vec2(48.0, 18.0));
     let dresp = ui.interact(dr, egui::Id::unique("bpc"), Sense::click());
-    p.text(dr.center(), Align2::CENTER_CENTER, depth, Tokens::ui(11.5), if dresp.hovered() { t.text } else { t.text_dim });
+    p.text(dr.center(), Align2::CENTER_CENTER, crate::i18n::name(depth), Tokens::ui(11.5), if dresp.hovered() { t.text } else { t.text_dim });
     app.auto.add("project.bitDepth", dr, depth);
     dresp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, crate::i18n::tr_args("Project color depth: {}", &[&depth])));
     // Click cycles 8/16/32 bpc; Alt-click opens Project Settings (as in After Effects).
@@ -1237,10 +1237,9 @@ fn proxy_indicator(
         } else {
             lp.rect_stroke(pr, 1.0, Stroke::new(1.0, t.text), egui::StrokeKind::Inside);
         }
-        let presp = ui.interact(pr.expand(2.0).intersect(list), egui::Id::unique(("pproxy", it.id.0)), Sense::click()).on_hover_text(format!(
+        let presp = ui.interact(pr.expand(2.0).intersect(list), egui::Id::unique(("pproxy", it.id.0)), Sense::click()).on_hover_text(crate::i18n::tr_args(
             "Proxy: {} ({})",
-            px.footage.path,
-            if px.enabled { "in use" } else { "off" }
+            &[&px.footage.path, &crate::i18n::tr(if px.enabled { "in use" } else { "off" })],
         ));
         app.auto.add(&format!("project.item.{}.proxy", it.id.0), pr, if px.enabled { "Proxy in use" } else { "Proxy off" });
         presp.widget_info(|| {
@@ -1494,7 +1493,7 @@ pub fn show(app: &mut EffectwaraqApp, ui: &mut egui::Ui, rect: Rect) {
         for (key, label, command) in
             [("newComp", "New Composition…", "comp.new"), ("newFolder", "New Folder", "project.newFolder"), ("import", "Import File…", "file.import")]
         {
-            let response = ui.button(label);
+            let response = ui.button(crate::i18n::name(label).as_ref());
             app.auto.add(&format!("project.context.{key}"), response.rect, label);
             if response.clicked() {
                 actions.push((command.into(), json!({})));

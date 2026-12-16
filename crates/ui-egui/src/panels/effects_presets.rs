@@ -578,7 +578,11 @@ fn contents_menu(app: &mut EffectwaraqApp, ui: &mut egui::Ui, ctx: &egui::Contex
                 if label == "-" {
                     ui.separator();
                 } else {
-                    let resp = ui.selectable_label(false, label);
+                    let shown = match label.trim_start_matches('✓').trim() {
+                        rest if label.starts_with('✓') => format!("✓ {}", crate::i18n::tr(rest)),
+                        rest => format!("    {}", crate::i18n::tr(rest)),
+                    };
+                    let resp = ui.selectable_label(false, shown);
                     // The ✓ and the padding are the menu's drawing: say it as a state.
                     let checkable = matches!(i, 0 | 1 | 2 | 4 | 6 | 7);
                     a11y::menu_item(&resp, label.trim_start_matches('✓').trim(), checkable.then(|| label.starts_with('✓')));

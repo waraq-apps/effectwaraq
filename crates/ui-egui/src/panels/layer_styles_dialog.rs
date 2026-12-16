@@ -96,9 +96,9 @@ fn control(ui: &mut egui::Ui, p: &Property, v: &KV) -> Option<Value> {
         }
         (KV::Enum(i), ParamUi::Popup { options }) => {
             let mut sel = *i as usize;
-            egui::ComboBox::from_id_salt(("ls-popup", p.uid)).selected_text(options.get(sel).cloned().unwrap_or_default()).show_ui(ui, |ui| {
+            egui::ComboBox::from_id_salt(("ls-popup", p.uid)).selected_text(options.get(sel).map(|o| crate::i18n::name(o).into_owned()).unwrap_or_default()).show_ui(ui, |ui| {
                 for (k, o) in options.iter().enumerate() {
-                    ui.selectable_value(&mut sel, k, o);
+                    ui.selectable_value(&mut sel, k, crate::i18n::name(o).as_ref());
                 }
             });
             (sel != *i as usize).then(|| json!(sel))
@@ -144,7 +144,7 @@ pub fn show(app: &mut EffectwaraqApp, ctx: &egui::Context, t: &Tokens) {
     let lt = l.layer_time(time);
     let mut actions: Vec<(String, Value)> = Vec::new();
     let mut close: Option<bool> = None;
-    super::dialogs::modal_fit(ctx, &format!("Layer Style — {}", l.name), vec2(720.0, 520.0), t, |ui, height| {
+    super::dialogs::modal_fit(ctx, &crate::i18n::tr_args("Layer Style — {}", &[&l.name]), vec2(720.0, 520.0), t, |ui, height| {
         // OK and Cancel stay at the bottom, in view; the list and the style's controls scroll
         // above them (#1062).
         let (mut body, body_h) = super::dialogs::above_footer(ui, height, |foot| {
@@ -186,7 +186,7 @@ pub fn show(app: &mut EffectwaraqApp, ctx: &egui::Context, t: &Tokens) {
                             } else {
                                 ui.add_space(24.0);
                             }
-                            let r = ui.selectable_label(sel == id, name);
+                            let r = ui.selectable_label(sel == id, crate::i18n::name(name).as_ref());
                             if r.clicked() {
                                 app.dialog_state.layer_style.selected = id.to_string();
                             }
@@ -200,7 +200,7 @@ pub fn show(app: &mut EffectwaraqApp, ctx: &egui::Context, t: &Tokens) {
             // Controls of the selected style.
             ui.vertical(|ui| {
                 let name = if sel == BLENDING { "Blending Options" } else { STYLES.iter().find(|s| s.0 == sel).map(|s| s.1).unwrap_or("") };
-                let head = ui.label(egui::RichText::new(name).font(Tokens::semibold(13.0)));
+                let head = ui.label(egui::RichText::new(crate::i18n::name(name)).font(Tokens::semibold(13.0)));
                 app.auto.add("dialog.layerStyle.page", head.rect, &sel);
                 ui.add_space(6.0);
                 // A layer with no styles still shows Blending Options, with the values the Layer
@@ -225,7 +225,7 @@ pub fn show(app: &mut EffectwaraqApp, ctx: &egui::Context, t: &Tokens) {
                                 if matches!(p.ui, ParamUi::Hidden) {
                                     return;
                                 }
-                                let lbl = ui.label(&p.name);
+                                let lbl = ui.label(crate::i18n::name(&p.name).as_ref());
                                 let v = p.value_at(lt);
                                 if matches!(v, KV::Gradient(_)) {
                                     // The Gradient Editor, over this dialog (a style the dialog

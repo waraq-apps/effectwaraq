@@ -412,6 +412,9 @@ pub fn dropdown(ui: &mut Ui, rect: Rect, text: &str, t: &Tokens, id: egui::Id) -
 
 /// [`dropdown`] with a tooltip `tip` (shown always; it replaces the elided text's tooltip).
 pub fn dropdown_tip(ui: &mut Ui, rect: Rect, text: &str, tip: Option<&str>, t: &Tokens, id: egui::Id) -> Response {
+    // Engine values (modes, presets, options) reach here in English.
+    let localized = crate::i18n::name(text);
+    let text: &str = &localized;
     let resp = ui.interact(rect, id, Sense::click());
     // A combo box shows its current value; with no separate label widget that value is also the
     // name a screen reader announces. An empty value falls back to the tooltip (or a generic name)
@@ -457,6 +460,8 @@ pub fn dropdown_tip(ui: &mut Ui, rect: Rect, text: &str, tip: Option<&str>, t: &
 
 /// Text button with a subtle fill.
 pub fn text_button(ui: &mut Ui, rect: Rect, text: &str, primary: bool, t: &Tokens, id: egui::Id) -> Response {
+    let localized = crate::i18n::name(text);
+    let text: &str = &localized;
     let resp = ui.interact(rect, id, Sense::click());
     resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, ui.is_enabled(), text));
     let bg = if primary {
@@ -467,7 +472,7 @@ pub fn text_button(ui: &mut Ui, rect: Rect, text: &str, primary: bool, t: &Token
         t.hover
     };
     ui.painter().rect_filled(rect, rect.height() / 2.0, bg);
-    ui.painter().text(rect.center(), Align2::CENTER_CENTER, text, Tokens::medium(12.0), if primary { Color32::WHITE } else { t.text });
+    ui.painter().text(rect.center(), Align2::CENTER_CENTER, crate::i18n::name(text), Tokens::medium(12.0), if primary { Color32::WHITE } else { t.text });
     crate::a11y::role_name(&resp, egui::accesskit::Role::Button, text);
     focus_outline(ui, &resp, t);
     resp
@@ -949,7 +954,7 @@ pub fn popup_menu(ui: &mut Ui, id: egui::Id, pos: egui::Pos2, options: &[String]
             if o == "-" {
                 ui.separator();
             } else {
-                let r = ui.selectable_label(current == Some(i), o);
+                let r = ui.selectable_label(current == Some(i), crate::i18n::name(o).as_ref());
                 // The keyboard starts on the current entry (the first one, with none current).
                 if current == Some(i) || (current.is_none() && first) {
                     focus_when_opened(ui, id, &r);

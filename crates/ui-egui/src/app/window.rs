@@ -7,7 +7,7 @@ impl EffectwaraqApp {
     /// then a restart brings back what is on disk.
     pub(crate) fn store_saved_workspaces(&mut self) -> Result<(), String> {
         let Err(error) = self.workspace_store.save_now(self.session.config.as_deref(), &self.ui) else { return Ok(()) };
-        let message = format!("Workspace changes couldn't be saved and may be lost after a restart: {error}");
+        let message = crate::i18n::tr_args("Workspace changes couldn't be saved and may be lost after a restart: {}", &[&error]);
         log::warn!("{message}");
         self.ui.status = message.clone();
         // The raw error, so the background retry doesn't report the same failure again.

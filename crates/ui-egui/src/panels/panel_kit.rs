@@ -23,7 +23,7 @@ pub fn dropdown(app: &mut EffectwaraqApp, ui: &mut egui::Ui, r: Rect, auto: &str
 pub fn checkbox(app: &mut EffectwaraqApp, ui: &mut egui::Ui, at: egui::Pos2, auto: &str, text: &str, on: bool) -> bool {
     let t = app.tokens;
     let r = Rect::from_min_size(at, vec2(16.0, 16.0));
-    let label = ui.painter().text(pos2(r.max.x + 6.0, r.center().y), Align2::LEFT_CENTER, text, Tokens::ui(12.0), t.text);
+    let label = ui.painter().text(pos2(r.max.x + 6.0, r.center().y), Align2::LEFT_CENTER, crate::i18n::name(text), Tokens::ui(12.0), t.text);
     let resp = widgets::checkbox_labelled(ui, r, label, on, &t, egui::Id::unique(("kit-cb", auto)));
     let clicked = resp.changed();
     widgets::checkbox_semantics(&resp, text, on != clicked);
@@ -42,7 +42,7 @@ pub fn button(app: &mut EffectwaraqApp, ui: &mut egui::Ui, r: Rect, auto: &str, 
 
 /// A dimmed label at (x, y-row).
 pub fn label(ui: &egui::Ui, at: egui::Pos2, text: &str, t: &Tokens) {
-    ui.painter().text(pos2(at.x, at.y + 9.0), Align2::LEFT_CENTER, text, Tokens::ui(12.0), t.text_dim);
+    ui.painter().text(pos2(at.x, at.y + 9.0), Align2::LEFT_CENTER, crate::i18n::name(text), Tokens::ui(12.0), t.text_dim);
 }
 
 /// A draggable number; returns the new value.

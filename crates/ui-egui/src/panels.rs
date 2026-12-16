@@ -375,7 +375,7 @@ pub(crate) fn panel_menu_area(app: &mut EffectwaraqApp, ui: &mut egui::Ui) {
                         ("Enable Motion Blur", "motionBlur"),
                         ("Draft 3D", "draft3d"),
                     ] {
-                        if ui.button(label).clicked() {
+                        if ui.button(crate::i18n::name(label).as_ref()).clicked() {
                             let _ = app.session.execute("comp.setSwitch", serde_json::json!({"switch": id}));
                             close = true;
                         }
@@ -393,7 +393,7 @@ pub(crate) fn panel_menu_area(app: &mut EffectwaraqApp, ui: &mut egui::Ui) {
                         ("Show Grid", "view.grid"),
                         ("Title/Action Safe", "view.safeMargins"),
                     ] {
-                        if ui.button(label).clicked() {
+                        if ui.button(crate::i18n::name(label).as_ref()).clicked() {
                             let _ = crate::menus::invoke(app, &ui.ctx().clone(), cmd, serde_json::json!({}));
                             close = true;
                         }

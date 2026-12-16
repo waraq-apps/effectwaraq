@@ -54,6 +54,11 @@ pub fn show(app: &mut EffectwaraqApp, ctx: &egui::Context, t: &Tokens) {
             if n("layers") == 1 { "uses" } else { "use" },
             if n("items") == 1 { "it" } else { "them" },
         );
+        let text = if crate::i18n::is_rtl() {
+            crate::i18n::tr_args("Delete the items: {}. Layers using them: {}, in compositions: {}. They will be deleted too.", &[&n("items"), &n("layers"), &n("comps")])
+        } else {
+            text
+        };
         ui.label(egui::RichText::new(text).color(t.tab_text_active));
         ui.add_space(4.0);
         ui.label(egui::RichText::new(tr("You can undo this.")).color(t.text_dim).size(11.0));

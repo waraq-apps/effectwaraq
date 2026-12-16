@@ -111,7 +111,7 @@ fn toggle(app: &mut EffectwaraqApp, ui: &mut egui::Ui, p: &egui::Painter, r: Rec
         },
     );
     let font = if bold { Tokens::semibold(13.0) } else { Tokens::ui(12.0) };
-    p.text(r.center(), Align2::CENTER_CENTER, label, font, if on { egui::Color32::WHITE } else { t.text });
+    p.text(r.center(), Align2::CENTER_CENTER, crate::i18n::name(label), font, if on { egui::Color32::WHITE } else { t.text });
     app.auto.add(id, r, label);
     resp.clicked()
 }
@@ -199,8 +199,8 @@ fn kerning_field(app: &mut EffectwaraqApp, ui: &mut egui::Ui, p: &egui::Painter,
     let fy = y + 28.0;
     p.text(pos2(x0, fy + 9.0), Align2::LEFT_CENTER, "V/A", Tokens::semibold(11.0), t.text_dim);
     let label = match doc.kerning {
-        Kerning::Metrics => "Metrics".to_string(),
-        Kerning::Optical => "Optical".to_string(),
+        Kerning::Metrics => crate::i18n::tr("Metrics").to_string(),
+        Kerning::Optical => crate::i18n::tr("Optical").to_string(),
         Kerning::Manual(v) => format!("{v:.0}"),
     };
     let kr = Rect::from_min_size(pos2(x0 + 26.0, fy), vec2((w / 2.0 - 32.0).max(50.0), 20.0));
@@ -487,7 +487,7 @@ pub fn character(app: &mut EffectwaraqApp, ui: &mut egui::Ui, rect: Rect) {
         }
         Some(tt) if tt.range.is_some() => {
             let [a, b] = tt.range.unwrap_or_default();
-            let msg = if a == b { "Editing: caret (applies to typed text)".to_string() } else { format!("Editing: {} characters selected", b - a) };
+            let msg = if a == b { crate::i18n::tr("Editing: caret (applies to typed text)").to_string() } else { crate::i18n::tr_args("Editing: {} characters selected", &[&(b - a)]) };
             p.text(pos2(x0, rect.max.y - 14.0), Align2::LEFT_CENTER, msg, Tokens::ui(10.5), t.text_faint);
         }
         _ => {}
@@ -539,9 +539,9 @@ fn opentype_popup(app: &mut EffectwaraqApp, ui: &mut egui::Ui, id: egui::Id, pos
                 // Unavailable features stay clickable: small caps and scripts are synthesized.
                 let synth = matches!(key, "smallCaps" | "allSmallCaps" | "superscript" | "subscript");
                 let text = match (avail, synth) {
-                    (true, _) => label.to_string(),
-                    (false, true) => format!("{label}  (synthesized)"),
-                    (false, false) => format!("{label}  (not in font)"),
+                    (true, _) => crate::i18n::name(label).into_owned(),
+                    (false, true) => format!("{}  {}", crate::i18n::name(label), crate::i18n::tr("(synthesized)")),
+                    (false, false) => format!("{}  {}", crate::i18n::name(label), crate::i18n::tr("(not in font)")),
                 };
                 let r = ui.selectable_label(on, egui::RichText::new(text).color(if avail { t.text } else { t.text_faint }));
                 rects.push((format!("character.opentype.{key}"), r.rect, label.to_string()));
@@ -560,7 +560,7 @@ fn opentype_popup(app: &mut EffectwaraqApp, ui: &mut egui::Ui, id: egui::Id, pos
             ];
             for (key, label, st, fw) in figs {
                 let on = o.figure_style == st && o.figure_width == fw;
-                let r = ui.selectable_label(on, label);
+                let r = ui.selectable_label(on, crate::i18n::tr(label));
                 rects.push((format!("character.opentype.figures.{key}"), r.rect, label.to_string()));
                 if r.clicked() {
                     actions.push(json!({"figures": key}));
@@ -1006,7 +1006,7 @@ pub fn align(app: &mut EffectwaraqApp, ui: &mut egui::Ui, rect: Rect) {
             align_glyph(&p, r, op, row == 1, &t);
             let tip = align_tip(kind, op);
             app.auto.add(&format!("{kind}.{op}"), r, &tip);
-            if resp.on_hover_text(tip).clicked() {
+            if resp.on_hover_text(crate::i18n::name(&tip).as_ref()).clicked() {
                 run = Some((kind, op));
             }
         }

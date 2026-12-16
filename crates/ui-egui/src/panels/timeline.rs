@@ -2356,7 +2356,7 @@ fn header_search_and_switches(app: &mut EffectwaraqApp, ui: &mut egui::Ui, g: &T
         (Icon::Flowchart, false, "flowchart", "Composition Mini-Flowchart"),
     ] {
         let r = Rect::from_min_size(pos2(bx - 24.0, top + 11.0), vec2(24.0, 24.0));
-        let resp = widgets::icon_button(ui, r, icon, on, &t, egui::Id::unique(("tl-sw", id))).on_hover_text(tip);
+        let resp = widgets::icon_button(ui, r, icon, on, &t, egui::Id::unique(("tl-sw", id))).on_hover_text(crate::i18n::tr(tip));
         app.auto.add(&format!("timeline.switch.{id}"), r, tip);
         if resp.clicked() {
             match id {
@@ -3615,7 +3615,7 @@ fn group_background(app: &mut EffectwaraqApp, g: &Rw, rc: &RowCtx<'_>) -> String
         _ => None,
     }) {
         Some(effect) => crate::i18n::effects::group(effect, name),
-        None => name.clone(),
+        None => crate::i18n::name(name).into_owned(),
     };
     // Selected groups (an effect, a mask, a shape group…) highlight like selected
     // property rows.
@@ -3954,7 +3954,7 @@ fn expr_controls(app: &mut EffectwaraqApp, ui: &mut egui::Ui, g: &mut Rw, rc: &R
     );
     let indent = cw.name + 6.0 + 14.0 * row.depth as f32;
     lp.text(pos2(indent + 12.0, cy), Align2::LEFT_CENTER, crate::i18n::tr("Expression:"), Tokens::ui(11.5), t.text_dim);
-    lp.text(pos2(indent + 82.0, cy), Align2::LEFT_CENTER, &prop.name, Tokens::ui(11.5), t.text);
+    lp.text(pos2(indent + 82.0, cy), Align2::LEFT_CENTER, crate::i18n::name(&prop.name), Tokens::ui(11.5), t.text);
     // "=" enable switch and the property pick whip (AE's expression controls).
     let en_r = Rect::from_center_size(pos2(cw.switches + 10.0, cy), vec2(16.0, 16.0));
     let en = ui.interact(en_r, egui::Id::unique(("expr-en", uid)), Sense::click()).on_hover_text(crate::i18n::tr("Enable Expression"));
@@ -4026,10 +4026,10 @@ fn expr_language_menu(app: &mut EffectwaraqApp, ui: &mut egui::Ui, g: &mut Rw, r
     let mut picked: Option<&'static str> = None;
     egui::Popup::menu(&lang).style(crate::widgets::menu_style).show(|ui| {
         for (cat, items) in effectwaraq_engine::commands::expr_tools::language_menu() {
-            ui.menu_button(cat, |ui| {
+            ui.menu_button(crate::i18n::name(cat).as_ref(), |ui| {
                 widgets::menu_scroll(ui, false, |ui| {
                     for (label, text) in items {
-                        if ui.button(label).clicked() {
+                        if ui.button(crate::i18n::name(label).as_ref()).clicked() {
                             picked = Some(text);
                             ui.close();
                         }
@@ -4262,6 +4262,7 @@ fn prop_name(app: &mut EffectwaraqApp, ui: &mut egui::Ui, g: &mut Rw, rc: &RowCt
     // 3D layers show Rotation as "Z Rotation" next to X/Y Rotation.
     let is_tr_rot = layer.transform().and_then(|t| t.get("rotation")).is_some_and(|r| r.uid == prop.uid);
     let base = if is_tr_rot && prop.name == "Rotation" && layer.is_3d() { "Z Rotation".to_string() } else { prop.name.clone() };
+    let base = crate::i18n::name(&base).into_owned();
     let pname = if prop.has_expression() { format!("{base}  =") } else { base };
     lp.text(pos2(name_x, cy), Align2::LEFT_CENTER, &pname, Tokens::ui(12.0), if prop.has_expression() { t.expr_text } else { t.text });
     let name_rect = Rect::from_min_max(pos2(name_x, r.min.y), pos2(cw.switches - 2.0, r.max.y));
@@ -4272,7 +4273,7 @@ fn prop_name(app: &mut EffectwaraqApp, ui: &mut egui::Ui, g: &mut Rw, rc: &RowCt
         egui::DragAndDrop::set_payload(&ctx, crate::panels::DragPayload::Property { layer: layer.id.0, prop: *uid });
     }
     if name_resp.dragged() {
-        egui::Tooltip::always_open(ctx.clone(), ui.layer_id(), egui::Id::unique("prop-drag-tip"), egui::PopupAnchor::Pointer).show(|ui| ui.label(&prop.name));
+        egui::Tooltip::always_open(ctx.clone(), ui.layer_id(), egui::Id::unique("prop-drag-tip"), egui::PopupAnchor::Pointer).show(|ui| ui.label(crate::i18n::name(&prop.name).as_ref()));
     }
     if name_resp.clicked() {
         actions.push(("prop.select".into(), json!({"layer": layer.id.0, "prop": uid, "add": ui.input(|i| i.modifiers.shift)})));
@@ -4994,7 +4995,7 @@ fn key_drag_follow(app: &mut EffectwaraqApp, g: &mut Rw) {
                     None => format!("{}   {:+} f", super::timecode(&app.session, &comp, at), kd.applied),
                 };
                 drag_tip(&ctx, &t, ptr, note);
-                app.ui.status = format!("Keyframe at {}", super::timecode(&app.session, &comp, at));
+                app.ui.status = crate::i18n::tr_args("Keyframe at {}", &[&super::timecode(&app.session, &comp, at)]);
             }
             None => {
                 ctx.data_mut(|d| d.remove::<KeyDrag>(key_drag_id()));
@@ -5448,7 +5449,7 @@ fn dash_buttons(
         [("+", "shape.dashes.add", "Add a Dash or Gap"), ("\u{2212}", "shape.dashes.remove", "Remove a Dash or Gap")].into_iter().enumerate()
     {
         let r = Rect::from_center_size(pos2(x + 12.0 + i as f32 * 20.0, cy), vec2(16.0, 16.0));
-        let resp = ui.interact(r, egui::Id::unique(("tl-dash", uid, i)), Sense::click()).on_hover_text(tip);
+        let resp = ui.interact(r, egui::Id::unique(("tl-dash", uid, i)), Sense::click()).on_hover_text(crate::i18n::tr(tip));
         p.rect_stroke(r.shrink(1.0), 2.0, Stroke::new(1.0, t.separator), StrokeKind::Inside);
         p.text(r.center(), Align2::CENTER_CENTER, sym, Tokens::ui(12.0), if resp.hovered() { t.text } else { t.text_dim });
         app.auto.add(&format!("timeline.group.{uid}.{}", if i == 0 { "addDash" } else { "removeDash" }), r, tip);

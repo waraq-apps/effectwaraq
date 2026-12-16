@@ -1,4 +1,4 @@
-//! Modal dialogs: About (community links, Contributors and Models credits), New Composition /
+//! Modal dialogs: About, New Composition /
 //! Composition Settings, Solid Settings and the command palette (Camera/Light Settings live in `dialogs_3d`).
 
 use crate::i18n::{tr, tr_args};
@@ -298,7 +298,7 @@ pub fn show(app: &mut EffectwaraqApp, ctx: &egui::Context) {
     let Some(d) = app.dialog else { return };
     let t = app.tokens;
     match d {
-        Dialog::About => about(app, ctx, &t),
+        Dialog::About => about(app, ctx),
         Dialog::NewComp | Dialog::CompSettings => comp_settings(app, ctx, &t, d == Dialog::CompSettings),
         Dialog::SolidSettings => solid(app, ctx, &t),
         Dialog::CommandPalette => palette(app, ctx, &t),
@@ -330,83 +330,67 @@ pub fn show(app: &mut EffectwaraqApp, ctx: &egui::Context) {
     }
 }
 
-/// About tabs: About · Models.
-const ABOUT_TABS: [(&str, &str); 2] = [("About", "about"), ("Models", "models")];
-/// Height of the Models tab body (it scrolls inside it).
-const CREDITS_HEIGHT: f32 = 380.0;
-
-/// The About dialog: tabs for the name/version/blurb and the models (which scroll in a
-/// fixed-height body), the licence and bundled-font line, and Close. The tab is
-/// kept in egui temp data. A command the About body asked for is run once the modal has been
-/// built; Close clears `app.dialog`.
-fn about(app: &mut EffectwaraqApp, ctx: &egui::Context, t: &Tokens) {
-    let mut close = false;
-    let tab_id = egui::Id::unique("about_tab");
-    // Wide enough for every Models column at its natural width (modals shrink to the window).
-    modal(ctx, "About EffectWaraq", vec2(820.0, 520.0), t, |ui| {
-        let mut tab = ui.data_mut(|d| d.get_temp::<usize>(tab_id)).unwrap_or(0);
-        ui.horizontal(|ui| {
-            for (i, (label, id)) in ABOUT_TABS.iter().enumerate() {
-                let r = ui.selectable_label(tab == i, *label);
-                app.auto.add(&format!("about.tab.{id}"), r.rect, label);
-                if r.clicked() {
-                    tab = i;
-                }
-            }
-        });
-        ui.data_mut(|d| d.insert_temp(tab_id, tab));
-        ui.separator();
-        match tab {
-            1 => {
-                let h = CREDITS_HEIGHT.min(ui.available_height().max(120.0));
-                ui.allocate_ui(vec2(ui.available_width(), h), |ui| {
-                    ui.set_max_height(h);
-                    crate::credits::models_ui(ui);
-                });
-            }
-            _ => about_main(ui, t),
-        }
-        ui.add_space(8.0);
-        ui.horizontal(|ui| {
-            ui.label(egui::RichText::new(tr("MIT OR Apache-2.0 • Fonts: Inter, JetBrains Mono (OFL)")).small().color(t.text_faint));
-            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                let r = ui.button(tr("Close"));
-                app.auto.add("about.close", r.rect, "Close");
-                if r.clicked() {
-                    close = true;
-                }
-                let r = ui.button(tr("Licence…"));
-                app.auto.add("about.licence", r.rect, "Licence…");
-                if r.clicked() {
-                    app.licence_requested = true;
-                }
-            });
-        });
-    });
-    if close {
+/// The family's shared About dialog (icon, name, version, one line, site, licences, copyright).
+/// Its state is kept in egui temp data; closing it clears `app.dialog`.
+fn about(app: &mut EffectwaraqApp, ctx: &egui::Context) {
+    let id = egui::Id::unique("waraq_about");
+    let mut dialog = ctx.data_mut(|d| d.get_temp::<waraq_about::AboutDialog>(id)).unwrap_or_default();
+    // Opened again (also after Escape or a command closed it): start on the front page.
+    let seen = id.with("seen");
+    let pass = ctx.cumulative_pass_nr();
+    if !dialog.is_open() || ctx.data(|d| d.get_temp::<u64>(seen)).is_none_or(|last| last + 2 < pass) {
+        dialog.open();
+    }
+    ctx.data_mut(|d| d.insert_temp(seen, pass));
+    let lang = if app.arabic_ui() { waraq_about::Lang::Ar } else { waraq_about::Lang::En };
+    let mark = crate::header::app_mark(ctx).map(|t| egui::load::SizedTexture::new(t.id(), vec2(96.0, 96.0)));
+    let licences = licence_texts(ctx);
+    let info = waraq_about::AboutInfo {
+        name_ar: "مؤثرات ورق",
+        name_en: "EffectWaraq",
+        version: env!("CARGO_PKG_VERSION"),
+        line_ar: "المؤثرات البصرية والرسوم المتحركة",
+        line_en: "Visual effects and motion graphics",
+        mark,
+        licences: &licences,
+    };
+    dialog.show(ctx, &info, lang);
+    if !dialog.is_open() {
         app.dialog = None;
     }
+    ctx.data_mut(|d| d.insert_temp(id, dialog));
 }
 
-/// The About tab: logo, version and blurb.
-fn about_main(ui: &mut egui::Ui, t: &Tokens) {
-    let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), 96.0), Sense::hover());
-    let p = ui.painter();
-    p.rect_filled(r, 10.0, Color32::from_rgb(0x1b, 0x22, 0x3c));
-    crate::header::paint_logo(p, Rect::from_min_size(r.min + vec2(18.0, 20.0), vec2(56.0, 56.0)));
-    let channel = crate::channel::identity();
-    p.text(r.min + vec2(90.0, 34.0), Align2::LEFT_CENTER, crate::channel::name_for(channel), Tokens::semibold(24.0), Color32::WHITE);
-    // A Nightly build reports its prepared feed version and channel; stable keeps its Cargo version.
-    let version = match crate::channel::channel_label() {
-        Some(label) => format!("Version {} ({label})  •  Motion graphics & VFX in pure Rust", crate::channel::version()),
-        None => format!("Version {}  •  Motion graphics & VFX in pure Rust", crate::channel::version()),
-    };
-    p.text(r.min + vec2(90.0, 62.0), Align2::LEFT_CENTER, version, Tokens::ui(12.0), t.text_dim);
-    if let Some(line) = crate::channel::nightly_about_line() {
-        p.text(r.min + vec2(90.0, 80.0), Align2::LEFT_CENTER, line, Tokens::ui(11.0), t.text_faint);
+/// The licence texts the package ships in its `licenses` folder, read from beside the program
+/// (read once; they are not built into the program).
+fn licence_texts(ctx: &egui::Context) -> std::sync::Arc<String> {
+    let id = egui::Id::unique("licence_texts");
+    if let Some(texts) = ctx.data(|d| d.get_temp::<std::sync::Arc<String>>(id)) {
+        return texts;
     }
-    ui.add_space(12.0);
-    ui.label(tr("A clean-room, open-source compositor for motion graphics and visual effects: native on macOS, Windows and Linux, and in the browser. Part of the Waraq family of apps."));
+    let folder = std::env::current_exe().ok().and_then(|p| p.parent().map(|d| d.join("licenses")));
+    let mut texts = String::new();
+    for name in ["NOTICE", "LICENSE-MIT", "LICENSE-APACHE", "NOTICE-ATTRIBUTION.md", "THIRD-PARTY-NOTICES.txt"] {
+        if let Some(text) = folder.as_ref().and_then(|f| std::fs::read_to_string(f.join(name)).ok()) {
+            texts.push_str(&text);
+            texts.push_str("\n\n");
+        }
+    }
+    if texts.is_empty() {
+        texts.push_str("MIT OR Apache-2.0. The full texts are in the licenses folder of the program.");
+    }
+    // The dialog lays out its whole text every frame: keep it to a size that stays quick.
+    let mut end = texts.len().min(60_000);
+    while !texts.is_char_boundary(end) {
+        end -= 1;
+    }
+    if end < texts.len() {
+        texts.truncate(end);
+        texts.push_str("\n…\nThe rest is in the licenses folder of the program.");
+    }
+    let texts = std::sync::Arc::new(texts);
+    ctx.data_mut(|d| d.insert_temp(id, texts.clone()));
+    texts
 }
 
 fn comp_settings(app: &mut EffectwaraqApp, ctx: &egui::Context, t: &Tokens, existing: bool) {
@@ -596,11 +580,13 @@ fn solid(app: &mut EffectwaraqApp, ctx: &egui::Context, t: &Tokens) {
         });
         let pct = |a: u32, b: u32| 100.0 * a as f64 / b.max(1) as f64;
         ui.label(
-            egui::RichText::new(format!(
-                "Width: {:.1}% of comp\nHeight: {:.1}% of comp\nFrame Aspect Ratio: {}",
-                pct(size[0], comp_size.0),
-                pct(size[1], comp_size.1),
-                super::comp_settings::aspect_label(size[0] as f64 * par, size[1] as f64)
+            egui::RichText::new(crate::i18n::tr_args(
+                "Width: {}% of comp\nHeight: {}% of comp\nFrame Aspect Ratio: {}",
+                &[
+                    &format!("{:.1}", pct(size[0], comp_size.0)),
+                    &format!("{:.1}", pct(size[1], comp_size.1)),
+                    &super::comp_settings::aspect_label(size[0] as f64 * par, size[1] as f64),
+                ],
             ))
             .color(Color32::GRAY),
         );
@@ -725,7 +711,7 @@ fn palette(app: &mut EffectwaraqApp, ctx: &egui::Context, t: &Tokens) {
             if i == sel || resp.hovered() {
                 p.rect_filled(r, 4.0, if i == sel { t.row_selected } else { t.hover });
             }
-            p.text(pos2(r.min.x + 8.0, r.center().y), Align2::LEFT_CENTER, label, Tokens::ui(12.5), t.text);
+            p.text(pos2(r.min.x + 8.0, r.center().y), Align2::LEFT_CENTER, crate::i18n::name(label), Tokens::ui(12.5), t.text);
             if !sc.is_empty() {
                 p.text(pos2(r.max.x - 8.0, r.center().y), Align2::RIGHT_CENTER, crate::menus::shortcut_text(sc), Tokens::ui(11.0), t.text_dim);
             }

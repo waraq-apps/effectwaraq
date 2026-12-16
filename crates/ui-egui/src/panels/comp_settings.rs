@@ -176,8 +176,8 @@ fn timecode_field(ui: &mut egui::Ui, buf: &mut Option<String>, secs: &mut f64, r
         }
         *buf = None;
     }
-    let base = format!("Base {}{}", rate.timecode_base(), if df { "drop" } else { "" });
-    ui.label(egui::RichText::new(format!("is {shown}  {base}")).color(Color32::GRAY));
+    let base = tr_args(if df { "Base {}drop" } else { "Base {}" }, &[&rate.timecode_base()]);
+    ui.label(egui::RichText::new(tr_args("is {}  {}", &[&shown, &base])).color(Color32::GRAY));
     r
 }
 
@@ -268,7 +268,7 @@ fn tab_body(
                     .or_else(|| PRESETS.iter().find(|(_, w, h, par, f)| matches(d, *w, *h, *par, *f)).map(|p| p.0))
                     .unwrap_or("Custom");
                 ui.horizontal(|ui| {
-                    let r = egui::ComboBox::from_id_salt("comp-preset").width(300.0).selected_text(current).show_ui(ui, |ui| {
+                    let r = egui::ComboBox::from_id_salt("comp-preset").width(300.0).selected_text(crate::i18n::name(current).as_ref()).show_ui(ui, |ui| {
                         // Your own presets first, then the built-in ones.
                         for q in custom {
                             if ui.selectable_label(q.name == current, &q.name).clicked() {
@@ -279,7 +279,7 @@ fn tab_body(
                             ui.separator();
                         }
                         for (name, w, h, par, f) in PRESETS {
-                            if ui.selectable_label(*name == current, *name).clicked() {
+                            if ui.selectable_label(*name == current, crate::i18n::name(name).as_ref()).clicked() {
                                 (d.width, d.height, d.pixel_aspect, d.fps) = (*w, *h, *par, *f);
                             }
                         }

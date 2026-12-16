@@ -154,7 +154,7 @@ fn body(app: &mut EffectwaraqApp, ui: &mut egui::Ui) -> (Actions, Actions) {
         let r = ui.add_enabled_ui(has_sel, |ui| {
             crate::widgets::menu_button(ui, tr("Add Selected As"), |ui| {
                 for (label, as_type) in [("Font Control", "font"), ("Uniform Scale", "scale")] {
-                    if ui.button(label).clicked() {
+                    if ui.button(crate::i18n::tr(label)).clicked() {
                         actions.push(("essential.addProperty".into(), json!({"as": as_type})));
                         ui.close();
                     }
@@ -211,18 +211,18 @@ fn controls(app: &mut EffectwaraqApp, ui: &mut egui::Ui, cid: ItemId, list: &[Eg
                     // Mirrors and linked properties are marked (hover: what they share).
                     let eg = app.session.project.comp(cid).and_then(|x| x.essential.clone()).unwrap_or_default();
                     let badge = match &c.kind {
-                        EgKind::Mirror { of } => Some(("mirror".to_string(), format!("Mirror of {}", eg.find(*of).map(|m| m.name.as_str()).unwrap_or("?")))),
+                        EgKind::Mirror { of } => Some(("mirror".to_string(), crate::i18n::tr_args("Mirror of {}", &[&eg.find(*of).map(|m| m.name.as_str()).unwrap_or("?")]))),
                         EgKind::Property { links, .. } if !links.is_empty() => {
                             let names: Vec<String> = essential::linked_props(&app.session.project, cid, c)
                                 .into_iter()
                                 .map(|(l, p)| format!("{} › {}", l.name, l.props.name_path_of(p.uid).unwrap_or_else(|| p.name.clone())))
                                 .collect();
-                            Some((format!("+{} linked", links.len()), format!("Also drives:\n{}", names.join("\n"))))
+                            Some((crate::i18n::tr_args("+{} linked", &[&links.len()]), crate::i18n::tr_args("Also drives:\n{}", &[&names.join("\n")])))
                         }
                         _ => None,
                     };
                     if let Some((text, tip)) = badge {
-                        let r = ui.label(RichText::new(text).color(t.accent).size(10.0)).on_hover_text(&tip);
+                        let r = ui.label(RichText::new(crate::i18n::name(&text)).color(t.accent).size(10.0)).on_hover_text(&tip);
                         app.auto.add(&format!("essential.control.{}.badge", c.id), r.rect, &tip);
                     }
                     let src = essential::source_prop(&app.session.project, cid, c).map(|(l, p)| (l.id.0, l.layer_time(app.session.time()), p.clone()));
@@ -376,7 +376,7 @@ fn value_widget(app: &mut EffectwaraqApp, ui: &mut egui::Ui, auto: &str, ty: Opt
             let cur = v.as_enum() as usize;
             let r = egui::ComboBox::from_id_salt(("eg-dd", auto)).selected_text(opts.get(cur).cloned().unwrap_or_default()).show_ui(ui, |ui| {
                 for (i, o) in opts.iter().enumerate() {
-                    if ui.selectable_label(i == cur, o).clicked() {
+                    if ui.selectable_label(i == cur, crate::i18n::name(o).as_ref()).clicked() {
                         out = Some(json!(i));
                     }
                 }
@@ -520,9 +520,9 @@ fn instance(app: &mut EffectwaraqApp, ui: &mut egui::Ui, actions: &mut Actions) 
         let is_over = over.contains(&p.uid);
         ui.horizontal(|ui| {
             ui.label(RichText::new(if is_over { "●" } else { "○" }).color(if is_over { t.accent } else { t.text_faint })).on_hover_text(if is_over {
-                "Overridden in this instance"
+                crate::i18n::tr("Overridden in this instance")
             } else {
-                "Follows the source composition"
+                crate::i18n::tr("Follows the source composition")
             });
             ui.label(&c.name);
             let auto = format!("essential.instance.{}.value", c.id);
@@ -558,12 +558,12 @@ fn instance(app: &mut EffectwaraqApp, ui: &mut egui::Ui, actions: &mut Actions) 
                 }
             }
             if is_over {
-                let r = ui.small_button("Revert");
+                let r = ui.small_button(crate::i18n::tr("Revert"));
                 app.auto.add(&format!("essential.instance.{}.revert", c.id), r.rect, "Revert");
                 if r.clicked() {
                     actions.push(("essential.revert".into(), json!({"layer": layer.id.0, "control": c.id})));
                 }
-                let r = ui.small_button("Push");
+                let r = ui.small_button(crate::i18n::tr("Push"));
                 app.auto.add(&format!("essential.instance.{}.push", c.id), r.rect, "Push to Comp");
                 if r.clicked() {
                     actions.push(("essential.pushToComp".into(), json!({"layer": layer.id.0, "control": c.id})));

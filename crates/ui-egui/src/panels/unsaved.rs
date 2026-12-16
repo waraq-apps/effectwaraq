@@ -89,7 +89,10 @@ pub fn project_name(app: &EffectwaraqApp) -> String {
 /// channel's own product name (`EffectWaraq`, or `EffectWaraq Nightly`).
 pub fn window_title(app: &EffectwaraqApp) -> String {
     let doc = app.session.path.clone().unwrap_or_else(|| project_name(app));
-    title_for(crate::channel::name_for(crate::channel::identity()), &doc, app.session.is_dirty())
+    let identity = crate::channel::identity();
+    // The Arabic interface shows only the Arabic name (stable channel).
+    let name = if app.arabic_ui() && identity == crate::channel::LaunchIdentity::Stable { "مؤثرات ورق" } else { crate::channel::name_for(identity) };
+    title_for(name, &doc, app.session.is_dirty())
 }
 
 /// The title rule, as text: the channel's name, the document and ` *` while it has unsaved
@@ -120,9 +123,9 @@ pub fn show(app: &mut EffectwaraqApp, ctx: &egui::Context, t: &Tokens) {
     let title = if revert { "Revert Project" } else { "Unsaved Changes" };
     super::dialogs::modal(ctx, title, vec2(460.0, 170.0), t, |ui| {
         let text = if revert {
-            format!("Revert “{name}” to the last saved version? Changes made since then will be lost.")
+            crate::i18n::tr_args("Revert “{}” to the last saved version? Changes made since then will be lost.", &[&name])
         } else {
-            format!("Save changes to “{name}” before closing?")
+            crate::i18n::tr_args("Save changes to “{}” before closing?", &[&name])
         };
         ui.label(egui::RichText::new(text).color(t.tab_text_active));
         if !revert {
@@ -133,7 +136,7 @@ pub fn show(app: &mut EffectwaraqApp, ctx: &egui::Context, t: &Tokens) {
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             let (label, key) = if revert { ("  Revert  ", "dialog.unsaved.revert") } else { ("   Save   ", "dialog.unsaved.save") };
             // Revert discards work: red, like Delete.
-            let r = ui.add(egui::Button::new(egui::RichText::new(label).color(Color32::WHITE)).fill(if revert { t.danger } else { t.accent }));
+            let r = ui.add(egui::Button::new(egui::RichText::new(crate::i18n::tr(label)).color(Color32::WHITE)).fill(if revert { t.danger } else { t.accent }));
             app.auto.add(key, r.rect, label.trim());
             if r.clicked() {
                 answer = Some(if revert { Answer::Discard } else { Answer::Save });

@@ -328,8 +328,8 @@ fn require_licence() {
     use waraq_licence::{Config, Licence, LockPolicy};
     let status = Licence::new(Config::new("effect", env!("CARGO_PKG_VERSION")).policy(LockPolicy::Refuse)).evaluate();
     if !status.can_edit() {
-        eprintln!("effectwaraq-cli: no valid licence. Sign in once in the EffectWaraq app (Help > About > Licence), then run this again.");
-        eprintln!("effectwaraq-cli: لا يوجد ترخيص صالح. سجّل الدخول مرة واحدة في تطبيق EffectWaraq (مساعدة > حول > الترخيص) ثم أعد المحاولة.");
+        eprintln!("effectwaraq-cli: no valid licence. Sign in once in the EffectWaraq app (the Licence button in the top bar), then run this again.");
+        eprintln!("effectwaraq-cli: لا يوجد ترخيص صالح. سجّل الدخول مرة واحدة في تطبيق مؤثرات ورق (زر الترخيص في الشريط العلوي) ثم أعد المحاولة.");
         std::process::exit(3);
     }
 }

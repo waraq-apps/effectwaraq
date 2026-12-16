@@ -576,18 +576,20 @@ fn run_desktop(reporter: &crash_report::Shutdown, arguments: &[std::ffi::OsStrin
             // written on background threads (M13.14).
             session.check_footage_on_open = true;
             session.autosave.background = true;
+            // Nothing the user's files, scripts or plug-ins ask for runs before the licence gate lets the
+            // program work: plug-ins, startup scripts, the project and files from the command line and the
+            // script panels wait in `after_gate` (run by `Desktop::logic` once the gate allows it).
+            let mut after_gate: Vec<(&'static str, serde_json::Value)> = Vec::new();
             // Settings, shortcut presets and the crash-recovery sentinel live in the platform
             // config directory. Agent-driven runs (`--control`) skip crash recovery.
             if let Some(dir) = effectwaraq_host::config_dir() {
-                // WebAssembly effect plug-ins in <config>/Plug-ins load before the menus are built.
+                // WebAssembly effect plug-ins in <config>/Plug-ins load first, once the gate allows.
                 let plugins = dir.join(effectwaraq_engine::commands::PLUGINS_DIR);
                 if plugins.is_dir() {
-                    let _ = session.execute("effect.plugins.load", json!({"folder": plugins.to_string_lossy()}));
+                    after_gate.push(("effect.plugins.load", json!({"folder": plugins.to_string_lossy()})));
                     // Packages installed from the Plug-in Library (<config>/Plug-ins/Library).
                     // Each package that fails to load is logged by the library itself.
-                    if let Err(e) = session.execute("library.loadInstalled", json!({})) {
-                        log::warn!("plug-in library: {e}");
-                    }
+                    after_gate.push(("library.loadInstalled", json!({})));
                 }
                 start_helpers_if_opted_in(&mut session);
                 session.config = Some(std::sync::Arc::new(effectwaraq_engine::config::DirConfig::new(dir)));
@@ -596,10 +598,6 @@ fn run_desktop(reporter: &crash_report::Shutdown, arguments: &[std::ffi::OsStrin
             // Fit the window to its monitor, or put it back where it was (still hidden).
             let saved_window = session.config.as_deref().and_then(window::load);
             let opened = cc.winit_window().map(|w| window::restore(w, saved_window));
-            // Nothing the user's files or scripts ask for runs before the licence gate lets the program
-            // work: startup scripts, the project and files from the command line and the script panels
-            // wait in `after_gate` (run by `Desktop::logic` once the gate allows it).
-            let mut after_gate: Vec<(&'static str, serde_json::Value)> = Vec::new();
             // Scripts in Scripts/Startup run before a project opens (a failing one is reported in
             // a toast).
             after_gate.push(("file.runStartupScripts", json!({})));
@@ -899,6 +897,10 @@ impl eframe::App for Desktop {
         #[cfg(target_os = "macos")]
         self.apple_events.feed(self.app.is_ready(), ctx, raw_input);
         self.app.raw_input_hook(ctx, raw_input);
+        // Files dropped on the lock screen are not taken in.
+        if licence::is_blocked() {
+            raw_input.dropped_files.clear();
+        }
     }
 }
 

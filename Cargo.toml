@@ -11,6 +11,7 @@ rust-version = "1.95"
 repository = "https://github.com/waraq-apps/effectwaraq"
 
 [workspace.dependencies]
+waraq-about = { git = "https://github.com/waraq-apps/waraq-libs", tag = "about-v1.0.0" }
 waraq-timeline = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.2-effectwaraq-b", default-features = false }
 waraq-mime = { version = "0.1.0", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-effectwaraq" }
 waraq-cms = { version = "0.1.0", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-effectwaraq" }

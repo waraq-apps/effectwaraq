@@ -194,7 +194,7 @@ impl EffectwaraqApp {
             let mut cut = p;
             (cut.start, cut.end) = (p.first, (p.first + (fit - 1) * p.step).min(p.end));
             self.playback.plan = Some(cut);
-            self.toast = Some((format!("Preview cut to {fit} of {n} frames: no more fit in the RAM preview (Settings ▸ Memory & CPU)"), now));
+            self.toast = Some((crate::i18n::tr_args("Preview cut to {} of {} frames: no more fit in the RAM preview (Settings ▸ Memory & CPU)", &[&fit, &n]), now));
             ctx.request_repaint();
             return true;
         }

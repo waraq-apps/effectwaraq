@@ -91,7 +91,9 @@ fn catalog(language: &str) -> Option<&'static Catalog> {
     static GEORGIAN_CATALOG: Catalog = Catalog { rows: GEORGIAN, categories: GEORGIAN_CATEGORIES, index: OnceLock::new() };
     static SWEDISH_CATALOG: Catalog = Catalog { rows: SWEDISH, categories: SWEDISH_CATEGORIES, index: OnceLock::new() };
     static FRENCH_CATALOG: Catalog = Catalog { rows: FRENCH, categories: FRENCH_CATEGORIES, index: OnceLock::new() };
+    static ARABIC_CATALOG: Catalog = Catalog { rows: ARABIC, categories: ARABIC_CATEGORIES, index: OnceLock::new() };
     match language {
+        "ar" => Some(&ARABIC_CATALOG),
         "zh-hans" => Some(&SIMPLIFIED),
         "zh-hant" => Some(&TRADITIONAL),
         // Japanese: the slot the Japanese data point on #821 asked for, so both languages share
@@ -171,6 +173,8 @@ pub(super) fn missing(language: &str) -> Vec<String> {
         .map(|source| format!("{source} (category)"));
     effects.chain(categories).collect()
 }
+
+include!("effects_ar.rs");
 
 /// Simplified Chinese (`zh-hans`): one row per effect in the registry.
 const SIMPLIFIED_CHINESE: &[Row] = &[
@@ -2310,7 +2314,7 @@ mod tests {
     /// The languages whose tables are complete: one row per effect in the registry and one row
     /// per category when they were written. A new effect without a row draws its English name (as
     /// in every language), so it does not block other work; the rows are guarded like [`PARTIAL`]'s.
-    const COMPLETE: &[(&str, &[Row])] = &[("zh-hans", SIMPLIFIED_CHINESE), ("zh-hant", TRADITIONAL_CHINESE)];
+    const COMPLETE: &[(&str, &[Row])] = &[("zh-hans", SIMPLIFIED_CHINESE), ("zh-hant", TRADITIONAL_CHINESE), ("ar", ARABIC)];
 
     /// The languages whose tables are being filled in: guarded row by row.
     const PARTIAL: &[(&str, &[Row])] = &[("ja", JAPANESE_EFFECTS), ("ka", GEORGIAN), ("sv", SWEDISH), ("fr", FRENCH)];
@@ -2342,6 +2346,7 @@ mod tests {
             ("ka", GEORGIAN_CATEGORIES),
             ("sv", SWEDISH_CATEGORIES),
             ("fr", FRENCH_CATEGORIES),
+            ("ar", ARABIC_CATEGORIES),
         ] {
             for (english, translated) in rows {
                 assert!(categories.contains(english), "{language} lists {english}, which is not a category");

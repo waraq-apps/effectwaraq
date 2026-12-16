@@ -59,7 +59,7 @@ pub fn preview(app: &mut EffectwaraqApp, ui: &mut egui::Ui, rect: Rect) {
     let xv = rect.min.x + 92.0;
     let wv = (rect.max.x - xv - 12.0).clamp(80.0, 240.0);
     let label = |yy: f32, k: &str| {
-        p.text(pos2(x0, yy), Align2::LEFT_CENTER, k, Tokens::ui(12.0), t.text_dim);
+        p.text(pos2(x0, yy), Align2::LEFT_CENTER, crate::i18n::name(k), Tokens::ui(12.0), t.text_dim);
     };
     let mut yy = y + 46.0;
 
@@ -218,7 +218,7 @@ pub fn preview(app: &mut EffectwaraqApp, ui: &mut egui::Ui, rect: Rect) {
     yy += 24.0;
 
     // What stopping does.
-    p.text(pos2(x0, yy), Align2::LEFT_CENTER, tr_args("On ({}) stop:", &[&(current.label())]), Tokens::ui(11.5), t.text_dim);
+    p.text(pos2(x0, yy), Align2::LEFT_CENTER, tr_args("On ({}) stop:", &[&crate::i18n::name(current.label())]), Tokens::ui(11.5), t.text_dim);
     yy += 20.0;
     if check_row(
         app,
@@ -263,8 +263,8 @@ pub fn preview(app: &mut EffectwaraqApp, ui: &mut egui::Ui, rect: Rect) {
         p.rect_filled(bar, 3.0, t.field_bg);
         let f = (cached as f32 / total.max(1) as f32).min(1.0);
         p.rect_filled(Rect::from_min_size(bar.min, vec2(bar.width() * f, bar.height())), 3.0, t.cache_green);
-        let status = if app.playback.playing && app.playback.caching { " — caching before playback" } else { "" };
-        p.text(pos2(bar.min.x, bar.max.y + 12.0), Align2::LEFT_CENTER, format!("{cached} / {total} frames cached{status}"), Tokens::ui(11.0), t.text_faint);
+        let status = if app.playback.playing && app.playback.caching { crate::i18n::tr(" — caching before playback") } else { "" };
+        p.text(pos2(bar.min.x, bar.max.y + 12.0), Align2::LEFT_CENTER, crate::i18n::tr_args("{} / {} frames cached{}", &[&cached, &total, &status]), Tokens::ui(11.0), t.text_faint);
     }
     let content = yy + 30.0 - (rect.min.y - scroll.offset);
     scroll.end(ui, &mut app.auto, "preview.scroll", content, &t);
@@ -287,7 +287,7 @@ fn check_row(app: &mut EffectwaraqApp, ui: &mut egui::Ui, p: &egui::Painter, cel
     let (at, right) = (cell.min, cell.max.x);
     let t = app.tokens;
     let r = Rect::from_min_size(pos2(at.x, at.y - 8.0), vec2(16.0, 16.0));
-    let label = widgets::label_painter(p, right).text(pos2(r.max.x + 5.0, at.y), Align2::LEFT_CENTER, text, Tokens::ui(12.0), t.text);
+    let label = widgets::label_painter(p, right).text(pos2(r.max.x + 5.0, at.y), Align2::LEFT_CENTER, crate::i18n::name(text), Tokens::ui(12.0), t.text);
     let clicked = widgets::checkbox_labelled_within(ui, r, label, right, on, &t, egui::Id::unique(("pv-check", key))).changed();
     app.auto.add(&format!("preview.{key}"), r, text);
     clicked
@@ -449,7 +449,7 @@ fn audio_levels(app: &mut EffectwaraqApp, ui: &mut egui::Ui, p: &egui::Painter, 
     let (channels, field_x) = if compact { (["L", "R"], 14.0) } else { (["Left", "Right"], 44.0) };
     for (d, (k, v)) in channels.into_iter().zip(values).enumerate() {
         let y = top + 12.0 + d as f32 * 20.0;
-        p.text(pos2(lx, y), Align2::LEFT_CENTER, k, Tokens::ui(12.0), t.text_dim);
+        p.text(pos2(lx, y), Align2::LEFT_CENTER, crate::i18n::name(k), Tokens::ui(12.0), t.text_dim);
         let spec = widgets::HotSpec { speed: 1.0, range: (-1e9, 1e9), decimals: 1, suffix: " dB" };
         let (r, nv, done) = widgets::hot_number_at(ui, pos2(lx + field_x, y - 9.0), egui::Id::unique(("audio-level", uid, d)), v, &spec, &vt);
         released |= done;
@@ -545,7 +545,7 @@ pub fn history(app: &mut EffectwaraqApp, ui: &mut egui::Ui, rect: Rect) {
             p.line_segment([c, pos2(c.x + 5.0, c.y)], egui::Stroke::new(1.0, t.text_faint));
         }
         let col = if !n.current && (n.future || !n.line) { t.text_faint } else { t.text };
-        p.text(pos2(x, r.center().y), Align2::LEFT_CENTER, &n.label, Tokens::ui(12.0), col);
+        p.text(pos2(x, r.center().y), Align2::LEFT_CENTER, crate::i18n::name(&n.label), Tokens::ui(12.0), col);
         app.auto.add(&format!("history.state.{}", n.index), r, &n.label);
         if resp.clicked() {
             jump = Some(n.index);

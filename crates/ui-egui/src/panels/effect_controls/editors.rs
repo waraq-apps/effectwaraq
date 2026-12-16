@@ -22,9 +22,9 @@ pub(super) fn warp_editor(app: &mut EffectwaraqApp, ui: &mut egui::Ui, p: &egui:
     let analysed = matches!(g.get(effectwaraq_engine::effects::warp_stab::ANALYSIS).map(|p| &p.value), Some(Value::Str(s)) if !s.is_empty());
     let status = match app.session.warp_progress() {
         Some(pr) if running => pr.banner(),
-        _ if analysed => "Analysis complete".to_string(),
-        _ if app.session.warp_pending.iter().any(|(_, l, u)| *l == layer.id && *u == g.uid) => "Waiting to analyze".to_string(),
-        _ => "Not analyzed: click Analyze".to_string(),
+        _ if analysed => crate::i18n::tr("Analysis complete").to_string(),
+        _ if app.session.warp_pending.iter().any(|(_, l, u)| *l == layer.id && *u == g.uid) => crate::i18n::tr("Waiting to analyze").to_string(),
+        _ => crate::i18n::tr("Not analyzed: click Analyze").to_string(),
     };
     p.text(pos2(r.min.x + 24.0, r.min.y + 38.0), Align2::LEFT_CENTER, status, Tokens::ui(11.5), t.text_dim);
 }
@@ -52,8 +52,8 @@ pub(super) fn roto_editor(app: &mut EffectwaraqApp, ui: &mut egui::Ui, p: &egui:
     app.auto.add(&format!("effectControls.roto.{}.propagate", g.uid), b2, l2);
     let status = match (app.session.roto_progress(), d.base) {
         (Some(pr), _) if running => pr.banner(),
-        (_, None) => "No strokes: paint with the Roto Brush tool (Alt+W) in the Layer panel".to_string(),
-        (_, Some(b)) => format!("Base frame {b}, span {}–{}{}", d.span[0], d.span[1], if frozen { " (frozen)" } else { "" }),
+        (_, None) => crate::i18n::tr("No strokes: paint with the Roto Brush tool (Alt+W) in the Layer panel").to_string(),
+        (_, Some(b)) => crate::i18n::tr_args("Base frame {}, span {}–{}{}", &[&b, &d.span[0], &d.span[1], &if frozen { crate::i18n::tr(" (frozen)") } else { "" }]),
     };
     p.text(pos2(r.min.x + 24.0, r.min.y + 38.0), Align2::LEFT_CENTER, status, Tokens::ui(11.5), t.text_dim);
 }
@@ -92,9 +92,9 @@ pub(super) fn object_matte_editor(
     let base = om::reference_frame(&params);
     let status = match app.session.roto_progress() {
         Some(pr) if running => pr.banner(),
-        _ if frozen => format!("Frozen from reference frame {base}"),
-        _ if app.session.roto_pending.iter().any(|(_, l, u)| *l == layer.id && *u == g.uid) => "Waiting to track".to_string(),
-        _ => format!("Reference frame {base}: Track computes the matte ahead of playback"),
+        _ if frozen => crate::i18n::tr_args("Frozen from reference frame {}", &[&base]),
+        _ if app.session.roto_pending.iter().any(|(_, l, u)| *l == layer.id && *u == g.uid) => crate::i18n::tr("Waiting to track").to_string(),
+        _ => crate::i18n::tr_args("Reference frame {}: Track computes the matte ahead of playback", &[&base]),
     };
     p.text(pos2(r.min.x + 24.0, r.min.y + 38.0), Align2::LEFT_CENTER, &status, Tokens::ui(11.5), t.text_dim);
     app.auto.add(
@@ -245,7 +245,7 @@ pub(super) fn curves_editor(
     p.text(
         pos2(gr.min.x, gr.max.y + 18.0),
         Align2::LEFT_CENTER,
-        if pencil { "Drag to draw the curve" } else { "Click adds a point; drag one off to remove" },
+        crate::i18n::tr(if pencil { "Drag to draw the curve" } else { "Click adds a point; drag one off to remove" }),
         Tokens::ui(10.5),
         t.text_faint,
     );

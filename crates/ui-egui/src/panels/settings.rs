@@ -606,21 +606,21 @@ fn models_ui(app: &mut EffectwaraqApp, ui: &mut egui::Ui, t: &Tokens, acts: &mut
                     acts.push(Act::Run(format!("{prefix}.model.select"), json!({"id": id})));
                 }
                 let state = match (active, installed, selected) {
-                    (true, _, _) => "In use".to_string(),
-                    _ if classic => "Built in".to_string(),
-                    (false, true, true) if busy.is_some() => "Loading…".to_string(),
-                    (false, true, _) => "Installed".to_string(),
-                    (false, false, true) => format!("Not installed: {user} uses the classic engine"),
-                    _ => "Not installed".to_string(),
+                    (true, _, _) => tr("In use").to_string(),
+                    _ if classic => tr("Built in").to_string(),
+                    (false, true, true) if busy.is_some() => tr("Loading…").to_string(),
+                    (false, true, _) => tr("Installed").to_string(),
+                    (false, false, true) => tr_args("Not installed: {} uses the classic engine", &[&tr(user)]),
+                    _ => tr("Not installed").to_string(),
                 };
                 ui.label(RichText::new(state).color(if active { t.accent } else { t.text_dim }));
             });
-            ui.label(RichText::new(m["description"].as_str().unwrap_or_default()).color(t.text_dim));
+            ui.label(RichText::new(tr(m["description"].as_str().unwrap_or_default())).color(t.text_dim));
             if let Some(hint) = m["hint"].as_str() {
-                ui.label(RichText::new(hint).color(if m["recommended"].as_bool().unwrap_or(false) { t.accent } else { t.text_dim }));
+                ui.label(RichText::new(tr(hint)).color(if m["recommended"].as_bool().unwrap_or(false) { t.accent } else { t.text_dim }));
             }
             if let Some(by) = m["authors"].as_str() {
-                ui.label(RichText::new(format!("By {by}")).color(t.text_dim));
+                ui.label(RichText::new(tr_args("By {}", &[&by])).color(t.text_dim));
             }
             ui.horizontal_wrapped(|ui| {
                 ui.label(RichText::new(tr_args("Licence: {}", &[&(m["licence"].as_str().unwrap_or_default())])).color(t.text_dim));
@@ -629,7 +629,7 @@ fn models_ui(app: &mut EffectwaraqApp, ui: &mut egui::Ui, t: &Tokens, acts: &mut
                 }
                 for (label, key) in [("Project page", "homepage"), ("Licence", "licenceUrl")] {
                     if let Some(url) = m[key].as_str() {
-                        let r = ui.link(label);
+                        let r = ui.link(tr(label));
                         if r.clicked() {
                             ui.ctx().open_url(egui::OpenUrl::new_tab(url));
                         }
@@ -818,7 +818,7 @@ fn library_links_ui(app: &mut EffectwaraqApp, ui: &mut egui::Ui, t: &Tokens, p: 
         let repo = s("repo");
         if repo.starts_with("https://") {
             let label = if repo.starts_with("https://github.com/") { tr("Open on GitHub") } else { tr("Source") };
-            let r = ui.link(label);
+            let r = ui.link(tr(label));
             reg(app, &format!("settings.library.repo.{id}"), &r, "Source");
             if r.clicked() {
                 ui.ctx().open_url(egui::OpenUrl::new_tab(repo));
@@ -961,17 +961,17 @@ fn browser_storage_ui(app: &mut EffectwaraqApp, ui: &mut egui::Ui, t: &Tokens, a
     ui.label(RichText::new(tr("Browser Storage")).font(Tokens::semibold(12.5)).color(t.tab_text_active));
     ui.separator();
     let backend = match info["backend"].as_str().unwrap_or("") {
-        "opfs" => "Origin Private File System",
+        "opfs" => tr("Origin Private File System"),
         "indexeddb" => "IndexedDB",
-        "memory" => "Memory only: nothing is kept after a reload",
-        "" => "Unknown",
+        "memory" => tr("Memory only: nothing is kept after a reload"),
+        "" => tr("Unknown"),
         other => other,
     };
     let r = ui.label(tr_args("Stored in: {}", &[&backend]));
     reg(app, "settings.storage.backend", &r, backend);
     let (usage, quota) = (u(&info["usage"]), u(&info["quota"]));
     let frac = if quota > 0 { usage as f32 / quota as f32 } else { 0.0 };
-    let text = if quota > 0 { format!("{} of {} used ({:.1} %)", human_bytes(usage), human_bytes(quota), frac * 100.0) } else { "Usage unknown".into() };
+    let text = if quota > 0 { tr_args("{} of {} used ({} %)", &[&human_bytes(usage), &human_bytes(quota), &format!("{:.1}", frac * 100.0)]) } else { tr("Usage unknown").into() };
     let r = ui
         .horizontal(|ui| {
             ui.add(egui::ProgressBar::new(frac.clamp(0.0, 1.0)).desired_width(220.0).desired_height(8.0));
@@ -987,23 +987,19 @@ fn browser_storage_ui(app: &mut EffectwaraqApp, ui: &mut egui::Ui, t: &Tokens, a
     );
     let d = &info["diskCache"];
     let dc = if d["enabled"].as_bool().unwrap_or(false) {
-        format!(
+        tr_args(
             "Disk cache: {} frames, {} of {} (hits {}, misses {})",
-            u(&d["entries"]),
-            human_bytes(u(&d["bytes"])),
-            human_bytes(u(&d["maxBytes"])),
-            u(&d["hits"]),
-            u(&d["misses"])
+            &[&u(&d["entries"]), &human_bytes(u(&d["bytes"])), &human_bytes(u(&d["maxBytes"])), &u(&d["hits"]), &u(&d["misses"])],
         )
     } else {
-        "Disk cache: off".into()
+        tr("Disk cache: off").into()
     };
     let r = ui.label(RichText::new(&dc).color(t.text_dim));
     reg(app, "settings.storage.diskCache", &r, &dc);
     ui.horizontal(|ui| {
         let persisted = info["persisted"].as_bool().unwrap_or(false);
         let state = if persisted { "Persistent storage: granted" } else { "Persistent storage: not granted (the browser may clear it when space runs low)" };
-        ui.label(state);
+        ui.label(tr(state));
         if !persisted {
             let r = ui.button(tr("Request Persistent Storage"));
             reg(app, "settings.storage.persist", &r, "Request Persistent Storage");
@@ -1016,7 +1012,7 @@ fn browser_storage_ui(app: &mut EffectwaraqApp, ui: &mut egui::Ui, t: &Tokens, a
         for (what, label) in
             [("diskCache", "Clear Disk Cache"), ("media", "Clear Imported Media"), ("autoSaves", "Clear Auto-Saves"), ("projects", "Clear Saved Projects")]
         {
-            let r = ui.button(label);
+            let r = ui.button(tr(label));
             reg(app, &format!("settings.storage.clear.{what}"), &r, label);
             if r.clicked() {
                 acts.push(Act::Run("storage.clear".into(), json!({"what": what})));

@@ -47,7 +47,7 @@ pub fn create_nulls(app: &mut EffectwaraqApp, ui: &mut egui::Ui, rect: Rect) {
         ("paths.nullsFollowPoints", "Nulls Follow Points", "A null on each vertex that follows the (animated) path"),
         ("paths.tracePath", "Trace Path", "A null moving along the path, driven by its Progress slider"),
     ] {
-        let r = ui.add_enabled(ready, egui::Button::new(label).min_size(egui::vec2(170.0, 24.0))).on_hover_text(tip);
+        let r = ui.add_enabled(ready, egui::Button::new(crate::i18n::tr(label)).min_size(egui::vec2(170.0, 24.0))).on_hover_text(crate::i18n::tr(tip));
         let auto = format!("createNulls.{}", id.trim_start_matches("paths."));
         app.auto.add(&auto, r.rect, label);
         if r.clicked() {
@@ -99,7 +99,7 @@ pub fn vr_editor(app: &mut EffectwaraqApp, ui: &mut egui::Ui, rect: Rect) {
     let mut changed = false;
     for (label, auto, v) in [("Pan", "vrEditor.pan", &mut pan), ("Tilt", "vrEditor.tilt", &mut tilt), ("Roll", "vrEditor.roll", &mut roll)] {
         ui.horizontal(|ui| {
-            ui.label(label);
+            ui.label(crate::i18n::tr(label));
             let r = ui.add(egui::Slider::new(v, -180.0..=180.0).suffix("°").max_decimals(1));
             app.auto.add(auto, r.rect, label);
             changed |= r.changed();

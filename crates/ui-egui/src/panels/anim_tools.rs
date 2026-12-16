@@ -16,7 +16,7 @@ use crate::{EffectwaraqApp, widgets};
 const ROW: f32 = 26.0;
 
 fn label(p: &egui::Painter, x: f32, y: f32, s: &str, t: &Tokens) {
-    p.text(pos2(x, y + 9.0), Align2::LEFT_CENTER, s, Tokens::ui(12.0), t.text_dim);
+    p.text(pos2(x, y + 9.0), Align2::LEFT_CENTER, crate::i18n::name(s), Tokens::ui(12.0), t.text_dim);
 }
 
 /// A dropdown with options; returns the new index when changed.
@@ -45,7 +45,7 @@ fn number(app: &mut EffectwaraqApp, ui: &mut egui::Ui, at: egui::Pos2, auto: &st
 fn checkbox(app: &mut EffectwaraqApp, ui: &mut egui::Ui, at: egui::Pos2, auto: &str, text: &str, on: bool) -> bool {
     let t = app.tokens;
     let r = Rect::from_min_size(at, vec2(16.0, 16.0));
-    let label = ui.painter().text(pos2(r.max.x + 6.0, r.center().y), Align2::LEFT_CENTER, text, Tokens::ui(12.0), t.text);
+    let label = ui.painter().text(pos2(r.max.x + 6.0, r.center().y), Align2::LEFT_CENTER, crate::i18n::name(text), Tokens::ui(12.0), t.text);
     let clicked = widgets::checkbox_labelled(ui, r, label, on, &t, egui::Id::unique(("animtool-cb", auto))).changed();
     app.auto.add(auto, r, text);
     if clicked { !on } else { on }
@@ -54,7 +54,7 @@ fn checkbox(app: &mut EffectwaraqApp, ui: &mut egui::Ui, at: egui::Pos2, auto: &
 fn status_line(app: &EffectwaraqApp, ui: &egui::Ui, rect: Rect, y: f32, need: usize) {
     let t = app.tokens;
     let n = app.session.state.selected_keys.len();
-    let msg = if n >= need { format!("{n} keyframes selected") } else { format!("Select at least {need} keyframes of a property") };
+    let msg = if n >= need { tr_args("{} keyframes selected", &[&n]) } else { tr_args("Select at least {} keyframes of a property", &[&need]) };
     ui.painter().with_clip_rect(rect).text(pos2(rect.min.x + 12.0, y), Align2::LEFT_CENTER, msg, Tokens::ui(11.0), t.text_faint);
 }
 
@@ -237,11 +237,11 @@ pub fn motion_sketch(app: &mut EffectwaraqApp, ui: &mut egui::Ui, rect: Rect) {
     let has_layer = !app.session.state.selected_layers.is_empty();
     if widgets::text_button(ui, b, if armed { "Cancel Capture" } else { "Start Capture" }, has_layer && !armed, &t, egui::Id::unique("ms-start")).clicked() {
         if !has_layer {
-            app.ui.status = "Select a layer to sketch its motion".into();
+            app.ui.status = crate::i18n::tr("Select a layer to sketch its motion").into();
         } else {
             st.sketch_armed = !armed;
             if st.sketch_armed {
-                app.ui.status = "Motion Sketch: drag in the Composition panel to record".into();
+                app.ui.status = crate::i18n::tr("Motion Sketch: drag in the Composition panel to record").into();
             }
         }
     }
@@ -327,7 +327,7 @@ pub fn sketch_overlay(app: &mut EffectwaraqApp, ui: &mut egui::Ui) {
         let st = &app.ui.anim_tools;
         let params = json!({"points": c.points, "start": c.start.seconds(), "captureSpeed": st.sketch_speed, "smoothing": st.sketch_smoothing});
         match app.session.execute("motion.sketch", params) {
-            Ok(r) => app.ui.status = format!("Motion Sketch: {} Position keyframes", r["keys"]),
+            Ok(r) => app.ui.status = tr_args("Motion Sketch: {} Position keyframes", &[&r["keys"]]),
             Err(e) => app.ui.status = e.to_string(),
         }
         app.session.set_time(c.start);
@@ -456,12 +456,12 @@ pub fn mask_interpolation(app: &mut EffectwaraqApp, ui: &mut egui::Ui, rect: Rec
     let enabled = app.session.state.selected_keys.len() >= 2;
     if widgets::text_button(ui, b, crate::i18n::tr("Apply"), enabled, &t, egui::Id::unique("mi-apply")).clicked() {
         match app.session.execute("mask.interpolate", json!({})) {
-            Ok(r) => app.ui.status = format!("Mask Interpolation: {} keyframes added ({} vertices)", r["keys"], r["vertices"]),
+            Ok(r) => app.ui.status = tr_args("Mask Interpolation: {} keyframes added ({} vertices)", &[&r["keys"], &r["vertices"]]),
             Err(e) => app.ui.status = e.to_string(),
         }
     }
     app.auto.add("maskInterp.apply", b, "Apply");
     let msg = if enabled { "Applies to the selected Mask Path keyframes" } else { "Select two or more Mask Path keyframes" };
-    p.text(pos2(x0, b.max.y + 16.0), Align2::LEFT_CENTER, msg, Tokens::ui(11.0), t.text_faint);
+    p.text(pos2(x0, b.max.y + 16.0), Align2::LEFT_CENTER, crate::i18n::tr(msg), Tokens::ui(11.0), t.text_faint);
     let _ = (Color32::WHITE, Sense::hover(), Stroke::NONE);
 }

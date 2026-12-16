@@ -58,7 +58,7 @@ pub fn show(app: &mut EffectwaraqApp, ctx: &egui::Context, t: &Tokens) {
         ui.label(egui::RichText::new(tr("Defaults")).font(Tokens::semibold(12.5)).color(t.text));
         egui::Grid::new("tpl-defaults").num_columns(2).spacing(vec2(14.0, 6.0)).show(ui, |ui| {
             for slot in TemplateSlot::ALL {
-                ui.label(slot.label());
+                ui.label(crate::i18n::name(slot.label()).as_ref());
                 let cur = templates.default_name(k, slot);
                 let mut pick = cur.clone();
                 let r = egui::ComboBox::from_id_salt(("tpl-def", slot.label())).selected_text(&cur).width(300.0).show_ui(ui, |ui| {
@@ -104,8 +104,8 @@ pub fn show(app: &mut EffectwaraqApp, ctx: &egui::Context, t: &Tokens) {
             egui::ScrollArea::vertical().max_height(200.0).show(ui, |ui| {
                 egui::Grid::new("tpl-lines").num_columns(2).spacing(vec2(12.0, 2.0)).show(ui, |ui| {
                     for (k, v) in &lines {
-                        ui.label(egui::RichText::new(*k).color(t.text_dim).size(11.5));
-                        ui.label(egui::RichText::new(v).size(11.5));
+                        ui.label(egui::RichText::new(crate::i18n::name(k)).color(t.text_dim).size(11.5));
+                        ui.label(egui::RichText::new(crate::i18n::name(v)).size(11.5));
                         ui.end_row();
                     }
                 });

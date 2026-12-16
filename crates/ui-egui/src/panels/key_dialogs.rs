@@ -141,15 +141,15 @@ fn drag(ui: &mut egui::Ui, app: &mut EffectwaraqApp, id: &str, v: &mut f64, spec
 pub fn velocity(app: &mut EffectwaraqApp, ctx: &egui::Context, t: &Tokens) {
     let mut d = app.dialog_state.velocity.clone();
     let (mut ok, mut cancel) = (false, false);
-    let title = if d.name.is_empty() { "Keyframe Velocity".to_string() } else { format!("Keyframe Velocity: {}", d.name) };
+    let title = if d.name.is_empty() { tr("Keyframe Velocity").to_string() } else { crate::i18n::tr_args("Keyframe Velocity: {}", &[&crate::i18n::name(&d.name)]) };
     let h = 250.0 + 2.0 * 26.0 * d.dims as f32;
     super::dialogs::modal(ctx, &title, vec2(440.0, h), t, |ui| {
         for (label, out) in [("Incoming Velocity", false), ("Outgoing Velocity", true)] {
-            ui.label(egui::RichText::new(label).font(Tokens::medium(12.5)));
+            ui.label(egui::RichText::new(tr(label)).font(Tokens::medium(12.5)));
             let enabled = if out { d.has_out } else { d.has_in };
             egui::Grid::new(("vel", out)).num_columns(3).spacing([12.0, 6.0]).show(ui, |ui| {
                 for dim in 0..d.dims {
-                    let tag = if d.dims > 1 { format!("Dimension {}", ["X", "Y", "Z", "W"][dim.min(3)]) } else { String::new() };
+                    let tag = if d.dims > 1 { crate::i18n::tr_args("Dimension {}", &[&["X", "Y", "Z", "W"][dim.min(3)]]) } else { String::new() };
                     ui.label(egui::RichText::new(tag).color(t.text_dim));
                     let side = if out { "out" } else { "in" };
                     ui.horizontal(|ui| {
@@ -224,7 +224,7 @@ pub fn interpolation(app: &mut EffectwaraqApp, ctx: &egui::Context, t: &Tokens) 
             ui.end_row();
         });
         ui.add_space(6.0);
-        ui.label(egui::RichText::new(format!("{} keyframe{} selected", d.count, if d.count == 1 { "" } else { "s" })).color(t.text_dim));
+        ui.label(egui::RichText::new(crate::i18n::tr_args(if d.count == 1 { "{} keyframe selected" } else { "{} keyframes selected" }, &[&d.count])).color(t.text_dim));
         (ok, cancel) = buttons(ui, app, t, "dialog.interpolation");
     });
     app.dialog_state.interp = d.clone();
