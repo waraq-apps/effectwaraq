@@ -596,28 +596,28 @@ fn run_desktop(reporter: &crash_report::Shutdown, arguments: &[std::ffi::OsStrin
             // Fit the window to its monitor, or put it back where it was (still hidden).
             let saved_window = session.config.as_deref().and_then(window::load);
             let opened = cc.winit_window().map(|w| window::restore(w, saved_window));
+            // Nothing the user's files or scripts ask for runs before the licence gate lets the program
+            // work: startup scripts, the project and files from the command line and the script panels
+            // wait in `after_gate` (run by `Desktop::logic` once the gate allows it).
+            let mut after_gate: Vec<(&'static str, serde_json::Value)> = Vec::new();
             // Scripts in Scripts/Startup run before a project opens (a failing one is reported in
             // a toast).
-            let _ = session.execute("file.runStartupScripts", json!({}));
+            after_gate.push(("file.runStartupScripts", json!({})));
             let recovery = if control_port.is_none() { session.begin_recovery() } else { None };
             let project = files.iter().find(|f| is_project_file(f)).cloned();
             if let Some(p) = project {
-                if let Err(e) = session.execute("file.open", json!({"path": p})) {
-                    log::warn!("{p}: {e}");
-                }
+                after_gate.push(("file.open", json!({"path": p})));
             } else if demo {
-                let _ = session.execute("file.openDemoProject", json!({}));
+                after_gate.push(("file.openDemoProject", json!({})));
             }
             let media: Vec<String> = files.iter().filter(|f| !is_project_file(f)).cloned().collect();
-            if !media.is_empty()
-                && let Err(e) = session.execute("file.import", json!({"paths": media}))
-            {
-                log::warn!("import: {e}");
+            if !media.is_empty() {
+                after_gate.push(("file.import", json!({"paths": media})));
             }
             let show_home = home.unwrap_or(session.prefs.startup.show_home_on_launch && files.is_empty() && control_port.is_none());
             // The ScriptUI panels open when the app last quit open again (a failing one is
             // reported in a toast and forgotten).
-            let _ = session.execute("window.restoreScriptPanels", json!({}));
+            after_gate.push(("window.restoreScriptPanels", json!({})));
             let mut app = EffectwaraqApp::new(session);
             app.set_startup_update_check(stable_services() && startup_update_check(control_port));
             app.set_gpu_failure_bridge(gpu_failures);
@@ -697,6 +697,7 @@ fn run_desktop(reporter: &crash_report::Shutdown, arguments: &[std::ffi::OsStrin
                 #[cfg(target_os = "macos")]
                 apple_events: apple_events.connect(&cc.egui_ctx),
                 app,
+                after_gate,
                 file_dialogs,
                 dialog_errors,
                 window: window::Tracker::new(opened, saved_window, control_port.is_none()),
@@ -786,6 +787,8 @@ fn startup_failed(e: &eframe::Error, gl_next: bool) {
 /// The desktop app: the egui app plus, on macOS, the system menu bar.
 struct Desktop {
     app: EffectwaraqApp,
+    /// Startup work that waits for the licence gate (see `run_desktop`).
+    after_gate: Vec<(&'static str, serde_json::Value)>,
     /// The commands' file dialogs, shown at the end of the frame that asked for them.
     file_dialogs: Option<std::sync::mpsc::Receiver<file_dialogs::Asked>>,
     /// Why a blocking picker couldn't open (#3084), for the status line.
@@ -819,6 +822,11 @@ impl eframe::App for Desktop {
         if licence::is_blocked() {
             // the lock screen is showing: no control command, import or queued work runs behind it
             return;
+        }
+        for (command, params) in std::mem::take(&mut self.after_gate) {
+            if let Err(e) = self.app.session.execute(command, params) {
+                log::warn!("{command}: {e}");
+            }
         }
         #[cfg(target_os = "macos")]
         self.menu_sync.before(&mut self.app, |app| self.menu.update(app, ctx));
@@ -879,7 +887,9 @@ impl eframe::App for Desktop {
                 waraq_control::auth::remove_token_file(file, token);
             }
             // Scripts in Scripts/Shutdown run with the project closed.
-            let _ = self.app.session.execute("file.runShutdownScripts", json!({}));
+            if !licence::is_blocked() {
+                let _ = self.app.session.execute("file.runShutdownScripts", json!({}));
+            }
         }) {
             log::warn!("could not mark crash reporter clean after teardown: {error}");
         }

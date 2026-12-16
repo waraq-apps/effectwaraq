@@ -731,7 +731,10 @@ fn refresh(s: &mut Session, p: &Value) -> Result<Value> {
     let c = "library.refresh";
     desktop_only(c)?;
     idle(s, c)?;
-    let url = str_p(p, "catalog").unwrap_or(CATALOG_URL).to_string();
+    // The community catalog repository does not exist yet: only an explicit `catalog` is fetched.
+    let Some(url) = str_p(p, "catalog").map(str::to_string) else {
+        return Err(bad(c, "the community plug-in catalog is not available yet"));
+    };
     let src = source(&url, None).map_err(|e| bad(c, e))?;
     let dir = s.library_dir().ok_or_else(|| bad(c, "no settings folder for the Plug-in Library"))?;
     let wait = b_p(p, "wait").unwrap_or(false);

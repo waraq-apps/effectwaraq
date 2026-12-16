@@ -164,12 +164,15 @@ jobs:
           # portable.txt beside the exe switches on portable mode (Data\ next to it).
           Copy-Item packaging/windows/portable.txt $Dir
           # The word gate runs on the folder before it is zipped (licence texts in licenses\ are skipped).
-          # REPORT MODE for the first renamed build: the findings are printed, the run does not stop.
-          try { & ./packaging/waraq/word-gate.ps1 -Package $Dir } catch { Write-Warning "WORD GATE FAILED: $_" }
+          & ./packaging/waraq/word-gate.ps1 -Package $Dir
+          if ($LASTEXITCODE -gt 0) { throw 'word gate failed' }
           $Zip = "dist\$Name.zip"
           Compress-Archive -Path $Dir -DestinationPath $Zip
           & (Join-Path $Dir 'effectwaraq-cli.exe') --version
           if ($LASTEXITCODE -ne 0) { throw 'effectwaraq-cli --version failed' }
+          # The CLI is behind the licence lock too: on this runner (no licence saved) a command must be refused with exit 3.
+          & (Join-Path $Dir 'effectwaraq-cli.exe') info
+          if ($LASTEXITCODE -ne 3) { throw "effectwaraq-cli without a licence exited $LASTEXITCODE, expected 3" }
           $Sha = (Get-FileHash -Algorithm SHA256 $Zip).Hash.ToLowerInvariant()
           $Size = (Get-Item $Zip).Length
           Get-ChildItem $Dir | Format-Table Name, Length

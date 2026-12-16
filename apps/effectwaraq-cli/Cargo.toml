@@ -13,6 +13,9 @@ name = "effectwaraq-cli"
 path = "src/main.rs"
 
 [dependencies]
+# The licence lock: the CLI refuses to work without a valid licence, like the window (it reads the
+# licence the app saved; it cannot sign in). Private repository, fetched over SSH on CI.
+waraq-licence = { git = "https://github.com/waraq-apps/waraq-licence", tag = "v1.0.0", default-features = false }
 effectwaraq-engine = { workspace = true }
 effectwaraq-host = { workspace = true }
 effectwaraq-automation = { workspace = true }

@@ -322,6 +322,18 @@ fn utf8_args(raw: impl IntoIterator<Item = std::ffi::OsString>) -> Result<Vec<St
     raw.into_iter().map(|a| a.into_string().map_err(|a| format!("argument `{}` is not valid Unicode", a.to_string_lossy()))).collect()
 }
 
+/// The licence lock: the same product and policy as the window. Owner plans are never locked. The CLI
+/// cannot sign in: it reads the licence the desktop app saved. Exit 3 when there is no valid one.
+fn require_licence() {
+    use waraq_licence::{Config, Licence, LockPolicy};
+    let status = Licence::new(Config::new("effect", env!("CARGO_PKG_VERSION")).policy(LockPolicy::Refuse)).evaluate();
+    if !status.can_edit() {
+        eprintln!("effectwaraq-cli: no valid licence. Sign in once in the EffectWaraq app (Help > About > Licence), then run this again.");
+        eprintln!("effectwaraq-cli: لا يوجد ترخيص صالح. سجّل الدخول مرة واحدة في تطبيق EffectWaraq (مساعدة > حول > الترخيص) ثم أعد المحاولة.");
+        std::process::exit(3);
+    }
+}
+
 fn main() {
     // Warnings and errors to standard error (`RUST_LOG` overrides), so a GPU that declines
     // frames or runs out of memory says so instead of silently rendering on the CPU.
@@ -348,6 +360,7 @@ fn main() {
         say!("{USAGE}");
         std::process::exit(if raw.is_empty() { 2 } else { 0 });
     }
+    require_licence();
     let mut args = match Args::parse(raw) {
         Ok(a) => a,
         Err(e) => fail_usage(&e),
