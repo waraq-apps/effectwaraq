@@ -179,6 +179,7 @@ jobs:
           # The CLI is behind the licence lock too: on this runner (no licence saved) a command must be refused with exit 3.
           & (Join-Path $Dir 'effectwaraq-cli.exe') info
           if ($LASTEXITCODE -ne 3) { throw "effectwaraq-cli without a licence exited $LASTEXITCODE, expected 3" }
+          $global:LASTEXITCODE = 0  # the expected refusal must not fail the step
           $Sha = (Get-FileHash -Algorithm SHA256 $Zip).Hash.ToLowerInvariant()
           $Size = (Get-Item $Zip).Length
           Get-ChildItem $Dir | Format-Table Name, Length
